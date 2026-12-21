@@ -1,18 +1,18 @@
 {
   "kr": {
-    "updated": "2026-12-21 15:15",
-    "rows": 2771,
+    "updated": "2026-12-21 17:12",
+    "rows": 2773,
     "source": "네이버 증권",
     "error": null
   },
   "us": {
-    "updated": "2026-12-21 15:16",
+    "updated": "2026-12-21 17:21",
     "rows": 5491,
     "source": "야후 파이낸스",
     "error": null
   },
   "crypto": {
-    "updated": "2026-12-21 15:04",
+    "updated": "2026-12-21 17:23",
     "rows": 532,
     "source": "바이낸스",
     "error": null
