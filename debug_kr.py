@@ -1,15 +1,10 @@
-import requests, re, json
+import requests, json
 UA={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
-def show(name,url,**kw):
-    try:
-        r=requests.get(url,headers=UA,timeout=20,**kw)
-        print(f"== {name} status={r.status_code} len={len(r.content)} ctype={r.headers.get('content-type')}")
-        t=r.text
-        print("code= count:",t.count("code="),"| tltle:",t.count("tltle"))
-        print(t[:600].replace("\n"," "))
-    except Exception as e: print(f"== {name} ERR {e}")
-show("naver_sise","https://finance.naver.com/sise/sise_market_sum.naver?sosok=0&page=1")
-show("naver_m_api","https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=1&pageSize=5")
-show("naver_m_api2","https://m.stock.naver.com/api/stocks/marketValue/KOSDAQ?page=1&pageSize=5")
-show("naver_integration","https://m.stock.naver.com/api/stock/005930/integration")
-show("krx_ticker_json","http://data.krx.co.kr/comm/bldAttendant/getJsonData.cmd",params={})
+j=requests.get("https://m.stock.naver.com/api/stocks/marketValue/KOSPI?page=1&pageSize=100",headers=UA,timeout=20).json()
+print("TOP KEYS",list(j.keys()), "total:", j.get("totalCount"))
+s=j["stocks"][0]; print("STOCK", json.dumps(s,ensure_ascii=False)[:1500])
+print("n=",len(j["stocks"]))
+i=requests.get("https://m.stock.naver.com/api/stock/005930/integration",headers=UA,timeout=20).json()
+print("INTEG KEYS",list(i.keys()))
+for t in i.get("totalInfos",[]): print("  ",t.get("code"),t.get("key"),t.get("value"))
+print("INDUSTRY", i.get("industryCode"), json.dumps(i.get("industryCompareInfo",[])[:1],ensure_ascii=False)[:300])
