@@ -1,194 +1,196 @@
 """
-내 투자 스크리너 (Streamlit + 야후 파이낸스)
-실행:  pip install -r requirements.txt
-       streamlit run app.py
+내 투자 스크리너 — 국내주식 / 미국주식 / 코인(USDT)
+데이터는 GitHub Actions(collector.py)가 자동으로 data/에 갱신한다.
 """
-import time
-from concurrent.futures import ThreadPoolExecutor
+import json
+import urllib.request
 
 import numpy as np
 import pandas as pd
 import streamlit as st
-import yfinance as yf
 
-st.set_page_config(page_title="내 투자 스크리너", layout="wide")
+st.set_page_config(page_title="내 투자 스크리너", page_icon="📈", layout="wide")
+st.markdown(
+    "<style>.block-container{padding-top:1.2rem;padding-left:.8rem;padding-right:.8rem}"
+    "div[data-testid='stHorizontalBlock']{gap:.4rem}</style>",
+    unsafe_allow_html=True,
+)
 
-# ---------------- 종목 유니버스 ----------------
-KR = {
-    "005930.KS": "삼성전자", "000660.KS": "SK하이닉스", "373220.KS": "LG에너지솔루션",
-    "207940.KS": "삼성바이오로직스", "005380.KS": "현대차", "000270.KS": "기아",
-    "068270.KS": "셀트리온", "035420.KS": "NAVER", "035720.KS": "카카오",
-    "105560.KS": "KB금융", "055550.KS": "신한지주", "086790.KS": "하나금융지주",
-    "316140.KS": "우리금융지주", "005490.KS": "POSCO홀딩스", "051910.KS": "LG화학",
-    "006400.KS": "삼성SDI", "012330.KS": "현대모비스", "028260.KS": "삼성물산",
-    "066570.KS": "LG전자", "003550.KS": "LG", "017670.KS": "SK텔레콤",
-    "030200.KS": "KT", "033780.KS": "KT&G", "015760.KS": "한국전력",
-    "096770.KS": "SK이노베이션", "034730.KS": "SK", "018260.KS": "삼성SDS",
-    "011200.KS": "HMM", "010130.KS": "고려아연", "009150.KS": "삼성전기",
-    "247540.KQ": "에코프로비엠", "086520.KQ": "에코프로", "196170.KQ": "알테오젠",
-    "028300.KQ": "HLB",
-}
-US = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA", "BRK-B", "JPM", "V",
-      "MA", "UNH", "JNJ", "PG", "XOM", "CVX", "KO", "PEP", "COST", "WMT", "HD",
-      "AVGO", "ORCL", "ADBE", "CRM", "NFLX", "AMD", "INTC", "QCOM", "TXN",
-      "BAC", "WFC", "MRK", "ABBV", "PFE", "LLY", "MCD", "NKE", "DIS", "T"]
+RAW = "https://raw.githubusercontent.com/gjtp7410-maker/Seonghwan/main/data/"
 
 
-def pct(x):
-    return x * 100 if isinstance(x, (int, float)) and x is not None else np.nan
-
-
-def num(x):
-    return float(x) if isinstance(x, (int, float)) and x is not None else np.nan
-
-
-def fetch_one(ticker: str) -> dict:
-    """야후 파이낸스에서 한 종목의 지표를 가져온다. 실패하면 빈 값."""
-    for attempt in range(3):
+@st.cache_data(ttl=600, show_spinner=False)
+def load_csv(name: str):
+    for src in (RAW + name, f"data/{name}"):
         try:
-            info = yf.Ticker(ticker).info or {}
-            name = KR.get(ticker) or info.get("shortName") or ticker
-            return {
-                "티커": ticker,
-                "종목": name,
-                "섹터": info.get("sector", ""),
-                "통화": info.get("currency", ""),
-                "현재가": num(info.get("currentPrice") or info.get("regularMarketPrice")),
-                "시총_억": num(info.get("marketCap")) / 1e8 if info.get("marketCap") else np.nan,
-                "PER": num(info.get("trailingPE")),
-                "선행PER": num(info.get("forwardPE")),
-                "PBR": num(info.get("priceToBook")),
-                "ROE": pct(info.get("returnOnEquity")),
-                "ROA": pct(info.get("returnOnAssets")),
-                "영업이익률": pct(info.get("operatingMargins")),
-                "순이익률": pct(info.get("profitMargins")),
-                "매출성장": pct(info.get("revenueGrowth")),
-                "이익성장": pct(info.get("earningsGrowth")),
-                "부채비율": num(info.get("debtToEquity")),
-                "배당률": pct(info.get("trailingAnnualDividendYield")),
-                "베타": num(info.get("beta")),
-                "수익률12M": pct(info.get("52WeekChange")),
-            }
+            return pd.read_csv(src, encoding="utf-8-sig", dtype={"티커": str})
         except Exception:
-            time.sleep(1.5 * (attempt + 1))
-    return {"티커": ticker, "종목": KR.get(ticker, ticker)}
+            continue
+    return None
 
 
-@st.cache_data(ttl=60 * 60, show_spinner=False)  # 1시간 캐시
-def load(tickers: tuple) -> pd.DataFrame:
-    with ThreadPoolExecutor(max_workers=4) as ex:
-        rows = list(ex.map(fetch_one, tickers))
-    df = pd.DataFrame(rows)
-    df["갱신시각"] = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M")
-    return df
-
-
-# ---------------- 사이드바: 데이터 ----------------
-st.sidebar.header("① 종목 선택")
-universe = st.sidebar.radio("유니버스", ["한국 대형주", "미국 대형주", "직접 입력"])
-if universe == "한국 대형주":
-    tickers = list(KR)
-elif universe == "미국 대형주":
-    tickers = US
-else:
-    raw = st.sidebar.text_area(
-        "티커 (쉼표/줄바꿈 구분)",
-        "005930.KS, 000660.KS, AAPL, MSFT",
-        help="코스피는 .KS, 코스닥은 .KQ를 붙여요. 예: 005930.KS",
-    )
-    tickers = [t.strip().upper() for t in raw.replace("\n", ",").split(",") if t.strip()]
-
-if st.sidebar.button("🔄 최신 데이터로 새로고침"):
-    load.clear()
-
-with st.spinner(f"야후 파이낸스에서 {len(tickers)}개 종목을 불러오는 중..."):
-    data = load(tuple(tickers))
-
-NUM_COLS = [c for c in data.columns if pd.api.types.is_numeric_dtype(data[c])]
-
-# ---------------- 나만의 지표 ----------------
-st.sidebar.header("② 나만의 지표")
-st.sidebar.caption("열 이름으로 수식을 쓰세요. 예: ROE / PER")
-if "metrics" not in st.session_state:
-    st.session_state.metrics = [{"name": "ROE_PER", "expr": "ROE / PER"}]
-
-df = data.copy()
-for i, m in enumerate(st.session_state.metrics):
-    c1, c2, c3 = st.sidebar.columns([2, 3, 1])
-    m["name"] = c1.text_input("이름", m["name"], key=f"mn{i}", label_visibility="collapsed")
-    m["expr"] = c2.text_input("수식", m["expr"], key=f"me{i}", label_visibility="collapsed")
-    if c3.button("✕", key=f"md{i}"):
-        st.session_state.metrics.pop(i)
-        st.rerun()
-    if m["name"] and m["expr"]:
+@st.cache_data(ttl=600, show_spinner=False)
+def load_meta():
+    try:
+        with urllib.request.urlopen(RAW + "meta.json", timeout=10) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception:
         try:
-            df[m["name"]] = pd.to_numeric(df.eval(m["expr"]), errors="coerce").replace([np.inf, -np.inf], np.nan)
-        except Exception as e:
-            st.sidebar.error(f"{m['name']}: 수식 오류 ({e})")
-if st.sidebar.button("+ 지표 추가"):
-    st.session_state.metrics.append({"name": f"지표{len(st.session_state.metrics)+1}", "expr": ""})
-    st.rerun()
+            with open("data/meta.json", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return {}
 
-num_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
 
-# ---------------- 프리셋 & 필터 ----------------
-PRESETS = {
-    "가치주": [("PER", "<=", 12.0), ("PBR", "<=", 1.2), ("ROE", ">=", 8.0)],
-    "퀄리티": [("ROE", ">=", 15.0), ("영업이익률", ">=", 10.0), ("부채비율", "<=", 100.0)],
-    "고배당": [("배당률", ">=", 3.0), ("부채비율", "<=", 150.0)],
-    "성장주": [("매출성장", ">=", 20.0), ("영업이익률", ">=", 5.0)],
+# ------------------------- 시장별 설정 -------------------------
+MARKETS = {
+    "kr": {
+        "tab": "🇰🇷 국내주식",
+        "text": ["티커", "종목", "시장", "섹터", "주요제품"],
+        "presets": {
+            "가치주": [("PER", "<=", 10), ("PBR", "<=", 1), ("ROE", ">=", 8)],
+            "퀄리티": [("ROE", ">=", 15), ("PER", "<=", 25), ("시총_억", ">=", 1000)],
+            "고배당": [("배당률", ">=", 4), ("시총_억", ">=", 1000)],
+            "모멘텀": [("수익률3M", ">=", 20), ("시총_억", ">=", 1000)],
+            "저PBR": [("PBR", "<=", 0.6), ("ROE", ">=", 5)],
+        },
+        "default_sort": "시총_억",
+    },
+    "us": {
+        "tab": "🇺🇸 미국주식",
+        "text": ["티커", "종목", "섹터", "업종", "국가"],
+        "presets": {
+            "가치주": [("PER", "<=", 15), ("PBR", "<=", 2), ("ROE", ">=", 10)],
+            "퀄리티": [("ROE", ">=", 20), ("시총_백만달러", ">=", 2000)],
+            "고배당": [("배당률", ">=", 3), ("시총_백만달러", ">=", 2000)],
+            "모멘텀": [("수익률12M", ">=", 30), ("200일선이격", ">=", 0), ("시총_백만달러", ">=", 2000)],
+            "대형주": [("시총_백만달러", ">=", 10000)],
+        },
+        "default_sort": "시총_백만달러",
+    },
+    "crypto": {
+        "tab": "₿ 코인(USDT)",
+        "text": ["티커", "코인"],
+        "presets": {
+            "거래대금 상위": [("거래대금_백만USDT", ">=", 10)],
+            "과매도": [("RSI14", "<=", 30), ("거래대금_백만USDT", ">=", 1)],
+            "과매수": [("RSI14", ">=", 70), ("거래대금_백만USDT", ">=", 1)],
+            "상승 추세": [("수익률30D", ">=", 20), ("MA50이격", ">=", 0), ("거래대금_백만USDT", ">=", 1)],
+            "고점 대비 급락": [("90일고점대비", "<=", -50), ("거래대금_백만USDT", ">=", 1)],
+        },
+        "default_sort": "거래대금_백만USDT",
+    },
 }
-st.title("내 투자 스크리너")
-st.caption(f"데이터: 야후 파이낸스 · 갱신 {data['갱신시각'].iloc[0]} · 참고용이며 투자 권유가 아닙니다.")
+OPS = [">=", "<=", ">", "<", "=="]
 
-if "rules" not in st.session_state:
-    st.session_state.rules = []
 
-pc = st.columns(len(PRESETS) + 1)
-for col, (name, rules) in zip(pc, PRESETS.items()):
-    if col.button(name, use_container_width=True):
-        st.session_state.rules = [list(r) for r in rules]
-        st.rerun()
-if pc[-1].button("초기화", use_container_width=True):
-    st.session_state.rules = []
-    st.rerun()
+def screener(key: str, cfg: dict, meta: dict):
+    data = load_csv(f"{key}.csv")
+    m = meta.get(key, {})
+    if data is None or data.empty:
+        st.info("데이터를 준비하고 있어요. 첫 자동 수집이 끝나면 여기에 표시돼요.")
+        if m.get("error"):
+            st.caption(f"최근 오류: {m['error']}")
+        return
 
-with st.expander("필터 조건", expanded=True):
-    OPS = [">=", "<=", ">", "<", "=="]
-    for i, r in enumerate(st.session_state.rules):
-        a, b, c, d = st.columns([3, 1, 2, 1])
-        r[0] = a.selectbox("열", num_cols, index=num_cols.index(r[0]) if r[0] in num_cols else 0,
-                           key=f"rc{i}", label_visibility="collapsed")
-        r[1] = b.selectbox("연산", OPS, index=OPS.index(r[1]), key=f"ro{i}", label_visibility="collapsed")
-        r[2] = c.number_input("값", value=float(r[2]), key=f"rv{i}", label_visibility="collapsed")
-        if d.button("✕", key=f"rd{i}"):
-            st.session_state.rules.pop(i)
+    cap = f"{m.get('source', '')} · 갱신 {m.get('updated', '-')} · {len(data):,}개"
+    if m.get("error"):
+        cap += " · ⚠️ 최근 수집 실패(이전 데이터 표시 중)"
+    st.caption(cap)
+
+    ss = st.session_state
+    rk, mk = f"{key}_rules", f"{key}_metrics"
+    ss.setdefault(rk, [])
+    ss.setdefault(mk, [])
+
+    # --- 나만의 지표 ---
+    df = data.copy()
+    with st.expander("🧮 나만의 지표", expanded=bool(ss[mk])):
+        st.caption("열 이름으로 수식을 쓰세요. 예: ROE / PER, 수익률30D - 수익률7D")
+        for i, mt in enumerate(ss[mk]):
+            a, b, c = st.columns([2, 4, 1])
+            mt["name"] = a.text_input("이름", mt["name"], key=f"{key}_mn{i}", label_visibility="collapsed")
+            mt["expr"] = b.text_input("수식", mt["expr"], key=f"{key}_me{i}", label_visibility="collapsed",
+                                      placeholder="예: ROE / PER")
+            if c.button("✕", key=f"{key}_md{i}"):
+                ss[mk].pop(i)
+                st.rerun()
+        if st.button("+ 지표 추가", key=f"{key}_madd"):
+            ss[mk].append({"name": f"내지표{len(ss[mk]) + 1}", "expr": ""})
             st.rerun()
-    if st.button("+ 조건 추가"):
-        st.session_state.rules.append([num_cols[0], ">=", 0.0])
-        st.rerun()
+    for mt in ss[mk]:
+        if mt["name"] and mt["expr"]:
+            try:
+                df[mt["name"]] = pd.to_numeric(df.eval(mt["expr"]), errors="coerce").replace([np.inf, -np.inf], np.nan)
+            except Exception as e:
+                st.warning(f"'{mt['name']}' 수식 오류: {e}")
 
-out = df.copy()
-for col, op, val in st.session_state.rules:
-    if col in out:
-        s = out[col]
-        mask = {">=": s >= val, "<=": s <= val, ">": s > val, "<": s < val, "==": s == val}[op]
-        out = out[mask.fillna(False)]
+    num_cols = [c for c in df.columns if c not in cfg["text"] and pd.api.types.is_numeric_dtype(df[c])]
 
-q = st.text_input("종목·섹터 검색", "")
-if q:
-    out = out[out["종목"].astype(str).str.contains(q, case=False) | out["섹터"].astype(str).str.contains(q, case=False)]
+    # --- 프리셋 ---
+    names = list(cfg["presets"]) + ["초기화"]
+    cols = st.columns(3)
+    for i, n in enumerate(names):
+        if cols[i % 3].button(n, key=f"{key}_p{n}", use_container_width=True):
+            ss[rk] = [list(r) for r in cfg["presets"].get(n, []) if r[0] in num_cols]
+            st.rerun()
 
-s1, s2 = st.columns([3, 1])
-sort_col = s1.selectbox("정렬 기준", ["(없음)"] + num_cols)
-asc = s2.toggle("오름차순", False)
-if sort_col != "(없음)":
+    # --- 필터 ---
+    with st.expander(f"🔍 필터 조건 ({len(ss[rk])})", expanded=bool(ss[rk])):
+        for i, r in enumerate(ss[rk]):
+            a, b, c, d = st.columns([3, 2, 3, 1])
+            r[0] = a.selectbox("열", num_cols, index=num_cols.index(r[0]) if r[0] in num_cols else 0,
+                               key=f"{key}_rc{i}", label_visibility="collapsed")
+            r[1] = b.selectbox("연산", OPS, index=OPS.index(r[1]), key=f"{key}_ro{i}", label_visibility="collapsed")
+            r[2] = c.number_input("값", value=float(r[2]), key=f"{key}_rv{i}", label_visibility="collapsed")
+            if d.button("✕", key=f"{key}_rd{i}"):
+                ss[rk].pop(i)
+                st.rerun()
+        if st.button("+ 조건 추가", key=f"{key}_radd"):
+            ss[rk].append([num_cols[0], ">=", 0.0])
+            st.rerun()
+
+    out = df
+    for col, op, val in ss[rk]:
+        if col in out:
+            s = out[col]
+            mask = {">=": s >= val, "<=": s <= val, ">": s > val, "<": s < val, "==": s == val}[op]
+            out = out[mask.fillna(False)]
+
+    q = st.text_input("검색", "", key=f"{key}_q", placeholder="종목명·티커·섹터 검색", label_visibility="collapsed")
+    if q:
+        hay = out[[c for c in cfg["text"] if c in out]].astype(str).agg(" ".join, axis=1)
+        out = out[hay.str.contains(q, case=False, regex=False)]
+
+    a, b = st.columns([3, 1])
+    opts = num_cols
+    di = opts.index(cfg["default_sort"]) if cfg["default_sort"] in opts else 0
+    sort_col = a.selectbox("정렬", opts, index=di, key=f"{key}_sort", label_visibility="collapsed")
+    asc = b.toggle("오름차순", False, key=f"{key}_asc")
     out = out.sort_values(sort_col, ascending=asc, na_position="last")
 
-st.subheader(f"{len(out)}개 종목 / 전체 {len(df)}개")
-show = out.drop(columns=["갱신시각"])
-st.dataframe(show, use_container_width=True, hide_index=True,
-             column_config={c: st.column_config.NumberColumn(format="%.2f") for c in num_cols})
+    st.markdown(f"**{len(out):,}개** / 전체 {len(df):,}개")
+    # 화면에는 이름 다음에 정렬 기준 열이 오도록
+    show_cols = [c for c in cfg["text"] if c in out and c not in ("주요제품",)]
+    first = show_cols[:2] + [sort_col]
+    rest = [c for c in out.columns if c not in first]
+    st.dataframe(
+        out[first + rest],
+        use_container_width=True,
+        hide_index=True,
+        height=520,
+        column_config={c: st.column_config.NumberColumn(format="%.2f") for c in num_cols},
+    )
+    st.download_button("결과 CSV 다운로드", out.to_csv(index=False).encode("utf-8-sig"),
+                       f"screener_{key}.csv", "text/csv", key=f"{key}_dl")
 
-st.download_button("결과 CSV 다운로드", show.to_csv(index=False).encode("utf-8-sig"),
-                   "screener_result.csv", "text/csv")
+
+# ------------------------- 화면 -------------------------
+st.title("📈 내 투자 스크리너")
+meta = load_meta()
+tabs = st.tabs([c["tab"] for c in MARKETS.values()])
+for tab, (key, cfg) in zip(tabs, MARKETS.items()):
+    with tab:
+        screener(key, cfg, meta)
+
+st.caption("데이터는 자동으로 갱신돼요(국내 평일 16:40, 미국 매일 06:30, 코인 4시간마다). 참고용이며 투자 권유가 아닙니다.")

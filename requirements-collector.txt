@@ -1,0 +1,7 @@
+pandas
+numpy
+requests
+lxml
+pykrx
+finance-datareader
+yfinance>=0.2.54
