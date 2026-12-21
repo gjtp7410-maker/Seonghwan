@@ -20,6 +20,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+from indicators import signals
+
 DATA = Path(__file__).parent / "data"
 DATA.mkdir(exist_ok=True)
 KST = timezone(timedelta(hours=9))
@@ -108,6 +110,17 @@ def _n(v):
     return float(m.group().replace(",", "")) if m else np.nan
 
 
+def fchart(code: str, tf: str, count: int) -> pd.DataFrame:
+    """네이버 차트 데이터 (수정주가). tf: day/week/month"""
+    r = get("https://fchart.stock.naver.com/sise.nhn", retries=2,
+            params={"symbol": code, "timeframe": tf, "count": count, "requestType": 0})
+    rows = [x.split("|") for x in re.findall(r'data="([^"]+)"', r.text)]
+    df = pd.DataFrame(rows, columns=["date", "open", "high", "low", "close", "volume"])
+    df = df.apply(pd.to_numeric, errors="coerce")
+    df = df[(df["close"] > 0) & (df["high"] > 0) & (df["low"] > 0)]
+    return df.reset_index(drop=True)
+
+
 def kr_naver() -> pd.DataFrame:
     """네이버 증권 모바일 API: 전 종목 목록 → 종목별 지표 → 일봉으로 수익률·RSI."""
     base = "https://m.stock.naver.com/api"
@@ -150,11 +163,9 @@ def kr_naver() -> pd.DataFrame:
             })
         except Exception:
             pass
-        try:  # 일봉 260개 (fchart)
-            r = get("https://fchart.stock.naver.com/sise.nhn", retries=2,
-                    params={"symbol": code, "timeframe": "day", "count": 260, "requestType": 0})
-            rows = re.findall(r'data="([^"]+)"', r.text)
-            c = np.array([float(x.split("|")[4]) for x in rows if x.split("|")[4] not in ("", "0")])
+        try:  # 일·주·월봉 (fchart)
+            d = fchart(code, "day", 500)
+            c = d["close"].to_numpy()
             if len(c) > 20:
                 last = c[-1]
                 ret = lambda n: (last / c[-1 - n] - 1) * 100 if len(c) > n else np.nan
@@ -165,6 +176,8 @@ def kr_naver() -> pd.DataFrame:
                     "MA60이격": (last / c[-60:].mean() - 1) * 100 if len(c) >= 60 else np.nan,
                     "MA120이격": (last / c[-120:].mean() - 1) * 100 if len(c) >= 120 else np.nan,
                 })
+                w, m = fchart(code, "week", 200), fchart(code, "month", 120)
+                out.update(signals(d, w, m))
         except Exception:
             pass
         return out
@@ -317,6 +330,44 @@ def us_yahoo_screen() -> pd.DataFrame:
     })
 
 
+def us_signals(tickers) -> pd.DataFrame:
+    """야후에서 일·주·월봉을 묶음으로 받아 슈퍼트렌드·SQZ 신호 계산"""
+    import yfinance as yf
+
+    tickers = list(dict.fromkeys(tickers))
+    frames = {"1d": {}, "1wk": {}, "1mo": {}}
+    periods = {"1d": "2y", "1wk": "5y", "1mo": "10y"}
+    CH = 200
+    for iv in frames:
+        for i in range(0, len(tickers), CH):
+            chunk = tickers[i:i + CH]
+            for attempt in range(3):
+                try:
+                    data = yf.download(chunk + (["SPY"] if len(chunk) == 1 else []), period=periods[iv], interval=iv,
+                                       group_by="ticker", auto_adjust=True, threads=True, progress=False)
+                    for t in chunk:
+                        if t in data.columns.get_level_values(0):
+                            x = data[t][["High", "Low", "Close"]].dropna()
+                            if len(x):
+                                frames[iv][t] = x.rename(columns=str.lower)
+                    break
+                except Exception as e:
+                    log(f"  야후 {iv} 묶음 {i} 재시도 {attempt + 1}: {e}")
+                    time.sleep(10 * (attempt + 1))
+            time.sleep(1.5)
+        log(f"  야후 {iv} {len(frames[iv])}/{len(tickers)}개")
+    rows = []
+    for t in tickers:
+        d = frames["1d"].get(t)
+        if d is None or len(d) < 30:
+            continue
+        try:
+            rows.append({"티커": t, **signals(d, frames["1wk"].get(t), frames["1mo"].get(t))})
+        except Exception:
+            pass
+    return pd.DataFrame(rows)
+
+
 def us():
     base, ysc = None, None
     try:
@@ -345,6 +396,13 @@ def us():
             df[a] = df[a].fillna(df[b])
         df = df.drop(columns=["이름Y", "섹터Y", "Y종가", "Y등락률", "Y시총"])
         src = "Nasdaq + 야후 파이낸스"
+    try:
+        sig = us_signals(df["티커"].tolist())
+        log(f"  신호 {len(sig)}개")
+        if len(sig):
+            df = df.merge(sig, on="티커", how="left")
+    except Exception as e:
+        log("  미국 신호 실패:", e)
     return df.sort_values("시총_백만달러", ascending=False), src
 
 
@@ -394,22 +452,31 @@ def crypto_binance() -> pd.DataFrame:
         "거래건수": num("count"),
     })
 
+    def klines(sym, interval, limit):
+        k = get(f"{base}/api/v3/klines", params={"symbol": sym, "interval": interval, "limit": limit}).json()
+        return pd.DataFrame({"high": [float(x[2]) for x in k], "low": [float(x[3]) for x in k],
+                             "close": [float(x[4]) for x in k]})
+
     def kl(sym):
         try:
-            k = get(f"{base}/api/v3/klines", params={"symbol": sym, "interval": "1d", "limit": 200}).json()
-            c = np.array([float(x[4]) for x in k])
-            h = np.array([float(x[2]) for x in k])
+            d = klines(sym, "1d", 500)
+            c, h = d["close"].to_numpy(), d["high"].to_numpy()
             last = c[-1]
             ret = lambda n: (last / c[-1 - n] - 1) * 100 if len(c) > n else np.nan
-            return {
+            out = {
                 "티커": sym,
                 "수익률7D": ret(7), "수익률30D": ret(30), "수익률90D": ret(90),
                 "RSI14": rsi(c),
                 "MA50이격": (last / c[-50:].mean() - 1) * 100 if len(c) >= 50 else np.nan,
                 "MA200이격": (last / c[-200:].mean() - 1) * 100 if len(c) >= 200 else np.nan,
                 "90일고점대비": (last / h[-90:].max() - 1) * 100,
-                "상장일수": len(c) if len(c) < 200 else np.nan,
+                "상장일수": len(c) if len(c) < 500 else np.nan,
             }
+            try:
+                out.update(signals(d, klines(sym, "1w", 200), klines(sym, "1M", 120)))
+            except Exception:
+                out.update(signals(d))
+            return out
         except Exception:
             return {"티커": sym}
 
