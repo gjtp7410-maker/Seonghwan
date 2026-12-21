@@ -161,3 +161,113 @@ def signals(day: pd.DataFrame, week: pd.DataFrame | None = None, month: pd.DataF
                          and lime and rel is not None and not np.isnan(rel) and rel <= 3)
     out.pop("_색_어제", None)
     return out
+
+
+# =========================================================
+# 보조지표 (스크리너용 — 모두 마지막 봉 기준 값 하나)
+# =========================================================
+def _ema(x, n):
+    return pd.Series(x).ewm(span=n, adjust=False).mean().to_numpy()
+
+
+def _since_cross(state):
+    """1/-1 상태가 마지막으로 바뀐 뒤 봉 수. 계산 불가(0)에서 바뀐 거면 진짜 교차가 아니므로 NaN"""
+    k = bars_since_change(state)
+    if np.isnan(k) or state[len(state) - 2 - int(k)] == 0:
+        return np.nan
+    return k
+
+
+def adx(h, l, c, n=14):
+    """Wilder ADX (트레이딩뷰 ta.dmi와 같은 RMA 방식)"""
+    up, dn = np.diff(h, prepend=np.nan), -np.diff(l, prepend=np.nan)
+    pdm = np.where((up > dn) & (up > 0), up, 0.0)
+    mdm = np.where((dn > up) & (dn > 0), dn, 0.0)
+    pdm[0] = mdm[0] = 0.0
+    atr = rma(true_range(h, l, c), n)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        pdi, mdi = 100 * rma(pdm, n) / atr, 100 * rma(mdm, n) / atr
+        dx = 100 * np.abs(pdi - mdi) / (pdi + mdi)
+    dx = dx[~np.isnan(dx)]
+    if len(dx) < n:
+        return np.nan, np.nan, np.nan
+    return rma(dx, n)[-1], pdi[-1], mdi[-1]
+
+
+def extras(day: pd.DataFrame, rs_bars=(63, 126, 189, 252), vol_now=None) -> dict:
+    """
+    day: 시간순 high/low/close(+volume) 일봉. 반환 열
+      거래량비율   오늘 거래량 ÷ 직전 20일 평균 (2 = 평소의 2배)
+      ATR%        14일 ATR ÷ 종가 × 100 (하루 평균 변동폭)
+      ADX         14일 추세 강도 (25 이상 = 뚜렷한 추세)  · DI방향 1=상승 우위, -1=하락 우위
+      MACD        1 = MACD선이 시그널 위, -1 = 아래 (12, 26, 9) · MACD_경과 = 마지막 교차 후 봉 수
+      MACD히스토%  (MACD − 시그널) ÷ 종가 × 100
+      볼밴위치    볼린저(20, 2) 안 위치 0 = 하단, 100 = 상단 · 볼밴폭% = 밴드 폭 ÷ 중심선 × 100
+      골든크로스  1 = 50일선 > 200일선, -1 = 아래 · 골든크로스_경과 = 교차 후 봉 수
+      정배열      1 = 종가 > 20일 > 60일 > 120일선
+      _rs         상대강도 원점수 (시장 안 순위 RS점수로 바꿔 씀)
+    vol_now: 오늘 거래량을 따로 줄 때 (코인처럼 마지막 봉이 진행 중일 때)
+    """
+    h, l, c = ohlc(day)
+    N = len(c)
+    out = {}
+    if N < 30:
+        return out
+    last = c[-1]
+    s = pd.Series(c)
+
+    if "volume" in day:
+        v = day["volume"].to_numpy(float)
+        base = v[-21:-1]  # 오늘(마지막 봉) 뺀 직전 20봉
+        cur = v[-1] if vol_now is None else vol_now
+        avg = np.nanmean(base) if len(base) else np.nan
+        out["거래량비율"] = cur / avg if avg and avg > 0 and not np.isnan(cur) else np.nan
+
+    atr = rma(true_range(h, l, c), 14)
+    out["ATR%"] = atr[-1] / last * 100
+
+    a, pdi, mdi = adx(h, l, c)
+    out["ADX"] = a
+    if not np.isnan(pdi):
+        out["DI방향"] = 1 if pdi >= mdi else -1
+
+    macd = _ema(c, 12) - _ema(c, 26)
+    sig = _ema(macd, 9)
+    state = np.where(macd >= sig, 1, -1)
+    state[:34] = 0  # 계산 안정 전 구간
+    if N > 35:
+        out["MACD"] = int(state[-1])
+        out["MACD_경과"] = _since_cross(state)
+        out["MACD히스토%"] = (macd[-1] - sig[-1]) / last * 100
+
+    mid = s.rolling(20).mean().to_numpy()
+    sd = s.rolling(20).std(ddof=0).to_numpy()
+    if not np.isnan(sd[-1]) and sd[-1] > 0:
+        out["볼밴위치"] = (last - (mid[-1] - 2 * sd[-1])) / (4 * sd[-1]) * 100
+        out["볼밴폭%"] = 4 * sd[-1] / mid[-1] * 100
+
+    if N >= 200:
+        m50, m200 = s.rolling(50).mean().to_numpy(), s.rolling(200).mean().to_numpy()
+        gc = np.where(m50 > m200, 1, -1)
+        gc[np.isnan(m200)] = 0
+        out["골든크로스"] = int(gc[-1])
+        out["골든크로스_경과"] = _since_cross(gc)
+    if N >= 120:
+        m = [c[-k:].mean() for k in (20, 60, 120)]
+        out["정배열"] = int(last > m[0] > m[1] > m[2])
+
+    # IBD 방식 상대강도: 최근 3개월에 두 배 가중
+    r = [(last / c[-1 - k] - 1) if N > k else np.nan for k in rs_bars]
+    if not np.isnan(r[0]):
+        w = [2, 1, 1, 1]
+        got = [(x, wi) for x, wi in zip(r, w) if not np.isnan(x)]
+        out["_rs"] = sum(x * wi for x, wi in got) / sum(wi for _, wi in got)
+    return out
+
+
+def add_rs(df: pd.DataFrame) -> pd.DataFrame:
+    """_rs 원점수를 시장 안 백분위(1~99) RS점수로 바꾼다. 99 = 상위 1%"""
+    if "_rs" in df:
+        df["RS점수"] = (df["_rs"].rank(pct=True) * 98 + 1).round()
+        df = df.drop(columns="_rs")
+    return df

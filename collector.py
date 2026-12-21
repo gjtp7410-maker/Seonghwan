@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from indicators import signals
+from indicators import add_rs, extras, signals
 
 DATA = Path(__file__).parent / "data"
 DATA.mkdir(exist_ok=True)
@@ -176,6 +176,10 @@ def kr_naver() -> pd.DataFrame:
                     "MA60이격": (last / c[-60:].mean() - 1) * 100 if len(c) >= 60 else np.nan,
                     "MA120이격": (last / c[-120:].mean() - 1) * 100 if len(c) >= 120 else np.nan,
                 })
+                try:
+                    out.update(extras(d))
+                except Exception:
+                    pass
                 w, m = fchart(code, "week", 200), fchart(code, "month", 120)
                 out.update(signals(d, w, m))
         except Exception:
@@ -228,6 +232,7 @@ def kr():
     df["티커"] = df["티커"].astype(str).str.zfill(6)
     if "업종코드" in df:
         df["업종코드"] = df["업종코드"].astype("string")
+    df = add_rs(df)
     return df.sort_values("시총_억", ascending=False), src
 
 
@@ -347,7 +352,7 @@ def us_signals(tickers) -> pd.DataFrame:
                                        group_by="ticker", auto_adjust=True, threads=True, progress=False)
                     for t in chunk:
                         if t in data.columns.get_level_values(0):
-                            x = data[t][["High", "Low", "Close"]].dropna()
+                            x = data[t][["High", "Low", "Close", "Volume"]].dropna(subset=["High", "Low", "Close"])
                             if len(x):
                                 frames[iv][t] = x.rename(columns=str.lower)
                     break
@@ -361,10 +366,25 @@ def us_signals(tickers) -> pd.DataFrame:
         d = frames["1d"].get(t)
         if d is None or len(d) < 30:
             continue
-        try:
-            rows.append({"티커": t, **signals(d, frames["1wk"].get(t), frames["1mo"].get(t))})
+        row = {"티커": t}
+        try:  # 국내와 같은 기본 지표
+            c, h = d["close"].to_numpy(float), d["high"].to_numpy(float)
+            last = c[-1]
+            ret = lambda n: (last / c[-1 - n] - 1) * 100 if len(c) > n else np.nan
+            row.update({
+                "수익률1M": ret(21), "수익률3M": ret(63), "RSI14": rsi(c),
+                "MA20이격": (last / c[-20:].mean() - 1) * 100,
+                "52주고점대비": (last / h[-252:].max() - 1) * 100,
+            })
+            row.update(extras(d))
         except Exception:
             pass
+        try:
+            row.update(signals(d, frames["1wk"].get(t), frames["1mo"].get(t)))
+        except Exception:
+            pass
+        if len(row) > 1:
+            rows.append(row)
     return pd.DataFrame(rows)
 
 
@@ -403,6 +423,7 @@ def us():
             df = df.merge(sig, on="티커", how="left")
     except Exception as e:
         log("  미국 신호 실패:", e)
+    df = add_rs(df)
     return df.sort_values("시총_백만달러", ascending=False), src
 
 
@@ -455,7 +476,8 @@ def crypto_binance() -> pd.DataFrame:
     def klines(sym, interval, limit):
         k = get(f"{base}/api/v3/klines", params={"symbol": sym, "interval": interval, "limit": limit}).json()
         return pd.DataFrame({"high": [float(x[2]) for x in k], "low": [float(x[3]) for x in k],
-                             "close": [float(x[4]) for x in k]})
+                             "close": [float(x[4]) for x in k],
+                             "volume": [float(x[7]) for x in k]})  # USDT 거래대금
 
     def kl(sym):
         try:
@@ -472,6 +494,10 @@ def crypto_binance() -> pd.DataFrame:
                 "90일고점대비": (last / h[-90:].max() - 1) * 100,
                 "상장일수": len(c) if len(c) < 500 else np.nan,
             }
+            try:  # 오늘 봉은 진행 중 → 거래량비율은 24시간 거래대금으로
+                out.update(extras(d, rs_bars=(30, 90, 180, 365), vol_now=vol24.get(sym)))
+            except Exception:
+                pass
             try:
                 out.update(signals(d, klines(sym, "1w", 200), klines(sym, "1M", 120)))
             except Exception:
@@ -480,10 +506,11 @@ def crypto_binance() -> pd.DataFrame:
         except Exception:
             return {"티커": sym}
 
+    vol24 = dict(zip(df["티커"], df["거래대금_백만USDT"] * 1e6))
     with ThreadPoolExecutor(max_workers=6) as ex:
         extra = pd.DataFrame(list(ex.map(kl, df["티커"])))
     log(f"  일봉 지표 {extra.dropna(subset=['RSI14']).shape[0]}/{len(df)}개")
-    return df.merge(extra, on="티커", how="left")
+    return add_rs(df.merge(extra, on="티커", how="left"))
 
 
 def crypto_okx() -> pd.DataFrame:
