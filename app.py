@@ -46,19 +46,20 @@ def load_meta():
 MARKETS = {
     "kr": {
         "tab": "🇰🇷 국내주식",
-        "text": ["티커", "종목", "시장", "섹터", "주요제품"],
+        "text": ["티커", "종목", "시장", "섹터", "주요제품", "업종코드"],
         "presets": {
             "가치주": [("PER", "<=", 10), ("PBR", "<=", 1), ("ROE", ">=", 8)],
             "퀄리티": [("ROE", ">=", 15), ("PER", "<=", 25), ("시총_억", ">=", 1000)],
             "고배당": [("배당률", ">=", 4), ("시총_억", ">=", 1000)],
             "모멘텀": [("수익률3M", ">=", 20), ("시총_억", ">=", 1000)],
             "저PBR": [("PBR", "<=", 0.6), ("ROE", ">=", 5)],
+            "과매도": [("RSI14", "<=", 30), ("시총_억", ">=", 500)],
         },
         "default_sort": "시총_억",
     },
     "us": {
         "tab": "🇺🇸 미국주식",
-        "text": ["티커", "종목", "섹터", "업종", "국가"],
+        "text": ["티커", "종목", "섹터", "업종", "국가", "거래소"],
         "presets": {
             "가치주": [("PER", "<=", 15), ("PBR", "<=", 2), ("ROE", ">=", 10)],
             "퀄리티": [("ROE", ">=", 20), ("시총_백만달러", ">=", 2000)],
@@ -125,6 +126,9 @@ def screener(key: str, cfg: dict, meta: dict):
             except Exception as e:
                 st.warning(f"'{mt['name']}' 수식 오류: {e}")
 
+    for c in cfg["text"]:
+        if c in df:
+            df[c] = df[c].astype("string")
     num_cols = [c for c in df.columns if c not in cfg["text"] and pd.api.types.is_numeric_dtype(df[c])]
 
     # --- 프리셋 ---
@@ -159,7 +163,7 @@ def screener(key: str, cfg: dict, meta: dict):
 
     q = st.text_input("검색", "", key=f"{key}_q", placeholder="종목명·티커·섹터 검색", label_visibility="collapsed")
     if q:
-        hay = out[[c for c in cfg["text"] if c in out]].astype(str).agg(" ".join, axis=1)
+        hay = out[[c for c in cfg["text"] if c in out]].fillna("").astype(str).agg(" ".join, axis=1)
         out = out[hay.str.contains(q, case=False, regex=False)]
 
     a, b = st.columns([3, 1])
@@ -172,7 +176,7 @@ def screener(key: str, cfg: dict, meta: dict):
     st.markdown(f"**{len(out):,}개** / 전체 {len(df):,}개")
     # 화면에는 이름 다음에 정렬 기준 열이 오도록
     show_cols = [c for c in cfg["text"] if c in out and c not in ("주요제품",)]
-    first = show_cols[:2] + [sort_col]
+    first = list(dict.fromkeys(show_cols[:2] + [sort_col]))
     rest = [c for c in out.columns if c not in first]
     st.dataframe(
         out[first + rest],

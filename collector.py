@@ -100,42 +100,88 @@ def kr_pykrx() -> pd.DataFrame:
     return df.reset_index()
 
 
-def kr_naver() -> pd.DataFrame:
-    """KRX가 막혔을 때의 대체 경로: 네이버 금융 시가총액 순위 페이지."""
-    from io import StringIO
+def _n(v):
+    """'5.88배', '31,809원', '3.32%', 'N/A' → float"""
+    if v is None:
+        return np.nan
+    m = re.search(r"-?[\d,]*\.?\d+", str(v))
+    return float(m.group().replace(",", "")) if m else np.nan
 
-    rows = []
-    for sosok, mkt in ((0, "KOSPI"), (1, "KOSDAQ")):
+
+def kr_naver() -> pd.DataFrame:
+    """네이버 증권 모바일 API: 전 종목 목록 → 종목별 지표 → 일봉으로 수익률·RSI."""
+    base = "https://m.stock.naver.com/api"
+    items = []
+    for mkt in ("KOSPI", "KOSDAQ"):
         page = 1
         while True:
-            url = f"https://finance.naver.com/sise/sise_market_sum.naver?sosok={sosok}&page={page}"
-            r = get(url, headers={"User-Agent": UA["User-Agent"]})
-            html = r.content.decode("euc-kr", "replace")
-            codes = re.findall(r'href="/item/main\.naver\?code=(\d{6})" class="tltle">(.*?)</a>', html)
-            if not codes:
+            j = get(f"{base}/stocks/marketValue/{mkt}", params={"page": page, "pageSize": 100}).json()
+            st_ = j.get("stocks") or []
+            for s in st_:
+                if s.get("stockEndType") != "stock":
+                    continue  # ETF/ETN 제외
+                items.append({
+                    "티커": s["itemCode"], "종목": s["stockName"], "시장": mkt,
+                    "종가": _n(s.get("closePrice")),
+                    "등락률": _n(s.get("fluctuationsRatio")),
+                    "시총_억": _n(s.get("marketValue")),
+                    "거래대금_억": _n(s.get("accumulatedTradingValue")) / 100,  # 백만원 → 억
+                })
+            if len(st_) < 100 or page * 100 >= (j.get("totalCount") or 0):
                 break
-            t = pd.read_html(StringIO(html), match="종목명")[0].dropna(subset=["종목명"])
-            t = t[t["종목명"].astype(str) != "종목명"]
-            name2code = {n: c for c, n in codes}
-            t["티커"] = t["종목명"].map(name2code)
-            t["시장"] = mkt
-            rows.append(t)
             page += 1
-            time.sleep(0.3)
-            if page > 60:
-                break
-    t = pd.concat(rows, ignore_index=True)
-    df = pd.DataFrame({
-        "티커": t["티커"], "종목": t["종목명"], "시장": t["시장"],
-        "종가": to_num(t["현재가"]).values,
-        "등락률": to_num(t["등락률"]).values,
-        "시총_억": to_num(t["시가총액"]).values,
-        "PER": to_num(t["PER"]).values,
-        "ROE": to_num(t["ROE"]).values,
-        "외국인비율": to_num(t["외국인비율"]).values,
-        "거래량": to_num(t["거래량"]).values,
-    })
-    return df.dropna(subset=["티커"])
+            time.sleep(0.15)
+    df = pd.DataFrame(items).drop_duplicates("티커")
+    log(f"  네이버 목록 {len(df)}개")
+
+    def detail(code):
+        out = {"티커": code}
+        try:
+            j = get(f"{base}/stock/{code}/integration", retries=2).json()
+            info = {t.get("code"): t.get("value") for t in j.get("totalInfos", [])}
+            out.update({
+                "PER": _n(info.get("per")), "추정PER": _n(info.get("cnsPer")),
+                "PBR": _n(info.get("pbr")), "EPS": _n(info.get("eps")), "BPS": _n(info.get("bps")),
+                "배당률": _n(info.get("dividendYieldRatio")),
+                "외인소진율": _n(info.get("foreignRate")),
+                "52주고가": _n(info.get("highPriceOf52Weeks")),
+                "52주저가": _n(info.get("lowPriceOf52Weeks")),
+                "업종코드": j.get("industryCode"),
+            })
+        except Exception:
+            pass
+        try:  # 일봉 260개 (fchart)
+            r = get("https://fchart.stock.naver.com/sise.nhn", retries=2,
+                    params={"symbol": code, "timeframe": "day", "count": 260, "requestType": 0})
+            rows = re.findall(r'data="([^"]+)"', r.text)
+            c = np.array([float(x.split("|")[4]) for x in rows if x.split("|")[4] not in ("", "0")])
+            if len(c) > 20:
+                last = c[-1]
+                ret = lambda n: (last / c[-1 - n] - 1) * 100 if len(c) > n else np.nan
+                out.update({
+                    "수익률1M": ret(21), "수익률3M": ret(63), "수익률12M": ret(250),
+                    "RSI14": rsi(c),
+                    "MA20이격": (last / c[-20:].mean() - 1) * 100,
+                    "MA60이격": (last / c[-60:].mean() - 1) * 100 if len(c) >= 60 else np.nan,
+                    "MA120이격": (last / c[-120:].mean() - 1) * 100 if len(c) >= 120 else np.nan,
+                })
+        except Exception:
+            pass
+        return out
+
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        extra = pd.DataFrame(list(ex.map(detail, df["티커"])))
+    log(f"  지표 {extra['PER'].notna().sum() if 'PER' in extra else 0}개, "
+        f"일봉 {extra['RSI14'].notna().sum() if 'RSI14' in extra else 0}개")
+    df = df.merge(extra, on="티커", how="left")
+    for c in ("PER", "추정PER", "PBR"):
+        if c in df:
+            df.loc[df[c] <= 0, c] = np.nan
+    if {"EPS", "BPS"} <= set(df.columns):
+        df["ROE"] = np.where(df["BPS"] > 0, df["EPS"] / df["BPS"] * 100, np.nan)
+    if "52주고가" in df:
+        df["52주고점대비"] = (df["종가"] / df["52주고가"] - 1) * 100
+    return df
 
 
 def kr_sector() -> pd.DataFrame | None:
@@ -151,19 +197,24 @@ def kr_sector() -> pd.DataFrame | None:
 
 
 def kr():
-    try:
-        df = kr_pykrx()
-        src = "KRX(pykrx)"
-    except Exception as e:
-        log("  pykrx 실패 → 네이버로 대체:", e)
-        df = kr_naver()
-        src = "네이버 금융"
+    import os
+
+    df = None
+    if os.environ.get("KRX_ID"):  # KRX 계정이 등록돼 있을 때만 pykrx 사용
+        try:
+            df, src = kr_pykrx(), "KRX(pykrx)"
+        except Exception as e:
+            log("  pykrx 실패 → 네이버로 대체:", e)
+    if df is None:
+        df, src = kr_naver(), "네이버 증권"
     sec = kr_sector()
     if sec is not None:
         df = df.merge(sec, on="티커", how="left")
         cols = ["티커", "종목", "시장", "섹터", "주요제품"]
         df = df[cols + [c for c in df.columns if c not in cols]]
     df["티커"] = df["티커"].astype(str).str.zfill(6)
+    if "업종코드" in df:
+        df["업종코드"] = df["업종코드"].astype("string")
     return df.sort_values("시총_억", ascending=False), src
 
 
@@ -171,7 +222,7 @@ def kr():
 # 미국 주식
 # =========================================================
 def us_nasdaq_list() -> pd.DataFrame:
-    r = get("https://api.nasdaq.com/api/screener/stocks",
+    r = get("https://api.nasdaq.com/api/screener/stocks", retries=1, timeout=15,
             params={"tableonly": "true", "download": "true", "limit": "10000"})
     rows = r.json()["data"]["rows"]
     t = pd.DataFrame(rows)
@@ -193,28 +244,52 @@ def us_yahoo_screen() -> pd.DataFrame:
     import yfinance as yf
     from yfinance import EquityQuery
 
-    q = EquityQuery("and", [
-        EquityQuery("eq", ["region", "us"]),
-        EquityQuery("gte", ["intradaymarketcap", 30_000_000]),
-    ])
-    out, offset, total = [], 0, None
-    while total is None or offset < total:
-        res = None
-        for i in range(3):
-            try:
-                res = yf.screen(q, offset=offset, size=250, sortField="intradaymarketcap", sortAsc=False)
+    # 장외(OTC) 제외: 뉴욕증권거래소·나스닥·아멕스 등 정규 거래소만
+    EXCH = ["NMS", "NGM", "NCM", "NYQ", "ASE", "PCX", "BTS"]
+    SECTORS = ["Technology", "Healthcare", "Financial Services", "Consumer Cyclical", "Industrials",
+               "Communication Services", "Consumer Defensive", "Energy", "Basic Materials",
+               "Real Estate", "Utilities"]
+    KO = {"Technology": "기술", "Healthcare": "헬스케어", "Financial Services": "금융",
+          "Consumer Cyclical": "경기소비재", "Industrials": "산업재", "Communication Services": "커뮤니케이션",
+          "Consumer Defensive": "필수소비재", "Energy": "에너지", "Basic Materials": "소재",
+          "Real Estate": "부동산", "Utilities": "유틸리티"}
+
+    def run(conds, sector=None):
+        q = EquityQuery("and", conds)
+        out, offset, total = [], 0, None
+        while total is None or offset < total:
+            res = None
+            for i in range(3):
+                try:
+                    res = yf.screen(q, offset=offset, size=250, sortField="intradaymarketcap", sortAsc=False)
+                    break
+                except Exception as e:
+                    log(f"  야후 재시도 {i + 1}: {e}")
+                    time.sleep(5 * (i + 1))
+            if not res or not res.get("quotes"):
                 break
-            except Exception as e:
-                log(f"  야후 스크리너 재시도 {i + 1}: {e}")
-                time.sleep(5 * (i + 1))
-        if not res or not res.get("quotes"):
-            break
-        total = res.get("total", 0)
-        out += res["quotes"]
-        offset += 250
-        log(f"  야후 {len(out)}/{total}")
-        time.sleep(1)
-    q = pd.DataFrame(out)
+            total = res.get("total", 0)
+            for x in res["quotes"]:
+                x["_sector"] = sector
+            out += res["quotes"]
+            offset += 250
+            time.sleep(0.8)
+        return out
+
+    base = [EquityQuery("eq", ["region", "us"]), EquityQuery("is-in", ["exchange", *EXCH]),
+            EquityQuery("gte", ["intradaymarketcap", 10_000_000])]
+    out = []
+    for s in SECTORS:
+        try:
+            got = run(base + [EquityQuery("eq", ["sector", s])], KO[s])
+            log(f"  야후 {KO[s]} {len(got)}개")
+            out += got
+        except Exception as e:
+            log(f"  야후 {s} 실패: {e}")
+    if len(out) < 1000:  # 섹터 조회가 안 되면 섹터 없이 한 번에
+        log("  섹터별 조회 부족 → 전체 조회")
+        out = run(base)
+    q = pd.DataFrame(out).drop_duplicates("symbol")
 
     def col(name):
         return pd.to_numeric(q[name], errors="coerce") if name in q else pd.Series(np.nan, index=q.index)
@@ -224,7 +299,9 @@ def us_yahoo_screen() -> pd.DataFrame:
     eps, bv = col("epsTrailingTwelveMonths"), col("bookValue")
     return pd.DataFrame({
         "티커": q["symbol"].str.replace(".", "-", regex=False),
-        "이름Y": q.get("shortName"),
+        "이름Y": (q["longName"].fillna(q["shortName"]) if "longName" in q else q["shortName"]),
+        "섹터Y": q["_sector"],
+        "거래소": q.get("fullExchangeName"),
         "PER": col("trailingPE"),
         "선행PER": col("forwardPE"),
         "PBR": col("priceToBook"),
@@ -255,7 +332,10 @@ def us():
     if base is None and ysc is None:
         raise RuntimeError("미국 데이터 소스가 모두 실패")
     if base is None:
-        df = ysc.rename(columns={"이름Y": "종목", "Y종가": "종가", "Y등락률": "등락률", "Y시총": "시총_백만달러"})
+        df = ysc.rename(columns={"이름Y": "종목", "섹터Y": "섹터", "Y종가": "종가", "Y등락률": "등락률",
+                                 "Y시총": "시총_백만달러"})
+        cols = ["티커", "종목", "섹터", "거래소", "종가", "등락률", "시총_백만달러"]
+        df = df[cols + [c for c in df.columns if c not in cols]]
         src = "야후 파이낸스"
     elif ysc is None:
         df, src = base, "Nasdaq"
@@ -263,7 +343,7 @@ def us():
         df = base.merge(ysc, on="티커", how="left")
         for a, b in (("종가", "Y종가"), ("등락률", "Y등락률"), ("시총_백만달러", "Y시총")):
             df[a] = df[a].fillna(df[b])
-        df = df.drop(columns=["이름Y", "Y종가", "Y등락률", "Y시총"])
+        df = df.drop(columns=["이름Y", "섹터Y", "Y종가", "Y등락률", "Y시총"])
         src = "Nasdaq + 야후 파이낸스"
     return df.sort_values("시총_백만달러", ascending=False), src
 
