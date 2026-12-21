@@ -462,6 +462,7 @@ def main(targets):
             df, src = fn()
             df = df.round(4)
             df.to_csv(DATA / f"{key}.csv", index=False, encoding="utf-8-sig")
+            df.to_json(DATA / f"{key}.json", orient="split", index=False, force_ascii=False)
             meta[key] = {"updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "rows": len(df),
                          "source": src, "error": None}
             log(f"✔ {name} {len(df)}개 저장 ({src})")
