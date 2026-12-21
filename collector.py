@@ -189,8 +189,8 @@ def kr_sector() -> pd.DataFrame | None:
         import FinanceDataReader as fdr
 
         d = fdr.StockListing("KRX-DESC")
-        d = d.rename(columns={"Code": "티커", "Sector": "섹터", "Industry": "주요제품"})
-        return d[["티커", "섹터", "주요제품"]]
+        d = d.rename(columns={"Code": "티커", "Industry": "업종"})
+        return d[["티커", "업종"]]
     except Exception as e:
         log("  섹터 정보 실패:", e)
         return None
@@ -210,7 +210,7 @@ def kr():
     sec = kr_sector()
     if sec is not None:
         df = df.merge(sec, on="티커", how="left")
-        cols = ["티커", "종목", "시장", "섹터", "주요제품"]
+        cols = ["티커", "종목", "시장", "업종"]
         df = df[cols + [c for c in df.columns if c not in cols]]
     df["티커"] = df["티커"].astype(str).str.zfill(6)
     if "업종코드" in df:

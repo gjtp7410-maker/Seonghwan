@@ -46,7 +46,7 @@ def load_meta():
 MARKETS = {
     "kr": {
         "tab": "🇰🇷 국내주식",
-        "text": ["티커", "종목", "시장", "섹터", "주요제품", "업종코드"],
+        "text": ["티커", "종목", "시장", "업종", "업종코드"],
         "presets": {
             "가치주": [("PER", "<=", 10), ("PBR", "<=", 1), ("ROE", ">=", 8)],
             "퀄리티": [("ROE", ">=", 15), ("PER", "<=", 25), ("시총_억", ">=", 1000)],
@@ -161,7 +161,7 @@ def screener(key: str, cfg: dict, meta: dict):
             mask = {">=": s >= val, "<=": s <= val, ">": s > val, "<": s < val, "==": s == val}[op]
             out = out[mask.fillna(False)]
 
-    q = st.text_input("검색", "", key=f"{key}_q", placeholder="종목명·티커·섹터 검색", label_visibility="collapsed")
+    q = st.text_input("검색", "", key=f"{key}_q", placeholder="종목명·티커·업종 검색", label_visibility="collapsed")
     if q:
         hay = out[[c for c in cfg["text"] if c in out]].fillna("").astype(str).agg(" ".join, axis=1)
         out = out[hay.str.contains(q, case=False, regex=False)]
@@ -175,7 +175,7 @@ def screener(key: str, cfg: dict, meta: dict):
 
     st.markdown(f"**{len(out):,}개** / 전체 {len(df):,}개")
     # 화면에는 이름 다음에 정렬 기준 열이 오도록
-    show_cols = [c for c in cfg["text"] if c in out and c not in ("주요제품",)]
+    show_cols = [c for c in cfg["text"] if c in out]
     first = list(dict.fromkeys(show_cols[:2] + [sort_col]))
     rest = [c for c in out.columns if c not in first]
     st.dataframe(
