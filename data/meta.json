@@ -1,10 +1,13 @@
 {
   "kr": {
-    "error": "2026-12-21 15:00 No objects to concatenate"
+    "updated": "2026-12-21 15:15",
+    "rows": 2771,
+    "source": "네이버 증권",
+    "error": null
   },
   "us": {
-    "updated": "2026-12-21 15:03",
-    "rows": 11750,
+    "updated": "2026-12-21 15:16",
+    "rows": 5491,
     "source": "야후 파이낸스",
     "error": null
   },
