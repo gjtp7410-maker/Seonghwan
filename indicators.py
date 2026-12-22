@@ -402,3 +402,17 @@ def finish_entry(df: pd.DataFrame, market_up) -> pd.DataFrame:
         df["보완매수"] = np.where((df["_눌림"] == 2) & ok, 2, np.where(df["_눌림"] == 1, 1, 0))
         df = df.drop(columns="_눌림")
     return df
+
+
+def peak_steps(day: pd.DataFrame, tol=0.003) -> str:
+    """
+    산 날짜 이후의 최고 종가를 카드에서 찾기 위한 압축 기록: "날짜:종가,날짜:종가,..." (시간순, 종가는 내림차순).
+    어떤 날 D 이후의 최고 종가 = 날짜가 D 이상인 첫 항목. 차이가 tol(0.3%) 이하인 항목은 생략한다.
+    """
+    c = day["close"].to_numpy(float)
+    out, top = [], -np.inf
+    for i in range(len(c) - 1, -1, -1):
+        if c[i] > top * (1 + tol) or i == len(c) - 1:
+            out.append(f"{day.index[i]:%Y%m%d}:{c[i]:.10g}")
+            top = c[i]
+    return ",".join(reversed(out))

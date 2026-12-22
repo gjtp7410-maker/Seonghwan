@@ -36,5 +36,9 @@ def one(k):
 
 with ThreadPoolExecutor(max_workers=3) as ex:
     res = dict(ex.map(one, ("kr", "us", "crypto")))
+for k in ("kr", "us", "crypto"):  # 보유 탭용 고점 기록은 그대로 전달
+    f = SRC / f"peaks_{k}.json"
+    if f.exists():
+        (OUT / f.name).write_bytes(f.read_bytes())
 (OUT / "meta.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
 raise SystemExit(0 if any(m.get("live") for m in res.values()) else 1)

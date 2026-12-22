@@ -177,9 +177,9 @@ const DESC = {
   '전략신호':'1=일·주·월 ST 매수 + SQZ 연초록','전략신규':'1=전략신호가 오늘 새로 성립','보완신호':'1=전략신호 + 스퀴즈 해제 3봉 이내','상장일수':'바이낸스 상장 후 일수(500일 미만만)',
   '매매표시':'3=매수 자리 2=눌림 대기 1=보유 구간(마감 주봉 ST 매수) -1=매도 구간 -2=최근 매도 전환','보완매수':'2=지금 매수 자리(신호 뒤 5일선까지 처음 눌림 + 과열 아님 + 시장 상승), 1=신호는 떴고 눌림 대기, 0=없음','진입유형':'1=월봉 ST 전환 전 신호, 2=월봉까지 전부 매수 신호','신호후일수':'신호가 뜬 뒤 지난 봉 수','시장상승':'1=지수(코스피·코스닥·SPY·비트코인)가 120일선 위','웨이브트렌드':'웨이브트렌드(10,21) 60 이상 과열, -60 이하 침체','이치모쿠일':'일봉 이치모쿠 1=삼역호전 0=중간 -1=구름 아래','이치모쿠주':'주봉 이치모쿠 1=삼역호전 0=중간 -1=구름 아래','주간기준선':'주봉 이치모쿠 기준선(빠른 매도 기준)','기준선확정':'마감된 주봉 종가가 기준선 1=위 -1=아래',
   'SQZ월색':'월봉 스퀴즈 모멘텀 색','삼중신호':'일·주·월 SQZ 모두 연초록 + 일·주 ST 매수. 2=월봉 ST도 매수, 1=월봉 ST는 전환 전, 0=아님','ST주확정':'마지막으로 마감된 주봉 기준 슈퍼트렌드','주간매도선':'이번 주 종가가 이 가격 아래로 끝나면 주봉 매도 전환','매도선거리':'주간 매도선까지 남은 폭 %',
-  '매수가':'내가 입력한 매수가','내수익률':'매수가 대비 수익률 %','손절가':'매수가의 -10%','매도신호':'1=매도 규칙에 걸림 0=보유',
+  '매수가':'내가 입력한 매수가','내수익률':'매수가 대비 수익률 %','손절가':'매수가의 -10%','보유고점':'산 날짜 이후 최고 종가','고점매도선':'2배를 넘긴 뒤 최고 종가의 -25%','매도신호':'1=매도 규칙에 걸림 0=보유',
 };
-const LABEL = {'매매표시':'매매 표시','보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
+const LABEL = {'보유고점':'보유 고점','고점매도선':'고점 매도선','매매표시':'매매 표시','보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
 const lab = k => LABEL[k] || k;
 const signed = k => /등락|수익률|이격|고점대비|성장|거리|히스토/.test(k);
 
@@ -219,7 +219,7 @@ const TA = (chg, liq) => ({
 });
 const TECH = ['RS점수','RSI14','ADX','DI방향','MACD','MACD_경과','볼밴위치','볼밴폭%','ATR%','거래량비율','골든크로스','골든크로스_경과','정배열'];
 const SIG = ['보완매수','진입유형','신호후일수','시장상승','웨이브트렌드','이치모쿠일','이치모쿠주','ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','SQZ월색','삼중신호','주간매도선','매도선거리','전략신호','전략신규','보완신호'];
-const HOLD = ['매도신호','매수가','내수익률','손절가','주간매도선','매도선거리','주간기준선','기준선확정','ST주확정','ST일'];
+const HOLD = ['매도신호','매수가','내수익률','손절가','보유고점','고점매도선','주간매도선','매도선거리','주간기준선','기준선확정','ST주확정','ST일'];
 const M = {
   kr: {
     name: '국내 주식', unit: '가격 원, 시총·거래대금 억원', text: ['티커','종목','시장','업종','업종코드'], tag: '업종',
@@ -296,7 +296,7 @@ let S = {m: 'kr', q: '', ai: true, hold: {kr: {}, us: {}, crypto: {}}, kr: blank
 try { const sv = JSON.parse(localStorage.getItem('scr_v1') || 'null'); if (sv) S = {...S, ...sv, q: ''}; } catch {}
 S.hold = {kr: {}, us: {}, crypto: {}, ...(S.hold || {})};
 for (const m of ['kr','us','crypto']) S[m] = {...blank(m), ...(S[m] || {})};
-const D = {}, STATS = {};
+const D = {}, STATS = {}, PK = {};
 let META = {}, view = [], numCols = [], limit = 100, sample = null, aiCtl = null, undoSnap = null;
 
 function save() {
@@ -309,16 +309,30 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns, ...['매매표시','매수가','내수익률','손절가','매도신호'].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns, ...['매매표시','매수가','내수익률','손절가','보유고점','고점매도선','매도신호'].filter(c => !j.columns.includes(c))], rows};
+  await needPeaks(m);
   applyHold(m);
   return D[m];
 }
-// 매도 규칙: ① 마감된 주봉 ST가 매도로 전환 ② 매수가 -10% 손절
-const sellWhy = (r, px, p) => r['ST주확정'] === -1 ? '마감된 주봉 슈퍼트렌드가 매도로 바뀌었어요' : p <= px * .9 ? '매수가보다 10% 넘게 내려 손절 기준에 걸렸어요' : '';
+// 보유 기록: 예전에는 숫자(매수가)만 저장했으므로 둘 다 읽는다
+const holdOf = (m, t) => { const h = S.hold[m][t]; return h && typeof h === 'object' ? {p: +h.p || 0, d: h.d || ''} : {p: +h || 0, d: ''}; };
+async function needPeaks(m) {
+  if (PK[m] || !Object.keys(S.hold[m]).some(t => holdOf(m, t).d)) return;
+  try { PK[m] = await (await fetch(`data/peaks_${m}.json`)).json(); } catch {}
+}
+function peakSince(m, t, d, now) {
+  const a = PK[m]?.[t]; if (!a || !d) return null;
+  const k = d.replace(/-/g, ''), e = a.split(',').find(x => x.slice(0, 8) >= k);
+  return Math.max(e ? +e.slice(9) : 0, now || 0) || null;
+}
+// 매도 규칙: ① 마감된 주봉 ST가 매도로 전환 ② 매수가 -10% 손절 ③ 2배를 넘긴 뒤 최고 종가 -25%
+const sellWhy = (r, px, p) => r['ST주확정'] === -1 ? '마감된 주봉 슈퍼트렌드가 매도로 바뀌었어요' : p <= px * .9 ? '매수가보다 10% 넘게 내려 손절 기준에 걸렸어요'
+  : r['고점매도선'] && p < r['고점매도선'] ? '2배 넘게 오른 뒤 고점에서 25% 넘게 내렸어요' : '';
 function applyHold(m) {
   const pk = M[m].price;
   for (const r of D[m].rows) {
-    const px = +S.hold[m][r['티커']] || 0, p = r[pk];
+    const h = holdOf(m, r['티커']), px = h.p, p = r[pk], top = px ? peakSince(m, r['티커'], h.d, p) : null;
+    r['보유고점'] = top; r['고점매도선'] = top && top >= px * 2 ? top * .75 : null;
     r['매수가'] = px || null; r['내수익률'] = px && p ? (p / px - 1) * 100 : null; r['손절가'] = px ? px * .9 : null;
     const w = r['ST주확정'];
     r['매매표시'] = px && p && sellWhy(r, px, p) ? -2 : r['진입유형'] === 1 && r['보완매수'] === 2 ? 3 : r['진입유형'] === 1 && r['보완매수'] === 1 ? 2
@@ -478,13 +492,24 @@ function buyBox(r) {
 }
 function sellBox(r) {
   const pk = M[S.m].price, p = r[pk], px = r['매수가'], line = r['주간매도선'], why = px && p ? sellWhy(r, px, p) : '';
+  const inp = 'display:block;width:100%;margin-top:3px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font-size:16px';
+  const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   const L = [];
   if (px) L.push(why ? `<b class="dn">매도 기준에 걸렸어요.</b> ${why}.` : `<b class="lime">보유 기준을 지키고 있어요.</b>`);
   L.push(line ? `주간 매도선 <b>${esc(fmt(line, pk))}</b> (지금 가격에서 ${esc(fmt(-(1 - line / p) * 100, '거리'))}%). 이번 주 종가가 이 아래로 끝나면 주봉 매도 전환이에요.` : r['ST주확정'] === -1 ? '마감된 주봉 슈퍼트렌드가 이미 매도 상태예요.' : '주봉 매도선을 계산할 데이터가 아직 없어요.');
   if (r['주간기준선']) L.push(`더 빨리 팔고 싶다면 이치모쿠 주간 기준선 <b>${esc(fmt(r['주간기준선'], pk))}</b>${r['기준선확정'] === -1 ? ' (지난주 종가가 이미 아래예요)' : ''}. 수익을 덜 돌려주는 대신 과거 평균수익은 더 낮았어요.`);
+  if (px) {
+    const top = r['보유고점'];
+    L.push(r['고점매도선'] ? `고점 매도선 <b>${esc(fmt(r['고점매도선'], pk))}</b> (산 뒤 최고 종가 ${esc(fmt(top, pk))}의 -25%). 종가가 이 아래로 내려가면 팔아요.`
+      : top ? `고점 매도선은 2배(${esc(fmt(px * 2, pk))})를 넘기면 켜져요. 산 뒤 최고 종가는 ${esc(fmt(top, pk))}이에요.`
+      : holdOf(S.m, r['티커']).d ? '산 뒤 최고 종가를 불러오지 못했어요. 다음 갱신 뒤 다시 확인해 주세요.' : '산 날짜를 넣으면, 2배 오른 뒤 고점에서 25% 내렸을 때도 알려 줘요.');
+  }
   if (px) L.push(`손절가 <b>${esc(fmt(px * .9, pk))}</b> (매수가 -10%)`);
   return `<div class="aibox"><div style="font-weight:600;margin-bottom:6px">매도 기준</div>${L.map(x => `<div style="font-size:13px;margin-bottom:4px">${x}</div>`).join('')}
-    <div style="display:flex;gap:6px;margin-top:8px"><input id="buyPx" type="number" inputmode="decimal" step="any" min="0" placeholder="내 매수가" aria-label="내 매수가" value="${px ? esc(px) : ''}" style="flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:16px"><button class="go" id="buySave" type="button">저장</button>${px ? '<button class="mode" id="buyDel" type="button">삭제</button>' : ''}</div></div>`;
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
+      <label style="font-size:12px;color:var(--mute)">매수가<input id="buyPx" type="number" inputmode="decimal" step="any" min="0" value="${px ? esc(px) : ''}" style="${inp}"></label>
+      <label style="font-size:12px;color:var(--mute)">산 날짜<input id="buyDate" type="date" max="${today}" value="${esc(px ? holdOf(S.m, r['티커']).d : today)}" style="${inp}"></label></div>
+    <div style="display:flex;gap:6px;margin-top:8px"><button class="go" id="buySave" type="button">저장</button>${px ? '<button class="mode" id="buyDel" type="button">삭제</button>' : ''}</div></div>`;
 }
 let sheetRow = null;
 function openSheet(r) {
@@ -664,8 +689,9 @@ $('sheet').onclick = e => {
   else if (e.target.closest('#aiExplain')) aiExplain();
   else if (e.target.closest('#buySave, #buyDel')) {
     const v = e.target.closest('#buyDel') ? 0 : +$('buyPx').value, t = sheetRow['티커'];
-    if (v > 0) S.hold[S.m][t] = v; else delete S.hold[S.m][t];
-    applyHold(S.m); render(true); openSheet(sheetRow);
+    if (v > 0) S.hold[S.m][t] = {p: v, d: $('buyDate').value || ''}; else delete S.hold[S.m][t];
+    const m = S.m, row = sheetRow; save();
+    needPeaks(m).then(() => { applyHold(m); if (S.m === m) { render(true); if (sheetRow === row && !$('sheet').hidden) openSheet(row); } });
   }
 };
 addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').hidden = true; });

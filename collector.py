@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from indicators import add_rs, entry, extras, finish_entry, ichi_extras, signals
+from indicators import add_rs, entry, extras, finish_entry, ichi_extras, peak_steps, signals
 
 DATA = Path(__file__).parent / "data"
 DATA.mkdir(exist_ok=True)
@@ -198,6 +198,7 @@ def kr_naver() -> pd.DataFrame:
                 d, w, m = (x.set_index(pd.to_datetime(x["date"].astype(int).astype(str))) for x in (d, w, m))
                 wc = week_closed("kr", d.index[-1])
                 out.update(signals(d, w, m, wc))
+                out["_고점"] = peak_steps(d)
                 out.update(ichi_extras(d, w, wc))
                 out.update(entry(d, w, m))
         except Exception:
@@ -407,6 +408,7 @@ def us_signals(tickers) -> pd.DataFrame:
         try:
             w, m, wc = frames["1wk"].get(t), frames["1mo"].get(t), week_closed("us", d.index[-1])
             row.update(signals(d, w, m, wc))
+            row["_고점"] = peak_steps(d)
             row.update(ichi_extras(d, w, wc))
             row.update(entry(d, w, m))
         except Exception:
@@ -538,6 +540,7 @@ def crypto_binance() -> pd.DataFrame:
             try:
                 w, m = klines(sym, "1w", 200), klines(sym, "1M", 120)
                 out.update(signals(d, w, m))
+                out["_고점"] = peak_steps(d)
                 out.update(ichi_extras(d, w))
                 out.update(entry(d, w, m))
             except Exception:
@@ -598,6 +601,10 @@ def main(targets):
         log(f"▶ {name} 수집 시작")
         try:
             df, src = fn()
+            if "_고점" in df:  # 산 날짜 이후 최고 종가용 기록은 따로 저장 (카드의 보유 탭에서만 읽음)
+                pk = df.dropna(subset=["_고점"]).set_index("티커")["_고점"].to_dict()
+                (DATA / f"peaks_{key}.json").write_text(json.dumps(pk, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+                df = df.drop(columns="_고점")
             df = df.round({c: 10 if c in ("현재가", "고가24H", "저가24H") else 4 for c in df.select_dtypes("number")})
             df.to_csv(DATA / f"{key}.csv", index=False, encoding="utf-8-sig")
             df.to_json(DATA / f"{key}.json", orient="split", index=False, force_ascii=False)
