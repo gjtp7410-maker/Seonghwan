@@ -97,9 +97,13 @@ def merge(key: str, base: pd.DataFrame, live: pd.DataFrame) -> tuple[pd.DataFram
     live = live[live[p] > 0].drop_duplicates("티커").set_index("티커")
     df = base.copy()
     new = live.reindex(df["티커"])
-    ratio = pd.Series(new[p].to_numpy() / pd.to_numeric(df[p], errors="coerce").to_numpy(), index=df.index)
+    old = pd.to_numeric(df[p], errors="coerce")
+    old = old.where(old > 0)
+    ratio = pd.Series(new[p].to_numpy(), index=df.index) / old
     # 액면분할·병합처럼 가격 단위가 바뀐 종목은 파생값을 환산하지 않는다
-    r = ratio.where(ratio.between(0.4, 2.5), 1.0)
+    # 소수 4자리로 반올림돼 저장된 초저가 코인도 환산 오차가 커서 제외한다
+    coarse = (old < 0.05) & (old.round(4) == old)
+    r = ratio.where(ratio.between(0.4, 2.5) & ~coarse, 1.0)
     for c in UP:
         if c in df:
             df[c] = df[c] * r
@@ -116,4 +120,4 @@ def merge(key: str, base: pd.DataFrame, live: pd.DataFrame) -> tuple[pd.DataFram
         if c in df:
             v = pd.Series(new[c].to_numpy(), index=df.index)
             df[c] = v.where(v.notna(), df[c])
-    return df, int(ratio.notna().sum())
+    return df, int(new[p].notna().sum())

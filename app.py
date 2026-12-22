@@ -13,7 +13,6 @@ from pathlib import Path
 import pandas as pd
 import requests
 import streamlit as st
-import streamlit.components.v1 as components
 
 import live
 
@@ -84,4 +83,8 @@ iframe{height:calc(100dvh - 62px)!important;width:100%;display:block}
 st.button("🔄 시세 새로고침", use_container_width=True)
 with st.spinner("최신 시세를 받는 중이에요…"):
     data = build()
-components.html(page(data), height=800, scrolling=True)
+if hasattr(st, "iframe"):  # 새 Streamlit
+    st.iframe(page(data), height=800)
+else:
+    import streamlit.components.v1 as components
+    components.html(page(data), height=800, scrolling=True)
