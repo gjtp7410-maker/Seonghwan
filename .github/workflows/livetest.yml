@@ -1,0 +1,17 @@
+name: livetest
+on:
+  push:
+    branches: [live-refresh]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q -r requirements.txt playwright && playwright install --with-deps chromium > /dev/null && sudo apt-get install -y -q fonts-noto-cjk > /dev/null
+      - run: python livetest.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: shots, path: "shot*.png"}
