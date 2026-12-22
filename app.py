@@ -17,7 +17,7 @@ import streamlit as st
 import live
 
 ROOT = Path(__file__).parent
-RAW = "https://raw.githubusercontent.com/gjtp7410-maker/Seonghwan/main/data/"
+RAW = "https://raw.githubusercontent.com/gjtp7410-maker/Seonghwan/data/"
 KST = timezone(timedelta(hours=9))
 KEYS = ("kr", "us", "crypto")
 

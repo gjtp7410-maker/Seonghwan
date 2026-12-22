@@ -1,10 +1,10 @@
 name: 데이터 자동 수집
 
+# 매시간 실행. 코인은 항상, 국내·미국은 장중과 마감 직후에만 수집한다.
+# 결과는 data 브랜치에 최신본 한 벌만 둔다(기록을 쌓지 않아 저장소가 커지지 않음).
 on:
   schedule:
-    - cron: "40 7 * * 1-5"    # 평일 16:40 KST — 국내 장 마감 후
-    - cron: "30 21 * * 1-5"   # 화~토 06:30 KST — 미국 장 마감 후
-    - cron: "15 */4 * * *"    # 4시간마다 — 코인
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       target:
@@ -26,6 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: 직전 데이터 불러오기
+        run: |
+          if git fetch --depth 1 origin data; then
+            git archive FETCH_HEAD | tar -x -C data
+          fi
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -35,24 +41,27 @@ jobs:
       - run: pip install -r requirements-collector.txt
 
       - name: 수집
+        env:
+          INPUT: ${{ github.event.inputs.target }}
+          EVENT: ${{ github.event_name }}
         run: |
-          T="${{ github.event.inputs.target }}"
-          case "${{ github.event.schedule }}" in
-            "40 7 * * 1-5")  T="kr crypto" ;;
-            "30 21 * * 1-5") T="us crypto" ;;
-            "15 */4 * * *")  T="crypto" ;;
-          esac
-          [ -z "$T" ] && T="kr us crypto"
+          if [ "$EVENT" = "schedule" ]; then
+            H=$((10#$(date -u +%H))); D=$(date -u +%u); T="crypto"
+            if [ "$D" -le 5 ] && [ "$H" -le 8 ]; then T="kr $T"; fi                       # 평일 09~17시 KST
+            if [ "$D" -le 5 ] && [ "$H" -ge 13 ] && [ "$H" -le 22 ]; then T="us $T"; fi   # 미국 장중~마감 직후
+          else
+            T="${INPUT:-kr us crypto}"
+          fi
           echo "대상: $T"
           python collector.py $T
 
       - name: 저장
         if: always()
         run: |
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          mkdir /tmp/out && cp data/*.csv data/*.json /tmp/out/ && cd /tmp/out
+          git init -q -b data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
-          git diff --cached --quiet && exit 0
-          git commit -m "데이터 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
-          git pull --rebase -X theirs origin main || true
-          git push
+          git add . && git commit -qm "데이터 갱신 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          git push -q --force "$R" data
