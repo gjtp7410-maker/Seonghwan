@@ -1,0 +1,35 @@
+name: 시세 빠른 갱신
+
+# 카드에서 새로고침하면 실행된다. 결과는 live 브랜치에 최신본만 둔다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quote
+  cancel-in-progress: false
+
+jobs:
+  quote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: 최신 신호 데이터 불러오기
+        run: if git fetch --depth 1 origin data; then git archive FETCH_HEAD | tar -x -C data; fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-collector.txt
+      - run: pip install -q -r requirements-collector.txt
+      - run: python quote.py
+      - name: 저장
+        run: |
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          cd out && git init -q -b live
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "시세 갱신" && git push -q --force "$R" live
