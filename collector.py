@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from indicators import add_rs, extras, signals
+from indicators import add_rs, entry, extras, finish_entry, ichi_extras, signals
 
 DATA = Path(__file__).parent / "data"
 DATA.mkdir(exist_ok=True)
@@ -34,6 +34,12 @@ UA = {
 
 def log(*a):
     print(f"[{datetime.now(KST):%H:%M:%S}]", *a, flush=True)
+
+
+def above_ma(close, n=120) -> float:
+    """지수가 n일선 위면 1, 아래면 0"""
+    s = pd.Series(close).dropna()
+    return float(s.iloc[-1] > s.tail(n).mean()) if len(s) >= n else np.nan
 
 
 def week_closed(mkt, last_day) -> bool:
@@ -189,7 +195,11 @@ def kr_naver() -> pd.DataFrame:
                 except Exception:
                     pass
                 w, m = fchart(code, "week", 200), fchart(code, "month", 120)
-                out.update(signals(d, w, m, week_closed("kr", pd.Timestamp(str(int(d["date"].iloc[-1]))))))
+                d, w, m = (x.set_index(pd.to_datetime(x["date"].astype(int).astype(str))) for x in (d, w, m))
+                wc = week_closed("kr", d.index[-1])
+                out.update(signals(d, w, m, wc))
+                out.update(ichi_extras(d, w, wc))
+                out.update(entry(d, w, m))
         except Exception:
             pass
         return out
@@ -241,6 +251,13 @@ def kr():
     if "업종코드" in df:
         df["업종코드"] = df["업종코드"].astype("string")
     df = add_rs(df)
+    up = {}
+    for k in ("KOSPI", "KOSDAQ"):
+        try:
+            up[k] = above_ma(fchart(k, "day", 200)["close"])
+        except Exception as e:
+            log(f"  {k} 지수 실패: {e}")
+    df = finish_entry(df, df["시장"].map(up))
     return df.sort_values("시총_억", ascending=False), src
 
 
@@ -388,7 +405,10 @@ def us_signals(tickers) -> pd.DataFrame:
         except Exception:
             pass
         try:
-            row.update(signals(d, frames["1wk"].get(t), frames["1mo"].get(t), week_closed("us", d.index[-1])))
+            w, m, wc = frames["1wk"].get(t), frames["1mo"].get(t), week_closed("us", d.index[-1])
+            row.update(signals(d, w, m, wc))
+            row.update(ichi_extras(d, w, wc))
+            row.update(entry(d, w, m))
         except Exception:
             pass
         if len(row) > 1:
@@ -432,6 +452,14 @@ def us():
     except Exception as e:
         log("  미국 신호 실패:", e)
     df = add_rs(df)
+    try:
+        import yfinance as yf
+
+        up = above_ma(yf.Ticker("SPY").history(period="1y")["Close"])
+    except Exception as e:
+        log("  SPY 실패:", e)
+        up = np.nan
+    df = finish_entry(df, up)
     return df.sort_values("시총_백만달러", ascending=False), src
 
 
@@ -485,7 +513,8 @@ def crypto_binance() -> pd.DataFrame:
         k = get(f"{base}/api/v3/klines", params={"symbol": sym, "interval": interval, "limit": limit}).json()
         return pd.DataFrame({"high": [float(x[2]) for x in k], "low": [float(x[3]) for x in k],
                              "close": [float(x[4]) for x in k],
-                             "volume": [float(x[7]) for x in k]})  # USDT 거래대금
+                             "volume": [float(x[7]) for x in k]},  # USDT 거래대금
+                            index=pd.to_datetime([x[0] for x in k], unit="ms"))
 
     def kl(sym):
         try:
@@ -507,7 +536,10 @@ def crypto_binance() -> pd.DataFrame:
             except Exception:
                 pass
             try:
-                out.update(signals(d, klines(sym, "1w", 200), klines(sym, "1M", 120)))
+                w, m = klines(sym, "1w", 200), klines(sym, "1M", 120)
+                out.update(signals(d, w, m))
+                out.update(ichi_extras(d, w))
+                out.update(entry(d, w, m))
             except Exception:
                 out.update(signals(d))
             return out
@@ -518,7 +550,11 @@ def crypto_binance() -> pd.DataFrame:
     with ThreadPoolExecutor(max_workers=6) as ex:
         extra = pd.DataFrame(list(ex.map(kl, df["티커"])))
     log(f"  일봉 지표 {extra.dropna(subset=['RSI14']).shape[0]}/{len(df)}개")
-    return add_rs(df.merge(extra, on="티커", how="left"))
+    try:
+        up = above_ma(klines("BTCUSDT", "1d", 200)["close"])
+    except Exception:
+        up = np.nan
+    return finish_entry(add_rs(df.merge(extra, on="티커", how="left")), up)
 
 
 def crypto_okx() -> pd.DataFrame:

@@ -174,10 +174,11 @@ const DESC = {
   'ST일':'일봉 슈퍼트렌드 1=매수 −1=매도','ST주':'주봉 슈퍼트렌드 1=매수 −1=매도','ST월':'월봉 슈퍼트렌드 1=매수 −1=매도','ST일_경과':'일봉 ST 전환 후 봉 수','ST주_경과':'주봉 ST 전환 후 봉 수','ST월_경과':'월봉 ST 전환 후 봉 수','ST일_거리':'일봉 ST선까지 거리 %',
   'SQZ색':'스퀴즈 모멘텀 색 2=연초록(상승 가속) 1=초록 −1=빨강(하락 가속) −2=적갈','SQZ주색':'주봉 스퀴즈 모멘텀 색','SQZ값':'스퀴즈 모멘텀 값','SQZ상태':'1=스퀴즈 중(변동성 수축) −1=해제 0=중간','스퀴즈해제후':'스퀴즈 해제 후 지난 봉 수',
   '전략신호':'1=일·주·월 ST 매수 + SQZ 연초록','전략신규':'1=전략신호가 오늘 새로 성립','보완신호':'1=전략신호 + 스퀴즈 해제 3봉 이내','상장일수':'바이낸스 상장 후 일수(500일 미만만)',
+  '보완매수':'2=지금 매수 자리(신호 뒤 5일선까지 처음 눌림 + 과열 아님 + 시장 상승), 1=신호는 떴고 눌림 대기, 0=없음','진입유형':'1=월봉 ST 전환 전 신호, 2=월봉까지 전부 매수 신호','신호후일수':'신호가 뜬 뒤 지난 봉 수','시장상승':'1=지수(코스피·코스닥·SPY·비트코인)가 120일선 위','웨이브트렌드':'웨이브트렌드(10,21) 60 이상 과열, -60 이하 침체','이치모쿠일':'일봉 이치모쿠 1=삼역호전 0=중간 -1=구름 아래','이치모쿠주':'주봉 이치모쿠 1=삼역호전 0=중간 -1=구름 아래','주간기준선':'주봉 이치모쿠 기준선(빠른 매도 기준)','기준선확정':'마감된 주봉 종가가 기준선 1=위 -1=아래',
   'SQZ월색':'월봉 스퀴즈 모멘텀 색','삼중신호':'일·주·월 SQZ 모두 연초록 + 일·주 ST 매수. 2=월봉 ST도 매수, 1=월봉 ST는 전환 전, 0=아님','ST주확정':'마지막으로 마감된 주봉 기준 슈퍼트렌드','주간매도선':'이번 주 종가가 이 가격 아래로 끝나면 주봉 매도 전환','매도선거리':'주간 매도선까지 남은 폭 %',
   '매수가':'내가 입력한 매수가','내수익률':'매수가 대비 수익률 %','손절가':'매수가의 -10%','매도신호':'1=매도 규칙에 걸림 0=보유',
 };
-const LABEL = {'SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
+const LABEL = {'보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
 const lab = k => LABEL[k] || k;
 const signed = k => /등락|수익률|이격|고점대비|성장|거리|히스토/.test(k);
 
@@ -189,12 +190,19 @@ const CODE = {
   DIR: {1: ['▲', 'up'], [-1]: ['▼', 'dn']},
   TRI: {2: ['● 전부 매수', 'lime'], 1: ['● 월봉 전환 전', 'grn'], 0: ['', '']},
   SELL: {1: ['매도', 'dn'], 0: ['보유', 'lime']},
+  BUY: {2: ['● 매수 자리', 'lime'], 1: ['눌림 대기', 'rel'], 0: ['', '']},
+  KIND: {1: ['월봉 전환 전', 'lime'], 2: ['전부 매수', 'grn'], 0: ['', '']},
+  ICHI: {1: ['삼역호전', 'up'], 0: ['중간', 'sq'], [-1]: ['구름 아래', 'dn']},
+  MKT: {1: ['상승', 'up'], 0: ['하락', 'dn']},
+  UPDN: {1: ['위', 'up'], [-1]: ['아래', 'dn']},
 };
-const codeOf = k => k === '삼중신호' ? CODE.TRI : k === '매도신호' ? CODE.SELL : /^(ST[일주월]|ST주확정)$/.test(k) ? CODE.ST : /^SQZ[주월]?색$/.test(k) ? CODE.SQZ : k === 'SQZ상태' ? CODE.STATE
+const CODE1 = {'보완매수': CODE.BUY, '진입유형': CODE.KIND, '이치모쿠일': CODE.ICHI, '이치모쿠주': CODE.ICHI, '시장상승': CODE.MKT, '기준선확정': CODE.UPDN};
+const codeOf = k => CODE1[k] ? CODE1[k] : k === '삼중신호' ? CODE.TRI : k === '매도신호' ? CODE.SELL : /^(ST[일주월]|ST주확정)$/.test(k) ? CODE.ST : /^SQZ[주월]?색$/.test(k) ? CODE.SQZ : k === 'SQZ상태' ? CODE.STATE
   : /^(전략신호|전략신규|보완신호|정배열)$/.test(k) ? CODE.FLAG : /^(MACD|골든크로스|DI방향)$/.test(k) ? CODE.DIR : null;
 
 // ---------- 시장별 설정 ----------
 const STRAT = {
+  '★ 지금 매수 자리': [['보완매수','=',2],['진입유형','=',1]], '★ 눌림 대기': [['보완매수','=',1],['진입유형','=',1]],
   '안랩형: 전부 매수': [['삼중신호','=',2]], '안랩형 초기: 월봉 전환 전': [['삼중신호','=',1]], '보유 종목': [['매수가','>',0]],
   '내 전략': [['전략신호','=',1]], '오늘 새 신호': [['전략신규','=',1]], '보완안': [['보완신호','=',1]],
   '주·월 상승추세': [['ST주','=',1],['ST월','=',1]],
@@ -208,8 +216,8 @@ const TA = (chg, liq) => ({
   '정배열 + RS 80↑': [['정배열','=',1],['RS점수','>=',80], liq],
 });
 const TECH = ['RS점수','RSI14','ADX','DI방향','MACD','MACD_경과','볼밴위치','볼밴폭%','ATR%','거래량비율','골든크로스','골든크로스_경과','정배열'];
-const SIG = ['ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','SQZ월색','삼중신호','주간매도선','매도선거리','전략신호','전략신규','보완신호'];
-const HOLD = ['매도신호','매수가','내수익률','손절가','주간매도선','매도선거리','ST주확정','ST일'];
+const SIG = ['보완매수','진입유형','신호후일수','시장상승','웨이브트렌드','이치모쿠일','이치모쿠주','ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','SQZ월색','삼중신호','주간매도선','매도선거리','전략신호','전략신규','보완신호'];
+const HOLD = ['매도신호','매수가','내수익률','손절가','주간매도선','매도선거리','주간기준선','기준선확정','ST주확정','ST일'];
 const M = {
   kr: {
     name: '국내 주식', unit: '가격 원, 시총·거래대금 억원', text: ['티커','종목','시장','업종','업종코드'], tag: '업종',
@@ -454,11 +462,21 @@ function drawCols() {
 }
 
 // ---------- 상세 ----------
+function buyBox(r) {
+  if (!r['진입유형'] || !('보완매수' in r)) return '';
+  const ok = (t, y) => `<div style="font-size:13px;margin-bottom:3px"><b class="${y ? 'lime' : 'dn'}">${y ? '✓' : '✕'}</b> ${t}</div>`;
+  const w = r['웨이브트렌드'], k = r['보완매수'];
+  return `<div class="aibox"><div style="font-weight:600;margin-bottom:6px">매수 점검: ${k === 2 ? '<span class="lime">지금 매수 자리</span>' : k === 1 ? '눌림을 기다리는 중' : '매수 자리 아님'}</div>`
+    + ok(`삼중 신호 (${r['진입유형'] === 1 ? '월봉 전환 전' : '전부 매수'}, ${r['신호후일수']}봉 전)`, true)
+    + ok('신호 뒤 5일선까지 처음 눌림', k === 2) + ok(`과열 아님 (웨이브트렌드 ${esc(fmt(w, '웨이브트렌드'))} / 60 미만)`, w != null && w < 60)
+    + ok('시장이 120일선 위', r['시장상승'] === 1) + '</div>';
+}
 function sellBox(r) {
   const pk = M[S.m].price, p = r[pk], px = r['매수가'], line = r['주간매도선'], why = px && p ? sellWhy(r, px, p) : '';
   const L = [];
   if (px) L.push(why ? `<b class="dn">매도 기준에 걸렸어요.</b> ${why}.` : `<b class="lime">보유 기준을 지키고 있어요.</b>`);
   L.push(line ? `주간 매도선 <b>${esc(fmt(line, pk))}</b> (지금 가격에서 ${esc(fmt(-(1 - line / p) * 100, '거리'))}%). 이번 주 종가가 이 아래로 끝나면 주봉 매도 전환이에요.` : r['ST주확정'] === -1 ? '마감된 주봉 슈퍼트렌드가 이미 매도 상태예요.' : '주봉 매도선을 계산할 데이터가 아직 없어요.');
+  if (r['주간기준선']) L.push(`더 빨리 팔고 싶다면 이치모쿠 주간 기준선 <b>${esc(fmt(r['주간기준선'], pk))}</b>${r['기준선확정'] === -1 ? ' (지난주 종가가 이미 아래예요)' : ''}. 수익을 덜 돌려주는 대신 과거 평균수익은 더 낮았어요.`);
   if (px) L.push(`손절가 <b>${esc(fmt(px * .9, pk))}</b> (매수가 -10%)`);
   return `<div class="aibox"><div style="font-weight:600;margin-bottom:6px">매도 기준</div>${L.map(x => `<div style="font-size:13px;margin-bottom:4px">${x}</div>`).join('')}
     <div style="display:flex;gap:6px;margin-top:8px"><input id="buyPx" type="number" inputmode="decimal" step="any" min="0" placeholder="내 매수가" aria-label="내 매수가" value="${px ? esc(px) : ''}" style="flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:16px"><button class="go" id="buySave" type="button">저장</button>${px ? '<button class="mode" id="buyDel" type="button">삭제</button>' : ''}</div></div>`;
@@ -476,6 +494,7 @@ function openSheet(r) {
     <div class="hd"><div class="sym">${avatar(cfg.main(r))}<div><h2>${esc(cfg.main(r))}</h2><div class="sub">${esc(cfg.sub(r))}</div></div></div><button class="del" data-close style="font-size:22px" aria-label="닫기">✕</button></div>
     <div class="px">${esc(fmt(r[cfg.price], cfg.price))} <small style="font-size:13px;color:var(--mute)">${cfg.cur}</small>
       <span class="${tone(r[cfg.chg], cfg.chg)}" style="font-size:15px;margin-left:6px">${esc(fmt(r[cfg.chg], cfg.chg))}%</span></div>
+    ${buyBox(r)}
     ${sellBox(r)}
     ${sample ? `<div class="aibox"><button class="go" id="aiExplain" type="button">AI 해설 보기</button> <button class="mode" id="aiExplainStop" type="button" hidden>중지</button><div class="out" id="aiOut"></div></div>` : ''}
     ${groups.filter(([, ks]) => ks.length).map(([g, ks]) => `<div class="grp">${esc(g)}</div>${kv(ks)}`).join('')}
@@ -601,7 +620,7 @@ $('presets').onclick = e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
   const st = S[S.m], n = b.dataset.p;
   if (st.preset === n) { st.rules = []; st.preset = null; }
-  else { st.rules = M[S.m].presets[n].map(r => [...r]); st.preset = n; if (n === '보유 종목') st.view = '보유'; else if (/^안랩형/.test(n)) st.view = '신호'; }
+  else { st.rules = M[S.m].presets[n].map(r => [...r]); st.preset = n; if (n === '보유 종목') st.view = '보유'; else if (/^(안랩형|★)/.test(n)) st.view = '신호'; }
   aiMsg(''); render();
 };
 $('fbar').onclick = e => {

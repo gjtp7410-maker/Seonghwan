@@ -282,3 +282,123 @@ def add_rs(df: pd.DataFrame) -> pd.DataFrame:
         df["RS점수"] = (df["_rs"].rank(pct=True) * 98 + 1).round()
         df = df.drop(columns="_rs")
     return df
+
+
+# =========================================================
+# 보완 매수 규칙: 삼중 신호 → 5일선까지 눌림 → 과열 아님(웨이브트렌드<60) → 시장(지수>120일선)
+# =========================================================
+def _mid(h, l, n):
+    return ((pd.Series(h).rolling(n).max() + pd.Series(l).rolling(n).min()) / 2).to_numpy()
+
+
+def ichimoku_state(h, l, c):
+    """삼역호전(전환선>기준선, 구름 위, 후행스팬 위)=1, 구름 아래=-1, 그 사이=0. 계산 불가면 None. + 기준선 배열"""
+    kijun = _mid(h, l, 26)
+    if len(c) < 78:
+        return None, kijun
+    tenkan = _mid(h, l, 9)
+    a, b = ((tenkan + kijun) / 2)[-27], _mid(h, l, 52)[-27]
+    top, bot = max(a, b), min(a, b)
+    if c[-1] > top and tenkan[-1] > kijun[-1] and c[-1] > c[-27]:
+        return 1, kijun
+    return (-1 if c[-1] < bot else 0), kijun
+
+
+def wavetrend(h, l, c, n1=10, n2=21):
+    ap = (h + l + c) / 3
+    es = _ema(ap, n1)
+    d = _ema(np.abs(ap - es), n1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ci = np.nan_to_num((ap - es) / (0.015 * d))
+    return _ema(ci, n2)
+
+
+def _htf_asof(day, htf, per, idx):
+    """상위 봉(완성봉 + 그날까지의 진행 중 봉)으로 본 ST 상태와 SQZ 색. idx: 계산할 일봉 위치들"""
+    dp, hp = day.index.to_period(per), htf.index.to_period(per)
+    H, L, C = ohlc(htf)
+    trend, _ = supertrend(H, L, C)
+    val, _, _, _ = sqzmom(H, L, C)
+    dh, dl, dc = ohlc(day)
+    out = []
+    for i in idx:
+        k = int((hp < dp[i]).sum())  # 완성된 상위 봉 수
+        if k < ST_LEN + 4:
+            out.append((0, 0))
+            continue
+        s = i
+        while s > 0 and dp[s - 1] == dp[i]:
+            s -= 1
+        h, l, c = np.r_[H[:k], dh[s:i + 1].max()], np.r_[L[:k], dl[s:i + 1].min()], np.r_[C[:k], dc[i]]
+        out.append((int(supertrend(h, l, c)[0][-1]), int(sqzmom(h[-40:], l[-40:], c[-40:])[1][-1])))
+    return out
+
+
+def entry(day, week, month, wait=20) -> dict:
+    """
+    day/week/month: 날짜 인덱스. 반환
+      진입유형  1 = 월봉 ST 전환 전 신호, 2 = 월봉까지 전부 매수 신호 (최근 wait봉 안), 0 = 없음
+      신호후일수 가장 최근 신호가 뜬 뒤 지난 봉 수
+      _눌림     2 = 신호 뒤 처음으로 5일선에 닿음(오늘 또는 직전 봉), 1 = 아직 안 닿아 기다리는 중, 0 = 해당 없음
+    """
+    h, l, c = ohlc(day)
+    n = len(c)
+    out = {"진입유형": 0, "_눌림": 0}
+    if n < 80 or week is None or month is None or len(week) < 30 or len(month) < 30:
+        return out
+    T, _ = supertrend(h, l, c)
+    _, col, _, _ = sqzmom(h, l, c)
+    ma5 = pd.Series(c).rolling(5).mean().to_numpy()
+    idx = list(range(n - wait - 2, n))
+    if not any(T[i] == 1 and col[i] == LIME for i in idx[1:]):
+        return out
+    W, M = _htf_asof(day, week, "W-SUN", idx), _htf_asof(day, month, "M", idx)
+    kind = [(1 if m[0] == -1 else 2) if (T[i] == 1 and col[i] == LIME and w == (1, LIME) and m[1] == LIME and m[0]) else 0
+            for i, w, m in zip(idx, W, M)]
+    best = {}
+    for j in range(1, len(idx)):
+        if not kind[j] or kind[j] == kind[j - 1]:
+            continue
+        i, state = idx[j], 1
+        for q in range(i + 1, n):
+            if T[q] == -1:
+                state = 0
+                break
+            if l[q] <= ma5[q]:
+                state = 2 if q >= n - 2 else 0
+                break
+        old = best.get(kind[j], (0, 0))
+        best[kind[j]] = (max(old[0], state), n - 1 - i)
+    for k in sorted(best, key=lambda k: (-best[k][0], k)):
+        out.update({"진입유형": k, "신호후일수": best[k][1], "_눌림": best[k][0]})
+        break
+    return out
+
+
+def ichi_extras(day, week, week_closed=False) -> dict:
+    out = {}
+    h, l, c = ohlc(day)
+    if len(c) > 60:
+        out["웨이브트렌드"] = float(wavetrend(h, l, c)[-1])
+    st, _ = ichimoku_state(h, l, c)
+    if st is not None:
+        out["이치모쿠일"] = st
+    if week is not None and len(week) > 30:
+        wh, wl, wc = ohlc(week)
+        st, kj = ichimoku_state(wh, wl, wc)
+        if st is not None:
+            out["이치모쿠주"] = st
+        k = -1 if week_closed else -2
+        out["주간기준선"] = float(kj[k])
+        out["기준선확정"] = 1 if wc[k] > kj[k] else -1  # 마감된 주봉 종가가 기준선 위/아래
+    return out
+
+
+def finish_entry(df: pd.DataFrame, market_up) -> pd.DataFrame:
+    """시장 상태를 붙이고 보완매수 확정: 2 = 지금 매수 자리, 1 = 눌림 대기, 0 = 없음"""
+    df["시장상승"] = pd.Series(market_up, index=df.index).astype(float)
+    if "_눌림" in df:
+        ok = (df["시장상승"] == 1) & (df["웨이브트렌드"] < 60)
+        df["보완매수"] = np.where((df["_눌림"] == 2) & ok, 2, np.where(df["_눌림"] == 1, 1, 0))
+        df = df.drop(columns="_눌림")
+    return df
