@@ -36,6 +36,14 @@ def log(*a):
     print(f"[{datetime.now(KST):%H:%M:%S}]", *a, flush=True)
 
 
+def week_closed(mkt, last_day) -> bool:
+    """마지막 일봉이 속한 주의 금요일 장이 끝났는지 (한국 시간 기준)"""
+    last_day = pd.Timestamp(last_day).tz_localize(None).normalize()
+    fri = last_day + pd.Timedelta(days=4 - last_day.weekday())
+    end = fri + (pd.Timedelta(hours=15, minutes=45) if mkt == "kr" else pd.Timedelta(days=1, hours=6, minutes=10))
+    return pd.Timestamp.now(tz="Asia/Seoul").tz_localize(None) > end
+
+
 def get(url, retries=3, **kw):
     kw.setdefault("headers", UA)
     kw.setdefault("timeout", 30)
@@ -181,7 +189,7 @@ def kr_naver() -> pd.DataFrame:
                 except Exception:
                     pass
                 w, m = fchart(code, "week", 200), fchart(code, "month", 120)
-                out.update(signals(d, w, m))
+                out.update(signals(d, w, m, week_closed("kr", pd.Timestamp(str(int(d["date"].iloc[-1]))))))
         except Exception:
             pass
         return out
@@ -380,7 +388,7 @@ def us_signals(tickers) -> pd.DataFrame:
         except Exception:
             pass
         try:
-            row.update(signals(d, frames["1wk"].get(t), frames["1mo"].get(t)))
+            row.update(signals(d, frames["1wk"].get(t), frames["1mo"].get(t), week_closed("us", d.index[-1])))
         except Exception:
             pass
         if len(row) > 1:

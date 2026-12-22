@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <title>내 투자 스크리너</title>
-<meta name="claude:search" content="국내주식, 미국주식, 코인(USDT) 전 종목을 거르는 스크리너. 개요·성과·기술지표·밸류에이션·신호 열 묶음 탭, 필터 알약, 프리셋, 나만의 수식 지표가 있고, 원하는 조건을 말로 쓰면 AI가 필터로 바꿔 준다. 종목을 누르면 모든 지표와 AI 해설을 본다. 차트 플랫폼의 주식 스크리너처럼 촘촘한 표 중심 화면.">
+<meta name="claude:search" content="국내주식, 미국주식, 코인(USDT) 전 종목을 거르는 스크리너. 개요·성과·기술지표·밸류에이션·신호 열 묶음 탭, 필터 알약, 프리셋, 나만의 수식 지표가 있고, 원하는 조건을 말로 쓰면 AI가 필터로 바꿔 준다. 시세 새로고침 버튼이 있고, 매수가를 넣으면 보유 탭에서 손절가와 매도 시점을 알려 준다. 종목을 누르면 모든 지표와 AI 해설을 본다. 차트 플랫폼의 주식 스크리너처럼 촘촘한 표 중심 화면.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -110,7 +110,7 @@ textarea#csvOut{width:100%;height:120px;margin-top:8px;font:12px ui-monospace,mo
     <div class="r1">
       <h1>내 투자 스크리너</h1>
       <div class="mk" id="seg"><button data-m="kr" class="on">국내</button><button data-m="us">미국</button><button data-m="crypto">코인</button></div>
-      <div class="upd" id="upd">불러오는 중…</div>
+      <div class="upd"><span id="upd">불러오는 중…</span> <button type="button" class="lnkb" id="refBtn" hidden>시세 새로고침</button></div>
     </div>
     <form class="ask" id="askForm" autocomplete="off">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -119,6 +119,7 @@ textarea#csvOut{width:100%;height:120px;margin-top:8px;font:12px ui-monospace,mo
       <button type="submit" class="go" id="goBtn" hidden>찾기</button>
     </form>
     <div class="ainote" id="aiNote" hidden><b>AI</b><span id="aiTxt"></span><button type="button" id="aiUndo" hidden>되돌리기</button><button type="button" id="aiStop" hidden>중지</button></div>
+    <div class="hint" id="refNote" role="status" style="margin:-4px 0 8px" hidden></div>
     <nav class="views" id="views"></nav>
   </div>
 </header>
@@ -147,7 +148,7 @@ textarea#csvOut{width:100%;height:120px;margin-top:8px;font:12px ui-monospace,mo
   <div class="bar"><span><b id="cnt">-</b> <span id="tot"></span></span><span id="sortInfo"></span></div>
   <div class="tw" id="tw"><table id="tbl"></table></div>
   <button class="more" id="more" hidden>더 보기</button>
-  <p class="foot">가격은 새로고침할 때마다, ST·SQZ·RSI 같은 차트 신호는 약 한 시간마다(국내·미국은 장중에만) 갱신돼요. 참고용이며 투자 권유가 아닙니다.<br><button id="copy">현재 결과 CSV 복사</button> <span id="copyNote"></span></p>
+  <p class="foot">화면을 열거나 새로고침하면 시세를 새로 받아요. 5분 안에 받은 시세가 있으면 그대로 보여요. ST·SQZ·RSI 같은 차트 신호는 약 한 시간마다(국내·미국은 장중에만) 다시 계산해요. 참고용이며 투자 권유가 아닙니다.<br><button id="copy">현재 결과 CSV 복사</button> <span id="copyNote"></span></p>
   <textarea id="csvOut" hidden readonly></textarea>
 </main>
 
@@ -173,8 +174,10 @@ const DESC = {
   'ST일':'일봉 슈퍼트렌드 1=매수 −1=매도','ST주':'주봉 슈퍼트렌드 1=매수 −1=매도','ST월':'월봉 슈퍼트렌드 1=매수 −1=매도','ST일_경과':'일봉 ST 전환 후 봉 수','ST주_경과':'주봉 ST 전환 후 봉 수','ST월_경과':'월봉 ST 전환 후 봉 수','ST일_거리':'일봉 ST선까지 거리 %',
   'SQZ색':'스퀴즈 모멘텀 색 2=연초록(상승 가속) 1=초록 −1=빨강(하락 가속) −2=적갈','SQZ주색':'주봉 스퀴즈 모멘텀 색','SQZ값':'스퀴즈 모멘텀 값','SQZ상태':'1=스퀴즈 중(변동성 수축) −1=해제 0=중간','스퀴즈해제후':'스퀴즈 해제 후 지난 봉 수',
   '전략신호':'1=일·주·월 ST 매수 + SQZ 연초록','전략신규':'1=전략신호가 오늘 새로 성립','보완신호':'1=전략신호 + 스퀴즈 해제 3봉 이내','상장일수':'바이낸스 상장 후 일수(500일 미만만)',
+  'SQZ월색':'월봉 스퀴즈 모멘텀 색','삼중신호':'일·주·월 SQZ 모두 연초록 + 일·주 ST 매수. 2=월봉 ST도 매수, 1=월봉 ST는 전환 전, 0=아님','ST주확정':'마지막으로 마감된 주봉 기준 슈퍼트렌드','주간매도선':'이번 주 종가가 이 가격 아래로 끝나면 주봉 매도 전환','매도선거리':'주간 매도선까지 남은 폭 %',
+  '매수가':'내가 입력한 매수가','내수익률':'매수가 대비 수익률 %','손절가':'매수가의 -10%','매도신호':'1=매도 규칙에 걸림 0=보유',
 };
-const LABEL = {'SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
+const LABEL = {'SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
 const lab = k => LABEL[k] || k;
 const signed = k => /등락|수익률|이격|고점대비|성장|거리|히스토/.test(k);
 
@@ -184,12 +187,15 @@ const CODE = {
   STATE: {1: ['스퀴즈', 'sq'], 0: ['–', ''], [-1]: ['해제', 'rel']},
   FLAG: {1: ['✓', 'up'], 0: ['', '']},
   DIR: {1: ['▲', 'up'], [-1]: ['▼', 'dn']},
+  TRI: {2: ['● 전부 매수', 'lime'], 1: ['● 월봉 전환 전', 'grn'], 0: ['', '']},
+  SELL: {1: ['매도', 'dn'], 0: ['보유', 'lime']},
 };
-const codeOf = k => /^ST[일주월]$/.test(k) ? CODE.ST : /^SQZ주?색$/.test(k) ? CODE.SQZ : k === 'SQZ상태' ? CODE.STATE
+const codeOf = k => k === '삼중신호' ? CODE.TRI : k === '매도신호' ? CODE.SELL : /^(ST[일주월]|ST주확정)$/.test(k) ? CODE.ST : /^SQZ[주월]?색$/.test(k) ? CODE.SQZ : k === 'SQZ상태' ? CODE.STATE
   : /^(전략신호|전략신규|보완신호|정배열)$/.test(k) ? CODE.FLAG : /^(MACD|골든크로스|DI방향)$/.test(k) ? CODE.DIR : null;
 
 // ---------- 시장별 설정 ----------
 const STRAT = {
+  '안랩형: 전부 매수': [['삼중신호','=',2]], '안랩형 초기: 월봉 전환 전': [['삼중신호','=',1]], '보유 종목': [['매수가','>',0]],
   '내 전략': [['전략신호','=',1]], '오늘 새 신호': [['전략신규','=',1]], '보완안': [['보완신호','=',1]],
   '주·월 상승추세': [['ST주','=',1],['ST월','=',1]],
 };
@@ -202,7 +208,8 @@ const TA = (chg, liq) => ({
   '정배열 + RS 80↑': [['정배열','=',1],['RS점수','>=',80], liq],
 });
 const TECH = ['RS점수','RSI14','ADX','DI방향','MACD','MACD_경과','볼밴위치','볼밴폭%','ATR%','거래량비율','골든크로스','골든크로스_경과','정배열'];
-const SIG = ['ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','전략신호','전략신규','보완신호'];
+const SIG = ['ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','SQZ월색','삼중신호','주간매도선','매도선거리','전략신호','전략신규','보완신호'];
+const HOLD = ['매도신호','매수가','내수익률','손절가','주간매도선','매도선거리','ST주확정','ST일'];
 const M = {
   kr: {
     name: '국내 주식', unit: '가격 원, 시총·거래대금 억원', text: ['티커','종목','시장','업종','업종코드'], tag: '업종',
@@ -214,6 +221,7 @@ const M = {
       '기술지표': ['종가','등락률',...TECH,'MA20이격','MA60이격','MA120이격'],
       '밸류에이션': ['종가','등락률','시총_억','PER','추정PER','PBR','ROE','EPS','BPS','배당률','외인소진율'],
       '신호': ['종가','등락률',...SIG],
+      '보유': ['종가','등락률',...HOLD],
     },
     link: r => `https://m.stock.naver.com/domestic/stock/${r['티커']}/total`,
     presets: {
@@ -235,6 +243,7 @@ const M = {
       '기술지표': ['종가','등락률',...TECH,'MA20이격','50일선이격','200일선이격'],
       '밸류에이션': ['종가','등락률','시총_백만달러','PER','선행PER','PBR','ROE','EPS','배당률'],
       '신호': ['종가','등락률',...SIG],
+      '보유': ['종가','등락률',...HOLD],
     },
     link: r => `https://finance.yahoo.com/quote/${r['티커']}`,
     presets: {
@@ -257,6 +266,7 @@ const M = {
       '기술지표': ['현재가','등락률24H',...TECH,'MA50이격','MA200이격'],
       '밸류에이션': ['현재가','등락률24H','거래대금_백만USDT','거래건수','고가24H','저가24H','상장일수'],
       '신호': ['현재가','등락률24H',...SIG],
+      '보유': ['현재가','등락률24H',...HOLD],
     },
     link: r => `https://www.binance.com/en/trade/${r['코인']}_USDT`,
     presets: {
@@ -268,18 +278,19 @@ const M = {
     },
   },
 };
-const VIEWS = ['개요','성과','기술지표','밸류에이션','신호','내 열'];
+const VIEWS = ['개요','성과','기술지표','밸류에이션','신호','보유','내 열'];
 
 // ---------- 상태 ----------
 const blank = m => ({rules: [], mets: [], sort: {key: M[m].sort, dir: -1}, cols: null, preset: null, view: '개요'});
-let S = {m: 'kr', q: '', ai: true, kr: blank('kr'), us: blank('us'), crypto: blank('crypto')};
+let S = {m: 'kr', q: '', ai: true, hold: {kr: {}, us: {}, crypto: {}}, kr: blank('kr'), us: blank('us'), crypto: blank('crypto')};
 try { const sv = JSON.parse(localStorage.getItem('scr_v1') || 'null'); if (sv) S = {...S, ...sv, q: ''}; } catch {}
+S.hold = {kr: {}, us: {}, crypto: {}, ...(S.hold || {})};
 for (const m of ['kr','us','crypto']) S[m] = {...blank(m), ...(S[m] || {})};
 const D = {}, STATS = {};
 let META = {}, view = [], numCols = [], limit = 100, sample = null, aiCtl = null, undoSnap = null;
 
 function save() {
-  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, ai: S.ai, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
+  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, ai: S.ai, hold: S.hold, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
 }
 window.claude?.hot?.snapshot?.(() => S);
 
@@ -288,7 +299,19 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  return D[m] = {cols: j.columns, rows};
+  D[m] = {cols: [...j.columns, ...['매수가','내수익률','손절가','매도신호'].filter(c => !j.columns.includes(c))], rows};
+  applyHold(m);
+  return D[m];
+}
+// 매도 규칙: ① 마감된 주봉 ST가 매도로 전환 ② 매수가 -10% 손절
+const sellWhy = (r, px, p) => r['ST주확정'] === -1 ? '마감된 주봉 슈퍼트렌드가 매도로 바뀌었어요' : p <= px * .9 ? '매수가보다 10% 넘게 내려 손절 기준에 걸렸어요' : '';
+function applyHold(m) {
+  const pk = M[m].price;
+  for (const r of D[m].rows) {
+    const px = +S.hold[m][r['티커']] || 0, p = r[pk];
+    r['매수가'] = px || null; r['내수익률'] = px && p ? (p / px - 1) * 100 : null; r['손절가'] = px ? px * .9 : null;
+    r['매도신호'] = px && p ? (sellWhy(r, px, p) ? 1 : 0) : null;
+  }
 }
 
 // ---------- 계산 ----------
@@ -379,7 +402,7 @@ function render(keepLimit) {
   $('cnt').textContent = `${view.length.toLocaleString()}개`;
   $('tot').textContent = `/ 전체 ${D[S.m].rows.length.toLocaleString()}개`;
   const m = META[S.m];
-  $('upd').textContent = !m ? '' : m.live ? `시세 ${m.live} · 신호 ${String(m.updated).slice(5)} 기준` : `시세를 새로 받지 못했어요 · ${m.updated} 수집 데이터`;
+  $('upd').textContent = !m ? '' : m.live ? `시세 ${m.live} · 신호 ${String(m.updated).slice(5)}` : `${m.updated} 기준`;
   $('sortInfo').textContent = st.sort.key ? `${lab(st.sort.key)} ${st.sort.dir < 0 ? '높은순' : '낮은순'}` : '';
 
   const show = showCols();
@@ -388,7 +411,7 @@ function render(keepLimit) {
     `<tr data-i="${i}"><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${esc(cfg.main(r))}</div><div class="sb">${esc(cfg.sub(r))}</div></div></div></td>` +
     show.map(k => cell(r, k)).join('') + '</tr>').join('');
   $('tw').classList.toggle('nost', limit > 300);
-  $('tbl').innerHTML = `<thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="99" class="empty">조건에 맞는 종목이 없어요</td></tr>`}</tbody>`;
+  $('tbl').innerHTML = `<thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="99" class="empty">${st.preset === '보유 종목' ? '아직 없어요. 종목을 눌러 매수가를 넣으면 여기에 모여요' : '조건에 맞는 종목이 없어요'}</td></tr>`}</tbody>`;
   $('more').hidden = view.length <= limit;
   $('more').textContent = `더 보기 (${Math.min(100, view.length - limit)}개)`;
   drawViews(); drawPresets(); drawPills(); drawRules(); drawMets(); drawCols();
@@ -431,6 +454,15 @@ function drawCols() {
 }
 
 // ---------- 상세 ----------
+function sellBox(r) {
+  const pk = M[S.m].price, p = r[pk], px = r['매수가'], line = r['주간매도선'], why = px && p ? sellWhy(r, px, p) : '';
+  const L = [];
+  if (px) L.push(why ? `<b class="dn">매도 기준에 걸렸어요.</b> ${why}.` : `<b class="lime">보유 기준을 지키고 있어요.</b>`);
+  L.push(line ? `주간 매도선 <b>${esc(fmt(line, pk))}</b> (지금 가격에서 ${esc(fmt(-(1 - line / p) * 100, '거리'))}%). 이번 주 종가가 이 아래로 끝나면 주봉 매도 전환이에요.` : r['ST주확정'] === -1 ? '마감된 주봉 슈퍼트렌드가 이미 매도 상태예요.' : '주봉 매도선을 계산할 데이터가 아직 없어요.');
+  if (px) L.push(`손절가 <b>${esc(fmt(px * .9, pk))}</b> (매수가 -10%)`);
+  return `<div class="aibox"><div style="font-weight:600;margin-bottom:6px">매도 기준</div>${L.map(x => `<div style="font-size:13px;margin-bottom:4px">${x}</div>`).join('')}
+    <div style="display:flex;gap:6px;margin-top:8px"><input id="buyPx" type="number" inputmode="decimal" step="any" min="0" placeholder="내 매수가" aria-label="내 매수가" value="${px ? esc(px) : ''}" style="flex:1;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:16px"><button class="go" id="buySave" type="button">저장</button>${px ? '<button class="mode" id="buyDel" type="button">삭제</button>' : ''}</div></div>`;
+}
 let sheetRow = null;
 function openSheet(r) {
   sheetRow = r;
@@ -444,6 +476,7 @@ function openSheet(r) {
     <div class="hd"><div class="sym">${avatar(cfg.main(r))}<div><h2>${esc(cfg.main(r))}</h2><div class="sub">${esc(cfg.sub(r))}</div></div></div><button class="del" data-close style="font-size:22px" aria-label="닫기">✕</button></div>
     <div class="px">${esc(fmt(r[cfg.price], cfg.price))} <small style="font-size:13px;color:var(--mute)">${cfg.cur}</small>
       <span class="${tone(r[cfg.chg], cfg.chg)}" style="font-size:15px;margin-left:6px">${esc(fmt(r[cfg.chg], cfg.chg))}%</span></div>
+    ${sellBox(r)}
     ${sample ? `<div class="aibox"><button class="go" id="aiExplain" type="button">AI 해설 보기</button> <button class="mode" id="aiExplainStop" type="button" hidden>중지</button><div class="out" id="aiOut"></div></div>` : ''}
     ${groups.filter(([, ks]) => ks.length).map(([g, ks]) => `<div class="grp">${esc(g)}</div>${kv(ks)}`).join('')}
     <p class="hint" style="margin-top:10px">ST·SQZ: 슈퍼트렌드(20, hl2, 3)·SQZMOM(12, 2, 12, 1.5). 주·월봉은 진행 중인 봉 포함. 보조지표: ATR·ADX 14, MACD 12·26·9, 볼린저 20·2, RS = 3개월 수익률 2배 가중 + 6·9·12개월(코인은 30·90·180·365일).</p>
@@ -559,12 +592,16 @@ $('aiUndo').onclick = () => {
   const u = undoSnap; if (!u || u.m !== S.m) return;
   Object.assign(S[S.m], {rules: u.rules, preset: u.preset, sort: u.sort}); S.q = u.q; undoSnap = null; aiMsg(''); render();
 };
-$('views').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { S[S.m].view = b.dataset.v; render(true); } };
+$('views').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return;
+  const st = S[S.m], v = b.dataset.v;
+  if (v === '보유' && st.preset !== '보유 종목') { st.rules = M[S.m].presets['보유 종목'].map(r => [...r]); st.preset = '보유 종목'; S.q = ''; }
+  else if (st.view === '보유' && v !== '보유' && st.preset === '보유 종목') { st.rules = []; st.preset = null; }
+  st.view = v; render(); };
 $('presets').onclick = e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
   const st = S[S.m], n = b.dataset.p;
   if (st.preset === n) { st.rules = []; st.preset = null; }
-  else { st.rules = M[S.m].presets[n].map(r => [...r]); st.preset = n; }
+  else { st.rules = M[S.m].presets[n].map(r => [...r]); st.preset = n; if (n === '보유 종목') st.view = '보유'; else if (/^안랩형/.test(n)) st.view = '신호'; }
   aiMsg(''); render();
 };
 $('fbar').onclick = e => {
@@ -601,6 +638,11 @@ $('more').onclick = () => { limit += 100; render(true); };
 $('sheet').onclick = e => {
   if (e.target === $('sheet') || e.target.closest('[data-close]')) $('sheet').hidden = true;
   else if (e.target.closest('#aiExplain')) aiExplain();
+  else if (e.target.closest('#buySave, #buyDel')) {
+    const v = e.target.closest('#buyDel') ? 0 : +$('buyPx').value, t = sheetRow['티커'];
+    if (v > 0) S.hold[S.m][t] = v; else delete S.hold[S.m][t];
+    applyHold(S.m); render(true); openSheet(sheetRow);
+  }
 };
 addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').hidden = true; });
 $('copy').onclick = async () => {
@@ -611,6 +653,37 @@ $('copy').onclick = async () => {
   catch { $('csvOut').value = csv; $('csvOut').hidden = false; $('csvOut').select(); $('copyNote').textContent = '아래 내용을 직접 복사해 주세요'; }
 };
 
+// ---------- 시세 새로고침 (예약 작업을 지금 실행 → 새 데이터가 올라오면 화면이 저절로 바뀜) ----------
+const RS = 'Claude Code Remote', RT = 'trig_01Ne95GKuqL2mCGGfQDnD7qY';
+let mcp = null, refT = 0;
+const refMsg = t => { $('refNote').hidden = !t; $('refNote').textContent = t || ''; };
+const lastReq = v => { try { if (v) localStorage.setItem('scr_req', v); return +localStorage.getItem('scr_req') || 0; } catch { return v || 0; } };
+function marketOpen(m) {
+  if (m === 'crypto') return true;
+  const k = new Date(Date.now() + 9 * 36e5), d = k.getUTCDay(), t = k.getUTCHours() * 60 + k.getUTCMinutes();
+  if (m === 'kr') return d >= 1 && d <= 5 && t >= 540 && t <= 950;
+  return (d >= 1 && d <= 5 && t >= 1350) || (d >= 2 && d <= 6 && t <= 370);
+}
+async function refresh(auto) {
+  if (!mcp) return;
+  const age = Date.now() - Date.parse(META[S.m]?.liveAt || 0), wait = Date.now() - lastReq();
+  if (auto && (age < 3e5 || wait < 3e5 || (!marketOpen(S.m) && age < 6 * 36e5))) return;
+  if (wait < 12e4) { refMsg('이미 받는 중이에요. 2~3분 안에 화면이 저절로 바뀌어요.'); return; }
+  $('refBtn').disabled = true; refMsg('최신 시세를 요청하는 중…');
+  lastReq(Date.now());
+  try {
+    await mcp.callTool(RS, 'fire_trigger', {trigger_id: RT});
+    refMsg('최신 시세를 받는 중이에요. 2~3분 뒤 화면이 저절로 바뀌어요.');
+    clearTimeout(refT); refT = setTimeout(() => refMsg('아직 새 시세가 안 왔어요. 잠시 뒤 다시 눌러 주세요.'), 36e4);
+  } catch (e) {
+    const c = e?.code;
+    if (c !== 'server_unavailable' && c !== 'upstream_error') { try { localStorage.removeItem('scr_req'); } catch {} }
+    refMsg(c === 'not_in_manifest' || c === 'not_granted' ? '새로고침을 허용하지 않아 자동 갱신 때만 바뀌어요.'
+      : c === 'server_unavailable' || c === 'upstream_error' ? '응답이 늦어요. 몇 분 안에 안 바뀌면 다시 눌러 주세요.' : `새로고침을 실행하지 못했어요 (${c || '알 수 없는 오류'}).`);
+  } finally { $('refBtn').disabled = false; }
+}
+$('refBtn').onclick = () => refresh(false);
+
 // ---------- 시작 ----------
 async function start(d) {
   if (d && d.m) S = {...S, ...d};
@@ -619,6 +692,9 @@ async function start(d) {
   try { sample = await window.claude?.use?.('sample'); } catch { sample = null; }
   setMode();
   if (!$('sheet').hidden && sheetRow) openSheet(sheetRow);
+  try { mcp = await window.claude?.use?.('mcp'); } catch { mcp = null; }
+  $('refBtn').hidden = !mcp;
+  refresh(true);
 }
 const hot = window.claude?.hot;
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});

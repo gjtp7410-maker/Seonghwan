@@ -119,9 +119,11 @@ def ohlc(df):
     return (df["high"].to_numpy(float), df["low"].to_numpy(float), df["close"].to_numpy(float))
 
 
-def signals(day: pd.DataFrame, week: pd.DataFrame | None = None, month: pd.DataFrame | None = None) -> dict:
+def signals(day: pd.DataFrame, week: pd.DataFrame | None = None, month: pd.DataFrame | None = None,
+            week_closed: bool = False) -> dict:
     """
     각 DataFrame은 시간순 high/low/close 열. 마지막 봉은 진행 중이어도 됨(트레이딩뷰 화면과 같음).
+    week_closed: 마지막 주봉이 이미 마감됐는지. 매도 판단은 마감된 주봉만 쓴다.
     """
     out = {}
     for tag, df, need in (("일", day, ST_LEN + 2), ("주", week, ST_LEN + 2), ("월", month, ST_LEN + 2)):
@@ -135,7 +137,13 @@ def signals(day: pd.DataFrame, week: pd.DataFrame | None = None, month: pd.DataF
         out[f"ST{tag}_경과"] = bars_since_change(tr)
         if tag == "일":
             out["ST일_거리"] = (c[-1] / line[-1] - 1) * 100
-    for tag, df in (("", day), ("주", week)):
+        if tag == "주":
+            k = -1 if week_closed else -2
+            out["ST주확정"] = int(tr[k])  # 마지막으로 마감된 주봉 기준
+            if tr[k] == 1:  # 이번 주 종가가 이 선 아래로 끝나면 주봉 매도 전환
+                out["주간매도선"] = float(line[k])
+                out["매도선거리"] = (c[-1] / line[k] - 1) * 100
+    for tag, df in (("", day), ("주", week), ("월", month)):
         if df is None or len(df) < KC_LEN + 3:
             continue
         h, l, c = ohlc(df)
@@ -159,6 +167,9 @@ def signals(day: pd.DataFrame, week: pd.DataFrame | None = None, month: pd.DataF
     rel = out.get("스퀴즈해제후")
     out["보완신호"] = int(out.get("ST주") == 1 and out.get("ST월") == 1 and out.get("ST일") == 1
                          and lime and rel is not None and not np.isnan(rel) and rel <= 3)
+    # 일·주·월 SQZ가 모두 연초록 + 일·주 ST 매수. 2 = 월봉 ST까지 매수, 1 = 월봉 ST는 아직 매도(전환 전)
+    tri = all(out.get(k) == LIME for k in ("SQZ색", "SQZ주색", "SQZ월색"))
+    out["삼중신호"] = (2 if out.get("ST월") == 1 else 1) if (tri and out.get("ST일") == 1 and out.get("ST주") == 1) else 0
     out.pop("_색_어제", None)
     return out
 
