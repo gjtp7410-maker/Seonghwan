@@ -554,7 +554,7 @@ def main(targets):
         log(f"▶ {name} 수집 시작")
         try:
             df, src = fn()
-            df = df.round(4)
+            df = df.round({c: 10 if c in ("현재가", "고가24H", "저가24H") else 4 for c in df.select_dtypes("number")})
             df.to_csv(DATA / f"{key}.csv", index=False, encoding="utf-8-sig")
             df.to_json(DATA / f"{key}.json", orient="split", index=False, force_ascii=False)
             meta[key] = {"updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "rows": len(df),
