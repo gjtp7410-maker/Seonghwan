@@ -27,12 +27,15 @@ with sync_playwright() as pw:
     def look():
         f = g.wait_for_selector("iframe", timeout=90000).content_frame(); f.wait_for_selector("tbody tr[data-i]", timeout=60000); return f
     g.goto("http://localhost:8599"); f = look(); print("UI upd1", f.inner_text("#upd"), f.inner_text("#cnt"))
-    time.sleep(1); g.screenshot(path="shot1.png"); print("UI iframe box", g.query_selector("iframe").bounding_box())
+    time.sleep(1); g.screenshot(path="shot1.jpg", type="jpeg", quality=45); print("UI iframe box", g.query_selector("iframe").bounding_box())
     f.click('.chip >> nth=0'); print("UI strategy", f.inner_text("#cnt"))
-    f.click('tbody tr >> nth=0'); time.sleep(.5); g.screenshot(path="shot2.png"); f.click('[data-close]')
+    f.click('tbody tr >> nth=0'); time.sleep(.5); g.screenshot(path="shot2.jpg", type="jpeg", quality=45); f.click('[data-close]')
     time.sleep(12); g.reload(); f = look(); print("UI after reload", f.inner_text("#upd"), "| kept preset:", f.inner_text("#cnt"))
     for m in ("us", "crypto"):
         f.click(f'#seg [data-m={m}]'); time.sleep(1); print("UI", m, f.inner_text("#upd"), f.inner_text("#cnt"))
     time.sleep(12); g.click("text=시세 새로고침"); time.sleep(25); f = look(); print("UI button", f.inner_text("#upd"))
     print("UI errors", errs)
 s.terminate()
+
+import base64
+for n in (1, 2): print(f"SHOT{n} " + base64.b64encode(open(f"shot{n}.jpg","rb").read()).decode())
