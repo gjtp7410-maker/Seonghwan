@@ -96,6 +96,10 @@ tbody tr:hover td{background:var(--hov)}
 .ix .c{font-size:12.5px;color:var(--mute);white-space:nowrap}.ix .c b{color:var(--ink);font-size:13.5px}
 .ixb{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;white-space:nowrap;background:var(--bg2);color:var(--mute)}
 .ixb.on{color:var(--lime);background:color-mix(in srgb,var(--lime) 13%,transparent)}
+.rg{display:inline-block;font-size:.92em;font-weight:600;border-radius:6px;padding:1px 7px;white-space:nowrap}
+.rg.lime{background:var(--lime);color:var(--bg)}.rg.red{background:var(--up);color:var(--bg)}.rg.side{background:var(--mute);color:var(--bg)}
+.ix .rg{font-size:11px;padding:1px 6px}.ixs .rg{font-size:11.5px;color:var(--bg)}
+.rgl{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:15px;font-weight:600}.rgl small{display:block;font-size:12.5px;font-weight:400;color:var(--mute);margin-top:3px}
 .ixs{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px;color:var(--mute)}.ixs b{color:var(--ink)}
 .big{display:block;width:100%;height:auto;touch-action:pan-y;margin-top:6px}
 .leg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:10px}
@@ -540,6 +544,19 @@ const ixPct = v => (v > 0 ? '+' : '') + v.toFixed(Math.abs(v) >= 10 ? 0 : 1) + '
 const ixDay = d => `${String(d).slice(2, 4)}.${+String(d).slice(4, 6)}.${+String(d).slice(6)}`;
 const ixUp = x => x.now > x.ma;
 const ixNeed = x => ixUp(x) ? `120일선보다 <b>${ixPct((x.now / x.ma - 1) * 100)}</b>` : `120일선까지 <b>${ixPct((x.ma / x.now - 1) * 100)}</b>`;
+// 시장 국면: 상승장 = 가격이 120일선 위 + 120일선이 20일 동안 1% 넘게 상승, 하락장 = 그 반대, 나머지는 횡보장.
+// 하루 이틀 흔들림에 바뀌지 않게, 새 상태가 5거래일 이어져야 바꾼다.
+const RG = {1: ['상승장', 'lime'], 0: ['횡보장', 'side'], [-1]: ['하락장', 'red']};
+function regime(x) {
+  if (x.rg) return x.rg;
+  const raw = x.c.map((c, i) => { const m = x.m[i], b = x.m[i - 20]; if (m == null || b == null) return null; const g = m / b - 1; return c > m && g > .01 ? 1 : c < m && g < -.01 ? -1 : 0; });
+  let cur = null, run = 0, pv = null, at = 0; const s = raw.map((v, i) => {
+    if (v == null) return null; run = v === pv ? run + 1 : 1; pv = v;
+    if (cur == null) { cur = v; at = i; } else if (v !== cur && run >= 5) { cur = v; at = i; } return cur; });
+  const n = x.m.length, first = s.findIndex(v => v != null);
+  return x.rg = {s, now: cur, from: at > first ? at : null, next: pv !== cur ? pv : null, run, slope: (x.m[n - 1] / x.m[n - 21] - 1) * 100};
+}
+const rgWhy = {1: '매매 규칙의 승률이 가장 높았던 구간이에요.', 0: '방향이 뚜렷하지 않아 매수 신호가 자주 빗나가던 구간이에요.', [-1]: '새로 사는 건 쉬고, 보유 종목의 매도 기준만 챙기는 구간이에요.'};
 function ixPath(a, X, Y) { let on = false; return a.map((v, i) => { if (v == null) { on = false; return ''; } const c = `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; return c; }).join(''); }
 function ixScale(x, n, W, H, p) {
   const c = x.c.slice(-n), m = x.m.slice(-n), all = [...c, ...m.filter(v => v != null)], lo = Math.min(...all), hi = Math.max(...all);
@@ -548,40 +565,51 @@ function ixScale(x, n, W, H, p) {
 function drawIdx() {
   const L = Array.isArray(META.index) ? META.index.filter(x => x && x.c?.length > 1 && x.ma) : [];
   $('idx').hidden = !L.length; if (!L.length) return;
-  const n = L.filter(ixUp).length, shut = S.ixShut;
-  $('idx').innerHTML = `<div class="ixh"><h2>시장 지수 <small>${n ? `${L.length}개 중 ${n}개가 120일선 위` : '모두 120일선 아래'}</small></h2><button type="button" class="lnkb" id="ixT" aria-expanded="${!shut}">${shut ? '펼치기' : '접기'}</button></div>`
-    + (shut ? `<div class="ixs">${L.map(x => `<span>${esc(x.name)} <b>${ixUp(x) ? '위' : ixPct((x.ma / x.now - 1) * 100)}</b></span>`).join('')}</div>`
+  const shut = S.ixShut, mine = L.filter(x => x.tab === S.m && regime(x).now != null), nm = {kr: '국내는', us: '미국은', crypto: '코인은'}[S.m];
+  const tag = x => { const g = RG[regime(x).now]; return g ? `<b class="rg ${g[1]}">${g[0]}</b>` : ''; }, same = mine.every(x => regime(x).now === regime(mine[0]).now);
+  const head = !mine.length ? '' : `<div class="rgl"><div>지금 ${nm} ${same ? tag(mine[0]) : mine.map(x => `${esc(x.name)} ${tag(x)}`).join(' ')}</div>${same ? `<small>${rgWhy[regime(mine[0]).now]}</small>` : ''}</div>`;
+  $('idx').innerHTML = `<div class="ixh"><h2>시장 상황</h2><button type="button" class="lnkb" id="ixT" aria-expanded="${!shut}">${shut ? '펼치기' : '접기'}</button></div>` + head
+    + (shut ? `<div class="ixs">${L.map(x => `<span>${esc(x.name)} ${tag(x)}</span>`).join('')}</div>`
       : `<div class="ixg">${L.map((x, i) => {
         const s = ixScale(x, 90, 150, 34, {l: 1, r: 3, t: 3, b: 3});
-        return `<button type="button" class="ix" data-ix="${i}"><div class="a"><span>${esc(x.name)}</span><span class="ixb ${ixUp(x) ? 'on' : ''}">${ixUp(x) ? '▲ 위' : '▼ 아래'}</span></div>
+        return `<button type="button" class="ix" data-ix="${i}"><div class="a"><span>${esc(x.name)}</span>${tag(x)}</div>
           <div class="b">${ixFmt(x.now)}<span class="${x.chg > 0 ? 'up' : x.chg < 0 ? 'dn' : ''}">${x.chg > 0 ? '+' : ''}${x.chg.toFixed(2)}%</span></div>
           <svg viewBox="0 0 150 34" preserveAspectRatio="none" aria-hidden="true"><path d="${ixPath(s.m, s.X, s.Y)}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="${ixPath(s.c, s.X, s.Y)}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
           <div class="c">${ixNeed(x)}</div></button>`; }).join('')}</div>`);
 }
 function openIdx(x) {
   sheetRow = null;
-  const W = 560, H = 260, p = {l: 4, r: 56, t: 12, b: 24}, s = ixScale(x, 250, W, H, p), up = ixUp(x), N = s.c.length;
+  const W = 560, H = 284, p = {l: 4, r: 56, t: 12, b: 48}, s = ixScale(x, 250, W, H, p), up = ixUp(x), N = s.c.length, g = regime(x), G = RG[g.now];
+  const seg = []; g.s.forEach((v, i) => { const l = seg[seg.length - 1]; if (v == null) return; if (l && l.v === v) l.b = i; else seg.push({v, a: i, b: i}); });
+  const col = {1: 'var(--lime)', 0: 'var(--mute)', [-1]: 'var(--up)'};
   const tick = [s.hi, (s.hi + s.lo) / 2, s.lo], who = {kr: `${x.name} 종목`, us: '미국 종목', crypto: '코인'}[x.tab] || '';
   $('sheet').innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(x.name)}">
     <div class="hd"><div><h2>${esc(x.name)}</h2><div class="sub">${ixDay(x.d[x.d.length - 1])} 기준${x.name === 'S&P500' ? ' · 가격은 S&P500 ETF(SPY)' : ''}</div></div><button class="del" data-close style="font-size:22px" aria-label="닫기">✕</button></div>
     <div class="px">${ixFmt(x.now)} <span class="${x.chg > 0 ? 'up' : x.chg < 0 ? 'dn' : ''}" style="font-size:15px">${x.chg > 0 ? '+' : ''}${x.chg.toFixed(2)}%</span></div>
+    ${G ? `<div class="aibox" style="margin-top:0;margin-bottom:10px"><div style="font-size:16px;font-weight:600;margin-bottom:4px">지금은 <b class="rg ${G[1]}">${G[0]}</b></div>
+      <div style="font-size:13px">${g.from != null ? `${+String(x.d[g.from]).slice(4, 6)}월 ${+String(x.d[g.from]).slice(6)}일부터 이어지고 있어요. ` : ''}${rgWhy[g.now]}
+        <br>· 가격이 120일선보다 ${Math.abs((x.now / x.ma - 1) * 100).toFixed(1)}% ${up ? '위' : '아래'}<br>· 120일선이 최근 20거래일 동안 ${Math.abs(g.slope).toFixed(1)}% ${g.slope > 0 ? '올라감' : '내려감'}
+        ${g.next != null ? `<br><b>${RG[g.next][0]}으로 바뀌는지 확인 중 (${Math.min(g.run, 5)}/5일)</b>` : ''}</div>
+      <div class="hint">상승장은 가격이 120일선 위이고 선도 1% 넘게 오를 때, 하락장은 그 반대, 나머지는 횡보장이에요. 지금 상태를 보여 줄 뿐, 앞으로를 맞히지는 않아요.</div></div>` : ''}
     <div class="aibox" style="margin-top:0"><div style="font-weight:600;margin-bottom:4px">${up ? `120일선 위에 있어요 (${ixPct((x.now / x.ma - 1) * 100)})` : `120일선까지 ${ixPct((x.ma / x.now - 1) * 100)} 남았어요`}</div>
       <div style="font-size:13px">120일선 <b>${ixFmt(x.ma)}</b> · 요즘 ${x.maUp ? '올라가는' : '내려가는'} 중${!up && x.flat ? `<br>지금 가격이 그대로 이어지면 약 ${x.flat}거래일 뒤 120일선과 만나요. 예측이 아니라 단순 계산이에요.` : ''}<br>${up ? `${esc(who)}의 시장 조건이 충족됐어요.` : `넘을 때까지 ${esc(who)}에는 '매수 자리'가 뜨지 않아요.`}</div></div>
     <div class="leg"><span><i></i>가격</span><span><i class="m"></i>120일선</span></div>
+    <div class="leg" style="margin-top:4px">${[1, 0, -1].map(v => `<span><i style="border-top-width:8px;border-color:${col[v]}"></i>${RG[v][0]}</span>`).join('')}</div>
     <svg class="big" id="ixBig" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.name)} 최근 1년 가격과 120일선">
       ${tick.map(v => `<line x1="${p.l}" x2="${W - p.r}" y1="${s.Y(v)}" y2="${s.Y(v)}" stroke="var(--line)"/><text x="${W - p.r + 6}" y="${s.Y(v) + 5}" font-size="15" fill="var(--mute)">${ixFmt(v)}</text>`).join('')}
       <path d="${ixPath(s.m, s.X, s.Y)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/><path d="${ixPath(s.c, s.X, s.Y)}" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linejoin="round"/>
       <circle cx="${s.X(N - 1)}" cy="${s.Y(s.c[N - 1])}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/>
       <text x="${p.l}" y="${H - 4}" font-size="15" fill="var(--mute)">${ixDay(s.d[0])}</text><text x="${W - p.r}" y="${H - 4}" font-size="15" text-anchor="end" fill="var(--mute)">${ixDay(s.d[N - 1])}</text>
+      ${seg.map(q => `<rect x="${s.X(q.a).toFixed(1)}" y="${H - 38}" width="${Math.max(2, s.X(Math.min(N - 1, q.b + 1)) - s.X(q.a) - 1.5).toFixed(1)}" height="9" rx="2" fill="${col[q.v]}"/>`).join('')}
       <line id="ixL" y1="${p.t}" y2="${H - p.b}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/></svg>
     <div class="hint" id="ixR" style="min-height:18px;font-size:13px">차트를 누르거나 밀면 그날 값이 나와요.</div></div>`;
   $('sheet').hidden = false;
-  const g = $('ixBig'), at = e => {
-    const b = g.getBoundingClientRect(), i = Math.max(0, Math.min(N - 1, Math.round(((e.clientX - b.left) / b.width * W - p.l) / (W - p.l - p.r) * (N - 1)))), l = $('ixL');
+  const sv = $('ixBig'), at = e => {
+    const b = sv.getBoundingClientRect(), i = Math.max(0, Math.min(N - 1, Math.round(((e.clientX - b.left) / b.width * W - p.l) / (W - p.l - p.r) * (N - 1)))), l = $('ixL');
     l.setAttribute('x1', s.X(i)); l.setAttribute('x2', s.X(i)); l.setAttribute('visibility', 'visible');
-    $('ixR').textContent = `${ixDay(s.d[i])} · 가격 ${ixFmt(s.c[i])}${s.m[i] != null ? ` · 120일선 ${ixFmt(s.m[i])}` : ''}`;
+    $('ixR').textContent = `${ixDay(s.d[i])} · 가격 ${ixFmt(s.c[i])}${s.m[i] != null ? ` · 120일선 ${ixFmt(s.m[i])}` : ''}${RG[g.s[i]] ? ` · ${RG[g.s[i]][0]}` : ''}`;
   };
-  g.onpointerdown = at; g.onpointermove = at;
+  sv.onpointerdown = at; sv.onpointermove = at;
 }
 $('idx').onclick = e => {
   if (e.target.closest('#ixT')) { S.ixShut = !S.ixShut; drawIdx(); save(); return; }
@@ -768,7 +796,7 @@ function setMode() {
 async function switchTo(m) {
   S.m = m; aiCtl?.abort(); aiMsg('');
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
-  setMode();
+  setMode(); drawIdx();
   if (!D[m]) $('tbl').innerHTML = '<tbody><tr><td class="empty">불러오는 중…</td></tr></tbody>';
   try { await load(m); } catch { $('tbl').innerHTML = '<tbody><tr><td class="empty">데이터를 불러오지 못했어요</td></tr></tbody>'; return; }
   render();
