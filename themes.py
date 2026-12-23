@@ -1,0 +1,136 @@
+"""
+국내 테마 순위: 테마마다 대표 ETF 하나를 골라 1주·1개월·3개월 수익률로 순위를 매긴다. (약 5초)
+
+- 대표 ETF: 네이버 '국내 업종/테마' ETF 중 이름이 맞는 것에서 시총이 가장 큰 것 (레버리지·인버스·커버드콜 등은 제외)
+- 대장주: 대표 ETF가 많이 담은 국내 종목 순서
+- 점수: 테마끼리 비교한 백분위(0~100)를 1주 30%, 1개월 40%, 3개월 30%로 합친 값
+- 상태: 대표 ETF 가격이 20일선·60일선 위인지로 정한다 (2=둘 다 위, 1=20일선만 위, -1=60일선만 위, -2=둘 다 아래)
+"""
+import json
+import re
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+
+import pandas as pd
+
+from collector import fchart, get
+
+KST = timezone(timedelta(hours=9))
+SKIP = re.compile(r"레버리지|인버스|커버드콜|단일종목|고정|채권|선물|2X|미국|글로벌|K-글로벌")
+WEIGHT = {5: .3, 21: .4, 63: .3}
+DAYS = 120  # 차트용 종가 개수
+
+# (테마, 이름에 들어갈 말, 빼는 말, 먼저 쓸 ETF)
+THEMES = [
+    ("반도체", "반도체", "소부장|장비|공정|비메모리|2차전지|밸류체인|전략산업", None),
+    ("반도체 소부장", "반도체.*(소부장|장비|공정)", None, None),
+    ("전력기기", "전력기기|전력설비|AI전력|전력인프라", None, None),
+    ("통신장비·네트워크", "네트워크인프라|5G|광통신", None, None),
+    ("2차전지", "2차전지", "소재|소부장|양극재|반도체|친환경차", None),
+    ("2차전지 소재", "2차전지.*(소재|소부장|양극재)", "반도체", None),
+    ("전고체 배터리", "전고체", None, None),
+    ("로봇", "로봇", "현대차", None),
+    ("자동차", "자동차", "소부장", None),
+    ("방산", "방산", None, None),
+    ("우주항공", "우주항공", None, None),
+    ("조선", "조선", "기자재", None),
+    ("원자력", "원자력|SMR", None, None),
+    ("신재생·태양광", "신재생|태양광|친환경에너지", None, None),
+    ("수소", "수소", None, None),
+    ("바이오", "바이오", "헬스케어|시밀러", "364970"),
+    ("헬스케어", "헬스케어", "바이오", None),
+    ("의료기기", "의료기기", None, None),
+    ("의료 AI", "의료AI", None, None),
+    ("은행", "은행", None, "091170"),
+    ("증권", "증권", None, None),
+    ("보험", "보험", None, None),
+    ("지주회사", "지주회사", None, None),
+    ("고배당", "고배당주", None, None),
+    ("리츠", "리츠", None, None),
+    ("건설", "건설", None, None),
+    ("철강", "철강", None, None),
+    ("에너지·화학", "에너지화학", None, None),
+    ("운송", "운송", None, None),
+    ("화장품", "화장품|뷰티", None, None),
+    ("음식료", "푸드|음식료", None, None),
+    ("엔터(K팝)", "KPOP|K-POP", None, None),
+    ("미디어·콘텐츠", "미디어컨텐츠|K콘텐츠|K컬처", None, None),
+    ("게임", "게임", None, None),
+    ("인터넷", "인터넷", None, None),
+    ("AI 소프트웨어", "소버린|AI소프트웨어|생성형AI", None, None),
+    ("여행·레저", "여행레저", "엔터", None),
+    ("중국 소비", "중국소비", None, None),
+]
+
+
+def etf_list():
+    r = get("https://finance.naver.com/api/sise/etfItemList.nhn", retries=2, timeout=10)
+    L = json.loads(r.content.decode("euc-kr", "replace"))["result"]["etfItemList"]
+    return [x for x in L if x["etfTabCode"] == 2 and not SKIP.search(x["itemname"])]
+
+
+def closes(code):
+    x = fchart(code, "day", 220)
+    return pd.Series(x["close"].to_numpy(float), index=x["date"].astype(int))
+
+
+def holdings(code):
+    j = get(f"https://stock.naver.com/api/domestic/detail/{code}/ETFComponent", retries=2, timeout=10,
+            params={"startIdx": 0, "pageSize": 30}).json()
+    out = [[x["componentItemCode"], round(float(x["weight"]), 1)] for x in j
+           if re.fullmatch(r"[0-9A-Z]{6}", x.get("componentItemCode") or "") and x.get("weight")]
+    return sorted(out, key=lambda x: -x[1])[:10]
+
+
+def one(theme, L):
+    """대표 ETF의 종가·구성종목. 상장한 지 얼마 안 돼 3개월 수익률이 없으면 다음 ETF를 쓴다"""
+    name, inc, exc, first = theme
+    c = [x for x in L if re.search(inc, x["itemname"]) and not (exc and re.search(exc, x["itemname"]))]
+    c.sort(key=lambda x: (x["itemcode"] != first, -x["marketSum"]))
+    for x in c[:4]:
+        try:
+            s = closes(x["itemcode"])
+            if len(s) < 70:
+                continue
+            h = holdings(x["itemcode"])
+            if len(h) < 3:
+                continue
+        except Exception as e:
+            print("테마", name, x["itemname"], repr(e)[:120], flush=True)
+            continue
+        more = [[y["itemcode"], y["itemname"], round(y["marketSum"])] for y in c if y is not x][:4]
+        return {"n": name, "e": x["itemcode"], "en": x["itemname"], "cap": round(x["marketSum"]), "h": h, "x": more, "s": s}
+    print("테마 제외", name, [x["itemname"] for x in c[:4]], flush=True)
+
+
+def score(P: pd.DataFrame, back=0) -> pd.Series:
+    """back거래일 전 기준 점수. P: 날짜 × 테마 종가"""
+    P = P.iloc[:len(P) - back] if back else P
+    return sum(w * ((P.iloc[-1] / P.iloc[-1 - n] - 1).rank(pct=True) - .5 / P.shape[1]) * 100 for n, w in WEIGHT.items())
+
+
+def build():
+    L = etf_list()
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        base = ex.submit(closes, "KOSPI")
+        T = [t for t in ex.map(lambda t: one(t, L), THEMES) if t]
+        base = base.result()
+    if len(T) < len(THEMES) * .6:
+        raise RuntimeError(f"테마를 {len(T)}개만 받음")
+    base = base[~base.index.duplicated(keep="last")].sort_index()
+    P = pd.DataFrame({t["n"]: t["s"][~t["s"].index.duplicated(keep="last")] for t in T}).reindex(base.index).ffill()
+    ret = lambda s: [round((s.iloc[-1] / s.iloc[-1 - n] - 1) * 100, 2) for n in (1, 5, 21, 63)]
+    now, old = score(P), score(P, 5)
+    rk, ro = (x.rank(ascending=False, method="first").astype(int) for x in (now, old))
+    out = []
+    for t in T:
+        s = P[t["n"]].dropna()
+        a, b = s.iloc[-1] > s.tail(20).mean(), s.iloc[-1] > s.tail(60).mean()
+        c = P[t["n"]].tail(DAYS)
+        out.append({"n": t["n"], "e": t["e"], "en": t["en"], "cap": t["cap"], "r": ret(s), "s": round(float(now[t["n"]]), 1),
+                    "k": int(rk[t["n"]]), "p": int(ro[t["n"]]), "st": 2 if a and b else 1 if a else -1 if b else -2,
+                    "c": [None if pd.isna(v) else int(v) for v in c], "h": t["h"], "x": t["x"]})
+    out.sort(key=lambda x: x["k"])
+    print("테마", [(x["k"], x["n"], x["st"]) for x in out], flush=True)
+    return {"at": f"{datetime.now(KST):%m-%d %H:%M}", "d": [int(x) for x in base.index[-DAYS:]],
+            "base": {"n": "코스피", "r": ret(base), "c": [round(v, 1) for v in base.tail(DAYS)]}, "list": out}
