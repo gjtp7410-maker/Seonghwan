@@ -88,6 +88,7 @@ tbody tr:hover td{background:var(--hov)}
 .st{color:light-dark(#c98a00,#f2b632);margin-right:3px}.fav{border:0;background:none;font-size:26px;line-height:1;width:44px;height:44px;color:var(--mute)}.fav.on{color:light-dark(#c98a00,#f2b632)}
 .vd{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.vd h3{margin:0 0 4px;font-size:17px}.vd p{margin:3px 0 0;font-size:13.5px}.vd .nx{color:var(--mute)}
 .sbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sbx{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.sbx>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600}.sbx b{font-size:24px;font-variant-numeric:tabular-nums}.sbx b small{font-size:12px;margin-left:1px}.sbx s{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 6px}.sbx u{display:block;height:100%;border-radius:3px}.sbx p{margin:0;font-size:12px;color:var(--mute)}
+.wv text{paint-order:stroke;stroke:var(--bg2);stroke-width:4px;stroke-linejoin:round}
 .tgt{font-size:22px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}.tgt small{font-size:13px;font-weight:500;color:var(--mute)}.tgs{display:grid;gap:2px}.tgs div{display:flex;justify-content:space-between;font-size:13px;padding:5px 8px;border-radius:7px;color:var(--mute)}.tgs div.on{background:var(--bg);color:var(--ink)}.tgs b{font-variant-numeric:tabular-nums}
 .tn{border-top:1px solid var(--line);margin-top:12px}.tn summary{cursor:pointer;font-weight:600;padding:12px 0;font-size:14px}.tn[open] summary{padding-bottom:6px}
 .t10{display:grid;grid-template-columns:minmax(84px,auto) auto 1fr;gap:0 10px;font-size:13px}.t10>div{display:contents}.t10 span,.t10 b{padding:7px 0;border-bottom:1px solid var(--line)}.t10 span:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}.t10 b{font-weight:600;white-space:nowrap}
@@ -750,7 +751,7 @@ function drawTheme() {
   const rows = (S.ta ? A.reverse() : A).map(x => {
     const ld = leaders(x).slice(0, 4).map(({r}) => `<b>${esc(r['종목'])}</b> ${tPct(r['등락률'])}`).join(' · ');
     return [val(x), `<li><button type="button" class="tr" data-th="${esc(x.n)}"><span class="n">${rank.get(x)}${i == null ? tMove(x) : ''}</span><span class="t">${esc(x.n)} ${tTag(x)}</span>${tSpark(x)}
-      <span class="v">${i == null ? `${Math.round(x.s)}점<small>1개월 ${tPct(x.r[2])}</small>` : tPct(x.r[i])}</span>${thRow(x) ? `<span class="l sc">매수 <b style="color:${sCol('매수점수', x.sc.b)}">${x.sc.b}</b> · 매도 <b style="color:${sCol('매도점수', x.sc.q)}">${x.sc.q}</b>${x.sc.w ? ` · ${WV[x.sc.w][0]}` : ''}</span>` : ''}${ld ? `<span class="l">${ld}</span>` : ''}</button></li>`];
+      <span class="v">${i == null ? `${Math.round(x.s)}점<small>1개월 ${tPct(x.r[2])}</small>` : tPct(x.r[i])}</span>${thRow(x) ? `<span class="l sc">매수 <b style="color:${sCol('매수점수', x.sc.b)}">${x.sc.b}</b> · 매도 <b style="color:${sCol('매도점수', x.sc.q)}">${x.sc.q}</b>${x.sc.w ? ` · ${(WV[x.sc.w] || WV[0])[0]}` : ''}</span>` : ''}${ld ? `<span class="l">${ld}</span>` : ''}</button></li>`];
   });
   if (i != null) { const b = T.base.r[i], at = rows.findIndex(([v]) => S.ta ? v > b : v < b), li = [b, `<li class="tk0"><span>코스피</span>${tPct(b)}</li>`]; rows.splice(at < 0 ? rows.length : at, 0, li); }
   $('thm').innerHTML = `<div class="ts"><p>지금 강한 테마는 ${J(best.slice(0, 3))}, 약한 테마는 ${J(best.slice(-3).reverse())}예요.</p>
@@ -917,7 +918,7 @@ const WV = {
   1: ['1파 후보', '하락 A·B·C가 끝난 뒤 바닥에서 반등하는 중이에요. 아직 새 상승인지 확실하지 않아요.'], 2: ['2파', '첫 상승(1파) 뒤 내려오는 중이에요. 시작 저점을 지키면 3파로 이어질 수 있어요.'],
   3: ['3파', '보통 가장 길고 힘이 센 상승 구간이에요.'], 4: ['4파', '3파 뒤 숨을 고르는 구간이에요. 1파 고점 위에서 버티면 마지막 5파가 남아요.'],
   5: ['5파', '마지막 상승 구간이에요. 끝나면 큰 조정이 올 수 있어요.'], 6: ['연장', '5파를 넘어 계속 오르는 중이에요. 정해진 목표가가 없어 방어선이 더 중요해요.'],
-  11: ['하락 A파', '고점을 찍고 처음 내려오는 구간이에요. 잠깐 쉬는 건지 하락의 시작인지 아직 몰라요.'], 12: ['하락 B파', 'A파 하락 뒤 잠깐 되오르는 반등이에요. 직전 고점을 넘지 못하면 C파 하락이 이어질 수 있어 새로 살 때 가장 속기 쉬워요.'],
+  11: ['하락 A파', '고점을 찍고 처음 내려오는 구간이에요. 잠깐 쉬는 건지 하락의 시작인지 아직 몰라요.'], 12: ['하락 B파', 'A파 하락 뒤 잠깐 되오르는 반등이에요. 직전 고점을 넘지 못하면 C파 하락이 이어질 수 있어 새로 살 때 조심할 구간이에요.'],
   13: ['하락 C파', 'B파 반등이 끝나고 다시 내려가는 구간이에요. C파가 끝나면 새 1파가 시작될 수 있어요.'], 0: ['셀 수 없음', '고점과 저점이 겹쳐서 규칙에 맞는 파동으로 셀 수 없어요.']};
 const riskOf = (m, k, v) => RISK[m]?.[k]?.find(x => v < x[0]);
 function scoreBox(r, m) {
@@ -950,18 +951,18 @@ function waveBox(r, p, m) {
   const vs = [...A.map(a => a.v), ...T.map(x => x[1])], lo = Math.min(...vs), hi = Math.max(...vs), W = 340, H = 190, X = t => 14 + (t - A[0].t) / (now.t - A[0].t || 1) * 236, Y = v => 22 + (hi - v) / (hi - lo || 1) * (H - 44);
   const L = pts.length, top = abc || c === 1 ? pts.reduce((a, x, i) => x.v > pts[a].v ? i : a, 0) : -1, five = top === 5 && pts[4].v > pts[1].v;
   const lab = i => top < 0 ? (L > 7 ? '' : i ? String(i) : '시작') : i < top ? (five ? (i ? String(i) : '시작') : '') : i === top ? (five ? '5' : '고점') : i === top + 1 ? 'A' : i === top + 2 ? 'B' : i === L - 1 && c === 1 ? 'C' : '';
-  const nowL = {1: '1?', 2: '2', 3: '3', 4: '4', 5: '5', 11: 'A', 12: 'B', 13: 'C'}[c];
+  const nowL = {1: '1파?', 2: '2파', 3: '3파', 4: '4파', 5: '5파', 11: 'A파', 12: 'B파', 13: 'C파'}[c];
   const tl = T.map(([n, v, k]) => ({n, v, k, y: Y(v)})).sort((a, b) => a.y - b.y); tl.forEach((x, i) => { x.ty = i ? Math.max(x.y, tl[i - 1].ty + 15) : x.y; });
   for (let i = tl.length - 1, m = H - 8; i >= 0; i--, m -= 15) tl[i].ty = Math.min(tl[i].ty, m);
   const hit = HITS[m]?.[c], w = WV[c] || WV[0], up = v => v > p;
   const sw = r['신호파동'], s0 = r['추세시작'];
   const sig = sw != null && s0 ? `<p style="margin:8px 0 0;font-size:13px"><b>매수 신호가 뜬 날(${ymd(s0)}, ${px_(r['추세가'], m)})</b>: ${WV[sw]?.[0] || '–'}${r['신호목표1'] ? ` · 그날 계산한 목표 1차 ${px_(r['신호목표1'], m)}${up(r['신호목표1']) ? '' : ' (넘음)'}${r['신호목표2'] ? `, 2차 ${px_(r['신호목표2'], m)}${up(r['신호목표2']) ? '' : ' (넘음)'}` : ''}` : ' · 그날은 잡을 목표가가 없었어요'}</p>` : '';
   return `<div class="aibox" style="margin-bottom:12px"><div style="font-weight:600">엘리어트 파동: ${w[0]}</div><p style="margin:2px 0 4px;font-size:13px">${w[1]}</p>
-    <svg viewBox="0 0 ${W} ${H}" class="big" role="img" aria-label="엘리어트 파동 ${w[0]}">
+    <svg viewBox="0 0 ${W} ${H}" class="big wv" role="img" aria-label="엘리어트 파동 ${w[0]}">
       ${tl.map(x => `<line x1="8" x2="254" y1="${x.y}" y2="${x.y}" stroke="${x.k}" stroke-width="1.2" stroke-dasharray="4 4"/><text x="260" y="${x.ty + 4}" font-size="11.5" fill="${x.k}">${x.n} ${px_(x.v, m)}</text>`).join('')}
       <path d="${pts.map((a, i) => `${i ? 'L' : 'M'}${X(a.t).toFixed(1)} ${Y(a.v).toFixed(1)}`).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linejoin="round"/><path d="M${X(pts[pts.length - 1].t).toFixed(1)} ${Y(pts[pts.length - 1].v).toFixed(1)}L${X(now.t).toFixed(1)} ${Y(p).toFixed(1)}" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-dasharray="5 4"/>
       ${pts.map((a, i) => { const t = i + 1 < A.length ? a.v > A[i + 1].v : a.v > A[i - 1].v; return lab(i) ? `<text x="${X(a.t)}" y="${Y(a.v) + (t ? -8 : 17)}" font-size="13" font-weight="700" text-anchor="${X(a.t) < 24 ? 'start' : 'middle'}" fill="var(--ink)">${lab(i)}</text>` : ''; }).join('')}
-      <circle cx="${X(now.t)}" cy="${Y(p)}" r="4.5" fill="var(--acc)" stroke="var(--bg2)" stroke-width="2"/><text x="${X(now.t)}" y="${Y(p) + (p < pts[pts.length - 1].v ? 18 : -9)}" font-size="11.5" text-anchor="end" fill="var(--mute)">지금${nowL ? ` <tspan font-weight="700" fill="var(--ink)">${nowL}파</tspan>` : ''}</text></svg>
+      <circle cx="${X(now.t)}" cy="${Y(p)}" r="4.5" fill="var(--acc)" stroke="var(--bg2)" stroke-width="2"/><text x="${X(now.t)}" y="${Y(p) + (p < pts[pts.length - 1].v ? 18 : -9)}" font-size="11.5" text-anchor="end" fill="var(--mute)">지금${nowL ? ` <tspan font-weight="700" fill="var(--ink)">${nowL}</tspan>` : ''}</text></svg>
     ${r['파동무효'] ? `<p style="margin:0;font-size:13px">${px_(r['파동무효'], m)} ${fall ? '위로 오르면 하락 파동이 아닌 거예요.' : c === 12 ? '아래로 내려가면 반등이 끝나고 C파 하락이 시작된 거예요.' : '아래로 내려가면 이 파동 계산은 틀린 거예요.'}</p>` : ''}${sig}
     <p class="hint">${hit && (fall ? r['파동목표2'] < p : r['파동목표2'] > p) ? `과거 ${w[0]}에서 1차 ${fall ? '바닥 후보' : '목표'}에 닿은 비율은 ${hit[0]}%, 2차는 ${hit[1]}%였어요. 같은 거리에 아무 가격이나 찍었을 때와 비슷한 확률이라 참고로만 보세요. ` : ''}파동은 세는 사람마다 달라요. 여기서는 하루 평균 변동폭의 4배 넘게 꺾인 곳만 고점과 저점으로 봤어요.</p></div>`;
 }
