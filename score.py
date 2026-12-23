@@ -294,7 +294,8 @@ def raw_scores(g, on, age, gain, dev):
 
 
 # ---------------- 엘리어트 파동 ----------------
-# 번호: 1~5 = 진행 중인 파동, 6 = 5파를 넘어 연장, -1 = 5파 뒤 조정, -2 = 하락 파동, 0 = 규칙에 안 맞아 셀 수 없음
+# 번호: 1~5 = 진행 중인 상승 파동, 6 = 5파를 넘어 연장, 11·12·13 = 하락 A·B·C파, 0 = 규칙에 안 맞아 셀 수 없음
+# 목표·무효: 1~5파와 B파는 위쪽 목표·아래쪽 무효선, A·C파는 아래쪽 목표(바닥 후보)·위쪽 무효선
 @njit
 def _wave(h, l, c, thr):
     n = len(c); code = np.zeros(n, np.int64); T1 = np.full(n, np.nan); T2 = np.full(n, np.nan); IV = np.full(n, np.nan); NP = np.zeros(n, np.int64)
@@ -322,22 +323,58 @@ def _wave(h, l, c, thr):
             continue
         # 시작 저점: 저점이 차례로 높아지기 시작한 곳까지 되짚는다
         k = m - 1 if PT[m - 1] == -1 else m - 2
-        while k >= 2 and PV[k] > PV[k - 2] and PV[k - 1] > (PV[k - 3] if k >= 3 else 0):
+        while k >= 2 and PV[k] > PV[k - 2] and (k == m - 1 or PV[k + 1] > PV[k - 1]):
             k -= 2
-        if k == m - 1 and k >= 2 and hi > PV[k - 1] and PV[k] > PV[k - 2]:  # 지금 직전 고점을 넘었으면 앞 저점부터 이어서 센다
-            k -= 2
-            while k >= 2 and PV[k] > PV[k - 2] and PV[k - 1] > (PV[k - 3] if k >= 3 else 0):
-                k -= 2
         s = k; w = m - 1 - s  # 시작 저점 뒤 확정된 꺾임 수
         L0 = PV[s]
         run_lo = lo if d == -1 else 0.0
-        if d == -1 and lo < L0:
-            code[i] = -2; NP[i] = min(m, 2)
+        # 하락 A·B·C: 시작 저점이 깨졌거나, 직전 고점을 못 넘은 반등이거나, 5파가 끝난 뒤
+        t = -1
+        if (d == -1 and lo < L0) or (w == 0 and hi <= PV[s - 1]):
+            t = m - 1 if PT[m - 1] == 1 else m - 2; low = lo if PT[m - 1] == 1 else PV[m - 1]
+            while t >= 2 and PV[t] < PV[t - 2] and low < PV[t - 1]:  # 고점과 저점이 함께 낮아지기 시작한 곳
+                low = PV[t - 1]; t -= 2
+        elif w >= 5:
+            t = s + 1
+            for j in range(s + 3, m, 2):
+                if PV[j] > PV[t]:
+                    t = j
+            if d == 1 and hi > PV[t]:
+                t = -1
+        if t >= 0:
+            q = m - 1 - t; full = w >= 5 and PV[t] > L0 and t > s
+            NP[i] = (w + 1 if w <= 8 else 8) if full else min(q + 2, 9)
+            if not full:  # 꼭대기까지 1~5파로 셀 수 있으면 그림에 함께 보여 준다
+                k = t - 1
+                while k >= 2 and PV[k] > PV[k - 2] and PV[k + 1] > PV[k - 1]:
+                    k -= 2
+                if t - k == 5 and q <= 3:
+                    NP[i] = q + 6
+            if q == 0:
+                base = L0 if full else (PV[t - 1] if t >= 1 else np.nan); code[i] = 11; IV[i] = PV[t]
+                for j in range(t - 1, max(t - 8, -1), -2):  # 이미 많이 되돌렸으면 더 큰 상승을 기준으로
+                    if lo > PV[t] - .618 * (PV[t] - base):
+                        break
+                    if PV[j] < base:
+                        base = PV[j]
+                if lo > PV[t] - .618 * (PV[t] - base):
+                    T1[i] = PV[t] - .382 * (PV[t] - base); T2[i] = PV[t] - .618 * (PV[t] - base)
+            elif q == 1:
+                A = PV[t] - PV[t + 1]; code[i] = 12; T1[i] = PV[t + 1] + .5 * A; T2[i] = PV[t + 1] + .618 * A; IV[i] = PV[t + 1]
+            elif q % 2 == 0:
+                A = PV[t] - PV[t + 1]; code[i] = 13; IV[i] = PV[m - 1]
+                if PV[m - 1] > A:
+                    T1[i] = PV[m - 1] - A
+                if PV[m - 1] > 1.618 * A:
+                    T2[i] = PV[m - 1] - 1.618 * A
+            else:  # A·B·C가 끝난 뒤의 반등
+                H_ = PV[m - 2]; L0 = PV[m - 1]; code[i] = 1; T1[i] = L0 + .382 * (H_ - L0); T2[i] = L0 + .618 * (H_ - L0); IV[i] = L0
             continue
         if w == 0:
-            H_ = PV[s - 1] if s >= 1 else np.nan
-            code[i] = 1; T1[i] = L0 + .382 * (H_ - L0); T2[i] = L0 + .618 * (H_ - L0); IV[i] = L0
-        elif w == 1:
+            H_ = PV[s - 1]
+            code[i] = 1; T1[i] = L0 + .382 * (H_ - L0); T2[i] = L0 + .618 * (H_ - L0); IV[i] = L0; NP[i] = 3
+            continue
+        if w == 1:
             A = PV[s + 1] - L0; code[i] = 2; T1[i] = run_lo + A; T2[i] = run_lo + 1.618 * A; IV[i] = L0
         elif w == 2:
             A = PV[s + 1] - L0; code[i] = 3; T1[i] = PV[s + 2] + A; T2[i] = PV[s + 2] + 1.618 * A; IV[i] = PV[s + 2]
@@ -349,11 +386,9 @@ def _wave(h, l, c, thr):
             else:
                 x = low4 + A; y = low4 + .618 * (PV[s + 3] - L0)
                 code[i] = 4 if w == 3 else 5; T1[i] = min(x, y); T2[i] = max(x, y); IV[i] = PV[s + 1] if w == 3 else low4
-        elif w == 5:
-            code[i] = -1
         else:
-            code[i] = 6 if d == 1 else -1
-        NP[i] = min(w + 1, 7)
+            code[i] = 6
+        NP[i] = min(w + 1, 8)
     return code, T1, T2, IV, NP, PI[:m], PV[:m], PT[:m], d, hi, ih, lo, il
 
 
@@ -404,7 +439,7 @@ def scorecard(d, w, m, mkt, week_closed=False, month_closed=False) -> dict:
     for k, x in (("파동목표1", t1), ("파동목표2", t2), ("파동무효", iv)):
         if np.isfinite(x[-1]) and x[-1] > 0:
             out[k] = _price(x[-1])
-    n = min(max(int(npv[-1]), 2) + (code[-1] == 1), len(PI), 8)
+    n = min(max(int(npv[-1]), 2), len(PI), 9)
     if n:
         out["파동점"] = ",".join(f"{d.index[PI[j]]:%y%m%d}:{PV[j]:.5g}" for j in range(len(PI) - n, len(PI)))
     if on[-1]:

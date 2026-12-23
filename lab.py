@@ -118,11 +118,11 @@ def work(a):
         code,t1,t2,iv,*_=S.waves(d);EV=[];TR=[];new=np.where(on&~np.r_[False,on[:-1]])[0];new=new[(new>CFG["w0"])&(new<n-2)]
         for wh,L in(("전체",np.where(liq&(code!=np.r_[0,code[:-1]]))[0]),("매수신호날",new)):
             for i in L:
-                if liq[i] and 0<code[i]<6 and np.isfinite(t1[i]) and i+2<n:
+                if liq[i] and code[i] not in(0,6) and np.isfinite(t1[i]) and i+2<n:
                     for tn,t in(("T1",t1[i]),("T2",t2[i])):
-                        x,j=hit(o,h,l,i,t,iv[i],120)
+                        x,j=hit(o,h,l,i,t,iv[i],120) if code[i] not in(11,13) else hit(-o,-l,-h,i,-t,-iv[i],120)
                         if x<8: p=o[i+1];EV.append((code[i],tn,x,j,(p-iv[i])/(t-iv[i]),t/p-1,iv[i]/p-1,d.index[i]<cut,wh))
-        CD=[code[i] for i in new if liq[i]]
+        dn_=(code==11)|(code==13);t1=np.where(dn_,np.nan,t1);t2=np.where(dn_,np.nan,t2);CD=[code[i] for i in new if liq[i]]
         for i in new:
             if not liq[i] or CFG["qs"] is None: continue
             for rn in PL:
