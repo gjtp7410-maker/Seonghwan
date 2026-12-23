@@ -512,7 +512,7 @@ function showCols() {
     st.mets.forEach(x => x.name && numCols.includes(x.name) && !show.includes(x.name) && show.push(x.name));
   } else show = (cfg.views[st.view] || cfg.views['개요']).filter(c => numCols.includes(c));
   for (const [k] of st.rules) if (k && numCols.includes(k) && !show.includes(k)) show.push(k);
-  if (st.sort.key && numCols.includes(st.sort.key) && !show.includes(st.sort.key)) show.splice(st.view === '신호' ? 4 : 2, 0, st.sort.key);
+  if (st.view !== '보유' && st.sort.key && numCols.includes(st.sort.key) && !show.includes(st.sort.key)) show.splice(st.view === '신호' ? 4 : 2, 0, st.sort.key);
   return show;
 }
 
@@ -537,7 +537,7 @@ function render(keepLimit) {
     `<tr data-i="${i}"><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${S.fav[S.m][r['티커']] ? '<span class="st">★</span>' : ''}${esc(cfg.main(r))}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
     show.map(k => cell(r, k)).join('') + '</tr>').join('');
   $('tw').classList.toggle('nost', limit > 300); $('tw').classList.toggle('vs', st.view === '신호');
-  $('tbl').innerHTML = `<thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="99" class="empty">${emptyMsg(st)}</td></tr>`}</tbody>`;
+  $('tbl').innerHTML = body ? `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>` : `<tbody><tr><td class="empty" style="position:static;max-width:none;white-space:normal;line-height:1.7">${emptyMsg(st)}</td></tr></tbody>`;
   $('more').hidden = view.length <= limit;
   $('more').textContent = `더 보기 (${Math.min(100, view.length - limit)}개)`;
   drawLists(); drawViews(); drawPresets(); drawPills(); drawRules(); drawMets(); drawCols();
@@ -735,7 +735,7 @@ function verdict(r) {
   else if (act === 3) { t = '매수 검토'; c = 'lime'; why = '신호 뒤 첫 눌림이고 과열이 아니며 시장도 120일선 위예요.'; nx = `사고 나서 종가가 매수가보다 10% 내리면 손절이에요 (지금 가격이면 ${px_(p * .9)}).`; }
   else if (act === 2) { t = '눌림 대기'; c = 'rel'; why = '신호는 떴지만 아직 5일선까지 내려오지 않았어요.'; nx = `5일선에 처음 닿고${mk ? '' : ' 시장이 120일선을 넘으면'} 매수 자리로 바뀌어요.`; }
   else if (near(r)) { const no = [mk ? '' : '시장이 120일선 아래', wt < 60 ? '' : '과열(웨이브트렌드 60 이상)'].filter(Boolean); t = '관망'; why = `눌림까지 왔지만 ${no.join(', ')}라 매수 자리가 아니에요.`; nx = '이 조건이 풀려도 눌림이 지나가면 다음 신호를 기다려야 해요.'; }
-  else if (base === 2 && far > 20) { t = '추격매수 주의'; c = 'red'; why = `신호가 난 ${px_(r['기본가'])}보다 이미 ${pc(far)} 올랐어요.`; nx = '새 신호가 다시 뜨고 5일선까지 눌릴 때를 기다리는 편이 규칙에 맞아요.'; }
+  else if (base === 2 && far > 20) { t = '추격매수 주의'; c = 'red'; why = `신호가 난 ${px_(r['기본가'])}보다 이미 ${pc(far).slice(1)} 올랐어요.`; nx = '새 신호가 다시 뜨고 5일선까지 눌릴 때를 기다리는 편이 규칙에 맞아요.'; }
   else if (act < 0) { t = '관망'; why = '마감된 주봉 슈퍼트렌드가 매도예요.'; nx = '주봉 슈퍼트렌드가 매수로 바뀌면 다시 봐요.'; }
   else { t = '관망'; why = base === 2 ? `상승 추세지만 매수 신호가 새로 뜬 자리는 아니에요.` : '주봉은 매수지만 매수 신호가 다 모이지 않았어요.'; nx = '일·주·월봉 SQZMOM이 모두 연초록이 되면 눌림을 기다려요.'; }
   let s = '';
@@ -808,7 +808,7 @@ function sellBox(r) {
   if (r['ASTRA'] != null) {
     const gain = px ? r['내수익률'] > .3 : true, a = r['ASTRA'] === 2 && !gain ? 1 : r['ASTRA'], bar = S.m === 'crypto' ? '1시간봉' : '일봉', set = S.m === 'crypto' ? '1시간·4시간·일봉' : '일·주·월봉';
     A = `<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:13px"><b>ASTRA 매도 단계(참고): <span class="${CODE.ASTRA[a][1]}">${CODE.ASTRA[a][0]}</span></b>
-      <div>${[`${bar} 모멘텀이 강해지는 중이고 ${set} 추세도 모두 매수예요.`, `${bar} 모멘텀이 약해졌지만 ${set} 추세는 모두 매수예요.`, `${bar} 모멘텀이 약해졌고 종가가 직전 봉 저가 아래로 내려갔어요. 문서 기준으로는 절반을 익절해요.`, `${set} 슈퍼트렌드 가운데 매도가 있어요.`][a]} 마감된 봉 기준이에요.</div>
+      <div>${[`${bar} 모멘텀 약화 신호가 없고 ${set} 추세도 모두 매수예요.`, `${bar} 모멘텀이 약해졌지만 ${set} 추세는 모두 매수예요.`, `${bar} 모멘텀이 약해졌고 종가가 직전 봉 저가 아래로 내려갔어요. 문서 기준으로는 절반을 익절해요.`, `${set} 슈퍼트렌드 가운데 매도가 있어요.`][a]} 마감된 봉 기준이에요.</div>
       <div class="hint">${S.m === 'crypto' ? '코인은 최근 2년 시험에서 어떤 매도 방식을 써도 평균 손실이라 매도 기준에 넣지 않았어요.' : '과거 시험에서 이대로 절반 익절하면 승률은 올랐지만 평균 수익이 크게 줄어서 매도 기준에는 넣지 않았어요.'}</div></div>`;
   }
   if (px) L.push(`손절가 <b>${esc(fmt(px * .9, pk))}</b> (매수가 -10%)`);
