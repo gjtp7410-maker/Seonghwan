@@ -15,7 +15,7 @@ jobs:
       - run: pip install -q -r requirements-collector.txt numba
       - run: python -u grid.py ${{ matrix.s }}
       - uses: actions/upload-artifact@v4
-        with: {name: "g-${{ matrix.s }}", path: out.pkl}
+        with: {name: "g-${{ matrix.s }}", path: "*.pkl"}
   agg:
     needs: t
     if: always()

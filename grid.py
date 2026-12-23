@@ -5,7 +5,7 @@ import lab,score as S,backtest as B
 from collector import fchart,log
 from indicators import rma,supertrend,sqzmom,true_range,wavetrend
 AGG={**B.AGG,"volume":"sum"}
-BS=(80,85,90,93,95,97,99);SS=(80,85,90,95,98,99,100.5)
+BS=(50,60,70,80,85,90,95);SS=(80,85,90,95,98,99,100.5)
 CFG={}
 def work(a):
     k,d=a;m=CFG["m"]
@@ -22,7 +22,9 @@ def work(a):
             return S.last_groups({"open":np.r_[X["open"][z:p],O[i]],"high":np.r_[X["high"][z:p],Hh[i]],"low":np.r_[X["low"][z:p],Ll[i]],"close":np.r_[X["close"][z:p],c[i]],"volume":np.r_[X["volume"][z:p],V[i]]})
         by=np.full(n,np.nan);se=np.full(n,np.nan)
         for i in np.where(need)[0]: by[i],se[i]=S.raw_scores(S.blend(GD[i],htf("W",i),htf("M",i)),on[i],age[i],gain[i] if on[i] else 0,dv[i])
-        by,se=(np.where(np.isfinite(x),S.to100(np.nan_to_num(x),m,q),np.nan) for x,q in((by,"buy"),(se,"sell")))
+        ok_=np.isfinite(by);by,se=(np.where(ok_,x,np.nan) for x in S.final_scores(np.nan_to_num(by),np.nan_to_num(se),on,age,m))
+        f20=np.full(n,np.nan);f20[:-21]=o[21:]/o[1:-20]-1;lo=pd.Series(l)[::-1].rolling(20).min()[::-1].to_numpy();dd=np.full(n,np.nan);dd[:-1]=lo[1:]/o[1:]-1
+        CAL=[(d.index[i],by[i],se[i],on[i],f20[i],dd[i]) for i in np.where(liq&ok_&np.isfinite(f20)&np.isfinite(dd))[0][::5]]
         dt=d.index.to_numpy();R=[]
         def sim(nm,ent,ex):
             """ent·ex: 봉 마감 때 판단 → 다음 봉 시가. 공통 손절 -10%"""
@@ -54,7 +56,7 @@ def work(a):
         # 같은 종목을 아무 때나 사서 60봉 보유
         for i in np.where(liq)[0][::60]:
             if i+61<n: R.append(("기준|아무 때나 60봉 보유",dt[i+1],dt[i+61],o[i+61]/o[i+1]-1-CFG["fee"],60))
-        return R
+        return R,CAL
     except Exception as ex: return repr(ex)[:300]
 def main():
     m,a,b=sys.argv[1].split("-");a,b=int(a),int(b);tb=lab.B.load_table;full=tb(m);lab.B.load_table=lambda k:(full.sort_values("시총_백만달러",ascending=False).head(2500) if k=="us" else full).iloc[a::b] if k==m else tb(k)
@@ -65,5 +67,5 @@ def main():
     CFG["up"]={k:x>x.rolling(120).mean() for k,x in IX.items()}
     t=time.time();r=work(next(iter(H.items())));print("첫 종목",round(time.time()-t,1),"초",r if isinstance(r,str) else "")
     with mp.get_context("fork").Pool(4) as p: Z=p.map(work,list(H.items()),chunksize=2)
-    er=[z for z in Z if isinstance(z,str)];print("ERR",len(er),er[:3]);R=pd.DataFrame([x for z in Z if isinstance(z,list) for x in z],columns=["nm","a","b","r","k"]);R["nm"]=R.nm.astype("category");R["m"]=m;R.to_pickle("out.pkl");log("끝",len(R),{k:x.pct_change().add(1).prod()-1 for k,x in IX.items()})
+    er=[z for z in Z if isinstance(z,str)];print("ERR",len(er),er[:3]);Z=[z for z in Z if isinstance(z,tuple)];C=pd.DataFrame([x for z in Z for x in z[1]],columns=["dt","by","se","on","f20","dd"]);C["m"]=m;C.to_pickle("cal.pkl");R=pd.DataFrame([x for z in Z for x in z[0]],columns=["nm","a","b","r","k"]);R["nm"]=R.nm.astype("category");R["m"]=m;R.to_pickle("out.pkl");log("끝",len(R),{k:x.pct_change().add(1).prod()-1 for k,x in IX.items()})
 if __name__=="__main__": main()

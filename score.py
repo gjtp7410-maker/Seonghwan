@@ -8,7 +8,7 @@
 import numpy as np
 import pandas as pd
 
-from indicators import rma, sqzmom, supertrend, true_range
+from indicators import _done_state, rma, sqzmom, supertrend, true_range
 
 try:
     from numba import njit
@@ -273,6 +273,16 @@ def to100(raw, mkt, side):
     return np.clip(np.searchsorted(e[1:-1], np.round(raw, 1), "right") * 100 / 99, 0, 100)
 
 
+def final_scores(by, se, on, age, mkt):
+    """
+    원점수 → 카드에 보이는 점수. 매도는 과거 분포에서의 자리(백분위).
+    매수는 백분위에서 시작해 ① 신호(일·주·월 모두 매수)가 없으면 반으로, ② 신호가 오래될수록 최대 40%, ③ 매도 점수가 70을 넘을수록 최대 70% 깎는다
+    """
+    s = to100(se, mkt, "sell")
+    b = to100(by, mkt, "buy") * np.where(on, .6 + .4 * np.exp(-np.maximum(age, 0) / 15), .5) * (1 - .7 * np.clip((s - 70) / 30, 0, 1))
+    return b, s
+
+
 def raw_scores(g, on, age, gain, dev):
     """g: blend 결과. on: 일·주·월 슈퍼트렌드 모두 매수, age: 신호 뒤 봉 수, gain: 신호 뒤 상승률, dev: 20일선 이격. returns (매수, 매도) 원점수 0~100"""
     f = np.exp(-max(age, 0) / 10) if on else 0.0
@@ -347,3 +357,59 @@ def waves(d, k=4.0):
     """k: 꺾임으로 인정하는 폭 = ATR(14)의 k배"""
     h, l, c = (d[x].to_numpy(float) for x in ("high", "low", "close"))
     return _wave(h, l, c, rma(true_range(h, l, c), 14) * k)
+
+
+def _price(v):
+    return float(f"{v:.6g}")
+
+
+def scorecard(d, w, m, mkt, week_closed=False, month_closed=False) -> dict:
+    """
+    카드 한 종목의 점수와 파동. d/w/m: 날짜 인덱스의 일·주·월봉(마지막 봉은 진행 중이어도 됨)
+      매수점수·매도점수  과거 같은 시장의 종목·날짜와 견준 0~100
+      과열일/주/월      과열 지표 6개 중 켜진 수 · RSI주/월
+      추세경과·추세시작  일·주·월 슈퍼트렌드가 모두 매수가 된 뒤 봉 수(0 = 오늘)와 그날(YYMMDD)
+      파동·파동목표1·2·파동무효·파동점, 신호파동·신호목표1·2(추세가 모두 매수가 된 날 기준)
+    """
+    out = {}
+    if len(d) < 60:
+        return out
+    c = d["close"].to_numpy(float)
+    on = np.zeros(len(c), bool)
+    if w is not None and m is not None and min(len(w), len(m)) > 22:
+        T, _ = supertrend(*(d[k].to_numpy(float) for k in ("high", "low", "close")))
+        on = (T == 1) & (_done_state(d, w, "W-SUN", week_closed) == 1) & (_done_state(d, m, "M", month_closed) == 1)
+    age, gain, st = signal_age(on, c)
+    b, s, dv, _ = ind40(d)
+    D = np.r_[[b[-1, _pos(BUY, k)].mean() for k in BUY], [s[-1, _pos(SELL, k)].mean() for k in SELL]]
+    W, M = (None if x is None else last_groups(x) for x in (w, m))
+    by, se = raw_scores(blend(D, W, M), bool(on[-1]), age[-1], gain[-1] if on[-1] else 0.0, np.nan_to_num(dv[-1]))
+    b100, s100 = final_scores(by, se, bool(on[-1]), age[-1], mkt)
+    out["매수점수"], out["매도점수"] = int(round(float(b100))), int(round(float(s100)))
+    for k, x in (("일", D), ("주", W), ("월", M)):
+        if x is not None:
+            out["과열" + k] = int(round(x[GN.index("매도_과열")] * len(SELL["과열"])))
+    for k, per in (("RSI주", "W-SUN"), ("RSI월", "M")):
+        x = w if k == "RSI주" else m
+        if x is not None and len(x) > 15:
+            q = np.diff(x["close"].to_numpy(float), prepend=float(x["close"].iloc[0]))
+            u, v = rma(np.clip(q, 0, None), 14)[-1], rma(np.clip(-q, 0, None), 14)[-1]
+            out[k] = 100 - 100 / (1 + u / max(v, 1e-12))
+    code, t1, t2, iv, npv, PI, PV, PT, *_ = waves(d)
+    out["파동"] = int(code[-1])
+    for k, x in (("파동목표1", t1), ("파동목표2", t2), ("파동무효", iv)):
+        if np.isfinite(x[-1]) and x[-1] > 0:
+            out[k] = _price(x[-1])
+    n = min(max(int(npv[-1]), 2) + (code[-1] == 1), len(PI), 8)
+    if n:
+        out["파동점"] = ",".join(f"{d.index[PI[j]]:%y%m%d}:{PV[j]:.5g}" for j in range(len(PI) - n, len(PI)))
+    if on[-1]:
+        i = int(st[-1])
+        if i > 0:
+            out.update({"추세경과": int(age[-1]), "추세시작": int(f"{d.index[i]:%y%m%d}"), "추세가": _price(c[i])})
+            if i > 30:
+                out["신호파동"] = int(code[i])
+                for k, x in (("신호목표1", t1), ("신호목표2", t2)):
+                    if np.isfinite(x[i]) and x[i] > 0:
+                        out[k] = _price(x[i])
+    return out
