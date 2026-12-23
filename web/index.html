@@ -81,6 +81,25 @@ tbody tr:hover td{background:var(--hov)}
 .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .sb{font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .up{color:var(--up)}.dn{color:var(--dn)}.lime{color:var(--lime);font-weight:600}.grn{color:var(--grn)}.red{color:var(--up)}.mar{color:var(--mar)}.sq{color:var(--mute);font-weight:600}.rel{color:var(--acc);font-weight:600}
+#idx{margin-bottom:12px}
+.ixh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ixh h2{font-size:13px;margin:0;font-weight:600}
+.ixh h2 small{font-weight:400;color:var(--mute);font-size:12px}
+.ixg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:760px){.ixg{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ix{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 11px;display:block;width:100%}
+.ix:hover{background:var(--hov)}
+.ix .a{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.ix .b{display:flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums;font-size:17px;font-weight:700;margin-top:2px;white-space:nowrap}
+.ix .b span{font-size:12px;font-weight:600}
+.ix svg{display:block;width:100%;height:34px;margin:4px 0}
+.ix .c{font-size:12.5px;color:var(--mute);white-space:nowrap}.ix .c b{color:var(--ink);font-size:13.5px}
+.ixb{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;white-space:nowrap;background:var(--bg2);color:var(--mute)}
+.ixb.on{color:var(--lime);background:color-mix(in srgb,var(--lime) 13%,transparent)}
+.ixs{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px;color:var(--mute)}.ixs b{color:var(--ink)}
+.big{display:block;width:100%;height:auto;touch-action:pan-y;margin-top:6px}
+.leg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:10px}
+.leg i{display:inline-block;width:16px;height:0;border-top:2px solid var(--acc);vertical-align:middle;margin-right:5px}.leg i.m{border-top:2px dashed var(--mute)}
 .act{font-size:11.5px;font-weight:600}
 .rs{display:inline-block;min-width:30px;text-align:center;border-radius:5px;padding:1px 5px;font-weight:600}
 .more{display:block;width:100%;margin-top:10px;padding:11px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:600}
@@ -126,6 +145,7 @@ textarea#csvOut{width:100%;height:120px;margin-top:8px;font:12px ui-monospace,mo
 </header>
 
 <main class="pad">
+  <section id="idx" aria-label="시장 지수" hidden></section>
   <div class="presets" id="presets"></div>
   <div class="fbar" id="fbar"></div>
   <div class="drawer" id="drawer" hidden>
@@ -300,7 +320,7 @@ const D = {}, STATS = {}, PK = {};
 let META = {}, view = [], numCols = [], limit = 100, sample = null, aiCtl = null, undoSnap = null;
 
 function save() {
-  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, ai: S.ai, hold: S.hold, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
+  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, ai: S.ai, hold: S.hold, ixShut: S.ixShut, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
 }
 window.claude?.hot?.snapshot?.(() => S);
 
@@ -479,6 +499,60 @@ function drawCols() {
   const st = S[S.m], cur = (st.cols || M[S.m].views['개요']);
   $('colsel').innerHTML = numCols.map(k => `<label><input type="checkbox" data-c="${esc(k)}" ${cur.includes(k) ? 'checked' : ''}>${esc(lab(k))}</label>`).join('');
 }
+
+// ---------- 시장 지수 ----------
+const ixFmt = v => v.toLocaleString('ko-KR', {maximumFractionDigits: v >= 1000 ? 0 : 1});
+const ixPct = v => (v > 0 ? '+' : '') + v.toFixed(Math.abs(v) >= 10 ? 0 : 1) + '%';
+const ixDay = d => `${String(d).slice(2, 4)}.${+String(d).slice(4, 6)}.${+String(d).slice(6)}`;
+const ixUp = x => x.now > x.ma;
+const ixNeed = x => ixUp(x) ? `120일선보다 <b>${ixPct((x.now / x.ma - 1) * 100)}</b>` : `120일선까지 <b>${ixPct((x.ma / x.now - 1) * 100)}</b>`;
+function ixPath(a, X, Y) { let on = false; return a.map((v, i) => { if (v == null) { on = false; return ''; } const c = `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; return c; }).join(''); }
+function ixScale(x, n, W, H, p) {
+  const c = x.c.slice(-n), m = x.m.slice(-n), all = [...c, ...m.filter(v => v != null)], lo = Math.min(...all), hi = Math.max(...all);
+  return {c, m, d: x.d.slice(-n), lo, hi, X: i => p.l + i / (c.length - 1) * (W - p.l - p.r), Y: v => p.t + (hi - v) / (hi - lo || 1) * (H - p.t - p.b)};
+}
+function drawIdx() {
+  const L = Array.isArray(META.index) ? META.index.filter(x => x && x.c?.length > 1 && x.ma) : [];
+  $('idx').hidden = !L.length; if (!L.length) return;
+  const n = L.filter(ixUp).length, shut = S.ixShut;
+  $('idx').innerHTML = `<div class="ixh"><h2>시장 지수 <small>${n ? `${L.length}개 중 ${n}개가 120일선 위` : '모두 120일선 아래'}</small></h2><button type="button" class="lnkb" id="ixT" aria-expanded="${!shut}">${shut ? '펼치기' : '접기'}</button></div>`
+    + (shut ? `<div class="ixs">${L.map(x => `<span>${esc(x.name)} <b>${ixUp(x) ? '위' : ixPct((x.ma / x.now - 1) * 100)}</b></span>`).join('')}</div>`
+      : `<div class="ixg">${L.map((x, i) => {
+        const s = ixScale(x, 90, 150, 34, {l: 1, r: 3, t: 3, b: 3});
+        return `<button type="button" class="ix" data-ix="${i}"><div class="a"><span>${esc(x.name)}</span><span class="ixb ${ixUp(x) ? 'on' : ''}">${ixUp(x) ? '▲ 위' : '▼ 아래'}</span></div>
+          <div class="b">${ixFmt(x.now)}<span class="${x.chg > 0 ? 'up' : x.chg < 0 ? 'dn' : ''}">${x.chg > 0 ? '+' : ''}${x.chg.toFixed(2)}%</span></div>
+          <svg viewBox="0 0 150 34" preserveAspectRatio="none" aria-hidden="true"><path d="${ixPath(s.m, s.X, s.Y)}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="${ixPath(s.c, s.X, s.Y)}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
+          <div class="c">${ixNeed(x)}</div></button>`; }).join('')}</div>`);
+}
+function openIdx(x) {
+  sheetRow = null;
+  const W = 560, H = 260, p = {l: 4, r: 56, t: 12, b: 24}, s = ixScale(x, 250, W, H, p), up = ixUp(x), N = s.c.length;
+  const tick = [s.hi, (s.hi + s.lo) / 2, s.lo], who = {kr: `${x.name} 종목`, us: '미국 종목', crypto: '코인'}[x.tab] || '';
+  $('sheet').innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(x.name)}">
+    <div class="hd"><div><h2>${esc(x.name)}</h2><div class="sub">${ixDay(x.d[x.d.length - 1])} 기준${x.name === 'S&P500' ? ' · 가격은 S&P500 ETF(SPY)' : ''}</div></div><button class="del" data-close style="font-size:22px" aria-label="닫기">✕</button></div>
+    <div class="px">${ixFmt(x.now)} <span class="${x.chg > 0 ? 'up' : x.chg < 0 ? 'dn' : ''}" style="font-size:15px">${x.chg > 0 ? '+' : ''}${x.chg.toFixed(2)}%</span></div>
+    <div class="aibox" style="margin-top:0"><div style="font-weight:600;margin-bottom:4px">${up ? `120일선 위에 있어요 (${ixPct((x.now / x.ma - 1) * 100)})` : `120일선까지 ${ixPct((x.ma / x.now - 1) * 100)} 남았어요`}</div>
+      <div style="font-size:13px">120일선 <b>${ixFmt(x.ma)}</b> · 요즘 ${x.maUp ? '올라가는' : '내려가는'} 중${!up && x.flat ? `<br>지금 가격이 그대로 이어지면 약 ${x.flat}거래일 뒤 120일선과 만나요. 예측이 아니라 단순 계산이에요.` : ''}<br>${up ? `${esc(who)}의 시장 조건이 충족됐어요.` : `넘을 때까지 ${esc(who)}에는 '매수 자리'가 뜨지 않아요.`}</div></div>
+    <div class="leg"><span><i></i>가격</span><span><i class="m"></i>120일선</span></div>
+    <svg class="big" id="ixBig" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.name)} 최근 1년 가격과 120일선">
+      ${tick.map(v => `<line x1="${p.l}" x2="${W - p.r}" y1="${s.Y(v)}" y2="${s.Y(v)}" stroke="var(--line)"/><text x="${W - p.r + 6}" y="${s.Y(v) + 5}" font-size="15" fill="var(--mute)">${ixFmt(v)}</text>`).join('')}
+      <path d="${ixPath(s.m, s.X, s.Y)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/><path d="${ixPath(s.c, s.X, s.Y)}" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linejoin="round"/>
+      <circle cx="${s.X(N - 1)}" cy="${s.Y(s.c[N - 1])}" r="5" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/>
+      <text x="${p.l}" y="${H - 4}" font-size="15" fill="var(--mute)">${ixDay(s.d[0])}</text><text x="${W - p.r}" y="${H - 4}" font-size="15" text-anchor="end" fill="var(--mute)">${ixDay(s.d[N - 1])}</text>
+      <line id="ixL" y1="${p.t}" y2="${H - p.b}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/></svg>
+    <div class="hint" id="ixR" style="min-height:18px;font-size:13px">차트를 누르거나 밀면 그날 값이 나와요.</div></div>`;
+  $('sheet').hidden = false;
+  const g = $('ixBig'), at = e => {
+    const b = g.getBoundingClientRect(), i = Math.max(0, Math.min(N - 1, Math.round(((e.clientX - b.left) / b.width * W - p.l) / (W - p.l - p.r) * (N - 1)))), l = $('ixL');
+    l.setAttribute('x1', s.X(i)); l.setAttribute('x2', s.X(i)); l.setAttribute('visibility', 'visible');
+    $('ixR').textContent = `${ixDay(s.d[i])} · 가격 ${ixFmt(s.c[i])}${s.m[i] != null ? ` · 120일선 ${ixFmt(s.m[i])}` : ''}`;
+  };
+  g.onpointerdown = at; g.onpointermove = at;
+}
+$('idx').onclick = e => {
+  if (e.target.closest('#ixT')) { S.ixShut = !S.ixShut; drawIdx(); save(); return; }
+  const b = e.target.closest('[data-ix]'); if (b) openIdx(META.index.filter(x => x && x.c?.length > 1 && x.ma)[+b.dataset.ix]);
+};
 
 // ---------- 상세 ----------
 function buyBox(r) {
@@ -738,6 +812,7 @@ $('refBtn').onclick = () => refresh(false);
 async function start(d) {
   if (d && d.m) S = {...S, ...d};
   try { META = await (await fetch('data/meta.json')).json(); } catch {}
+  drawIdx();
   switchTo(S.m || 'kr');
   try { sample = await window.claude?.use?.('sample'); } catch { sample = null; }
   setMode();
