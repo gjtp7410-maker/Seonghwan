@@ -140,7 +140,7 @@ def signals(day: pd.DataFrame, week: pd.DataFrame | None = None, month: pd.DataF
         if tag == "주":
             k = -1 if week_closed else -2
             out["ST주확정"] = int(tr[k])  # 마지막으로 마감된 주봉 기준
-            if tr[k] == 1:  # 이번 주 종가가 이 선 아래로 끝나면 주봉 매도 전환
+            if tr[k] == 1 and line[k] > 0:  # 이번 주 종가가 이 선 아래로 끝나면 주봉 매도 전환
                 out["주간매도선"] = float(line[k])
                 out["매도선거리"] = (c[-1] / line[k] - 1) * 100
     for tag, df in (("", day), ("주", week), ("월", month)):
@@ -279,9 +279,161 @@ def extras(day: pd.DataFrame, rs_bars=(63, 126, 189, 252), vol_now=None) -> dict
 def add_rs(df: pd.DataFrame) -> pd.DataFrame:
     """_rs 원점수를 시장 안 백분위(1~99) RS점수로 바꾼다. 99 = 상위 1%"""
     if "_rs" in df:
-        df["RS점수"] = (df["_rs"].rank(pct=True) * 98 + 1).round()
+        base = df["_rs"].where(df["시장"] != "ETF") if "시장" in df else df["_rs"]  # ETF는 순위에서 빼고, 주식 순위 어디쯤인지로 매긴다
+        df["RS점수"] = (base.rank(pct=True) * 98 + 1).round()
+        etf = base.isna() & df["_rs"].notna()
+        if etf.any():
+            df.loc[etf, "RS점수"] = (np.searchsorted(np.sort(base.dropna()), df.loc[etf, "_rs"]) / max(base.notna().sum(), 1) * 98 + 1).round()
         df = df.drop(columns="_rs")
     return df
+
+
+# =========================================================
+# 매도·손절에 쓰는 가격선과 추가 지표 (트레이딩뷰 기본 설정과 같은 식)
+# =========================================================
+def chandelier(h, l, c, n=22, mult=3.0):
+    """Chandelier Exit(22, 3, 종가 기준). returns 현재 방향의 선 — 가격이 선 위면 보유, 아래면 이탈"""
+    a = rma(true_range(h, l, c), n) * mult
+    hi, lo = pd.Series(c).rolling(n).max().to_numpy(), pd.Series(c).rolling(n).min().to_numpy()
+    up, dn, d = np.nan, np.nan, 1
+    for i in range(len(c)):
+        if np.isnan(a[i]) or np.isnan(hi[i]):
+            continue
+        u, w = hi[i] - a[i], lo[i] + a[i]
+        if not np.isnan(up):
+            d = 1 if c[i] > dn else -1 if c[i] < up else d
+            u = max(u, up) if c[i - 1] > up else u
+            w = min(w, dn) if c[i - 1] < dn else w
+        up, dn = u, w
+    return up if d == 1 else dn
+
+
+def atr_trail(h, l, c, n=14, mult=3.0):
+    """ATR 추적 손절선(14, 3배): 오르는 동안 따라 올라가고, 종가가 선을 넘으면 반대편으로 바뀐다"""
+    a, ts = rma(true_range(h, l, c), n) * mult, np.nan
+    for i in range(len(c)):
+        if np.isnan(a[i]):
+            continue
+        if np.isnan(ts):
+            ts = c[i] - a[i]
+        elif c[i] > ts and c[i - 1] > ts:
+            ts = max(ts, c[i] - a[i])
+        elif c[i] < ts and c[i - 1] < ts:
+            ts = min(ts, c[i] + a[i])
+        else:
+            ts = c[i] - a[i] if c[i] > ts else c[i] + a[i]
+    return ts
+
+
+def psar(h, l, step=0.02, top=0.2):
+    """파라볼릭 SAR(0.02, 0.02, 0.2)의 마지막 값"""
+    up, sar, ep, af = True, l[0], h[0], step
+    for i in range(1, len(h)):
+        sar += af * (ep - sar)
+        if up:
+            sar = min(sar, l[i - 1], l[max(i - 2, 0)])
+            if l[i] < sar:
+                up, sar, ep, af = False, ep, l[i], step
+            elif h[i] > ep:
+                ep, af = h[i], min(af + step, top)
+        else:
+            sar = max(sar, h[i - 1], h[max(i - 2, 0)])
+            if h[i] > sar:
+                up, sar, ep, af = True, ep, h[i], step
+            elif l[i] < ep:
+                ep, af = l[i], min(af + step, top)
+    return sar
+
+
+def pivots(h, l, last, k=5, look=250):
+    """좌우 k봉보다 높은 고점·낮은 저점 가운데 지금 가격에서 가장 가까운 저항선과 지지선"""
+    H, L = pd.Series(h[-look:]), pd.Series(l[-look:])
+    top = H[(H == H.rolling(2 * k + 1, center=True).max())]
+    bot = L[(L == L.rolling(2 * k + 1, center=True).min())]
+    r, s = top[top > last * 1.005], bot[bot < last * 0.995]
+    return (float(s.max()) if len(s) else np.nan), (float(r.min()) if len(r) else np.nan)
+
+
+def levels(day: pd.DataFrame, closed=True) -> dict:
+    """
+    closed: 마지막 봉이 마감됐는지. 직전 저가와 5봉 저가는 마감된 봉만 쓴다.
+      앵커VWAP    최근 120봉 최저가 봉부터 지금까지의 거래량 가중 평균가 (일봉 값으로 계산)
+      OBV상태     2 = 20봉 최고, 1 = 20봉 평균 위, -1 = 아래
+      RSI다이버전스 1 = 최근 5봉 종가 고점은 그 전 35봉보다 높은데 RSI 고점은 3 이상 낮음
+    """
+    h, l, c = ohlc(day)
+    n, out = len(c), {}
+    if n < 40:
+        return out
+    S, last = pd.Series(c), c[-1]
+    e = [_ema(c, k)[-1] for k in (20, 50, 200)]
+    out["EMA20이격"], out["EMA50이격"] = (last / e[0] - 1) * 100, (last / e[1] - 1) * 100
+    if n >= 200:
+        out["EMA배열"] = 1 if last > e[0] > e[1] > e[2] else -1 if last < e[0] < e[1] < e[2] else 0
+    out["샹들리에"], out["ATR추적선"], out["PSAR"] = chandelier(h, l, c), atr_trail(h, l, c), psar(h, l)
+    out["돈치안20고"], out["돈치안20저"], out["돈치안10저"] = h[-21:-1].max(), l[-21:-1].min(), l[-11:-1].min()
+    q = n if closed else n - 1  # 마감된 봉 수
+    out["전봉저가"], out["5봉저가"] = l[q - 1], l[q - 5:q].min()
+    out["지지선"], out["저항선"] = pivots(h, l, last)
+    d = S.diff().fillna(0)
+    up, dn = rma(d.clip(lower=0).to_numpy(), 14), rma((-d.clip(upper=0)).to_numpy(), 14)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        r = pd.Series(100 - 100 / (1 + up / np.where(dn == 0, 1e-12, dn)))
+    out["RSI다이버전스"] = int(c[-5:].max() > c[-40:-5].max() and r[-5:].max() < r[-40:-5].max() - 3)
+    if "volume" in day:
+        v = np.nan_to_num(day["volume"].to_numpy(float))
+        obv = pd.Series(np.sign(d) * v).cumsum()
+        if v[-60:].sum() > 0:
+            x = obv.iloc[-1]
+            out["OBV상태"] = 2 if x >= obv.tail(20).max() else 1 if x > obv.tail(20).mean() else -1
+            k = max(n - 120, 0) + int(np.argmin(l[-120:]))
+            if v[k:].sum() > 0:
+                out["앵커VWAP"] = float((((h + l + c) / 3)[k:] * v[k:]).sum() / v[k:].sum())
+    return out
+
+
+# =========================================================
+# 기본 매수 규칙과 ASTRA 매도 상태 (GPT 아스트라 문서) — 마감된 봉만으로 판정
+# 기본: 세 시간봉 슈퍼트렌드가 모두 매수 + 가장 짧은 봉 SQZMOM이 연빨강이 아님
+# =========================================================
+def _done_state(low, htf, per, last_closed):
+    """짧은 봉마다 '그 봉 마감 시점에 이미 마감된' 가장 최근 상위 봉의 슈퍼트렌드. 0 = 알 수 없음"""
+    T, _ = supertrend(*ohlc(htf))
+    lp, hp = low.index.to_period(per).astype("int64"), htf.index.to_period(per).astype("int64")
+    lp, hp = np.asarray(lp), np.asarray(hp)
+    end = np.r_[lp[1:] != lp[:-1], bool(last_closed)]  # 상위 봉의 마지막 봉인지
+    k = np.where(end, np.searchsorted(hp, lp, "right"), np.searchsorted(hp, lp, "left")) - 1
+    return np.where(k >= ST_LEN + 1, T[np.maximum(k, 0)], 0)
+
+
+def base_rule(low, mid, high, pers, closed, mid_closed, high_closed, stamp) -> dict:
+    """
+    low/mid/high: 날짜 인덱스의 짧은·중간·긴 봉. closed: 각 마지막 봉이 마감됐는지. stamp(t): 봉 시각 → 한국 시간 마감 시각
+      기본신호  2 = 마감된 봉으로 확정, 1 = 진행 중인 봉까지 봐야 충족(잠정), -1 = 확정됐지만 진행 중인 봉이 조건을 벗어남, 0 = 아님
+      기본경과  확정된 뒤 지난 봉 수 (0 = 가장 최근 마감 봉에서 새로 확정), 기본시각 = 확정된 봉의 마감 시각(YYMMDDHHMM), 기본가 = 그 종가
+      ASTRA     3 = 전량매도 조건(슈퍼트렌드 하나라도 매도 확정), 2 = 분할익절 조건(모멘텀 약화 + 직전 저가 이탈), 1 = 매도 주의(모멘텀 약화), 0 = 보유
+    """
+    if min(len(low), len(mid), len(high)) < ST_LEN + 3:
+        return {}
+    h, l, c = ohlc(low)
+    T, _ = supertrend(h, l, c)
+    _, col, _, _ = sqzmom(h, l, c)
+    M, H = _done_state(low, mid, pers[0], closed and mid_closed), _done_state(low, high, pers[1], closed and high_closed)
+    q = len(c) - 1 if closed else len(c) - 2
+    if 0 in (T[q], M[q], H[q], col[q]):
+        return {}
+    ok = (T == 1) & (M == 1) & (H == 1) & (col != RED) & (col != 0)
+    now = (T[-1] == 1 and supertrend(*ohlc(mid))[0][-1] == 1 and supertrend(*ohlc(high))[0][-1] == 1 and col[-1] not in (0, RED))
+    out = {"기본신호": (2 if now else -1) if ok[q] else (1 if now else 0)}
+    if ok[q]:
+        s = q
+        while s > 0 and ok[s - 1]:
+            s -= 1
+        if s > 0 and 0 not in (T[s - 1], M[s - 1], H[s - 1], col[s - 1]):
+            out.update({"기본경과": q - s, "기본시각": int(stamp(low.index[s])), "기본가": float(c[s])})
+    weak = col[q] in (GREEN, RED)
+    out["ASTRA"] = 3 if -1 in (T[q], M[q], H[q]) else 2 if weak and c[q] < l[q - 1] else 1 if weak else 0
+    return out
 
 
 # =========================================================
@@ -400,7 +552,7 @@ def finish_entry(df: pd.DataFrame, market_up) -> pd.DataFrame:
     if "_눌림" in df:
         ok = (df["시장상승"] == 1) & (df["웨이브트렌드"] < 60)
         df["보완매수"] = np.where((df["_눌림"] == 2) & ok, 2, np.where(df["_눌림"] == 1, 1, 0))
-        df = df.drop(columns="_눌림")
+        df = df.rename(columns={"_눌림": "눌림상태"})
     return df
 
 

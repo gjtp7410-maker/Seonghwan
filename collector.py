@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from indicators import add_rs, entry, extras, finish_entry, ichi_extras, peak_steps, signals
+from indicators import add_rs, base_rule, entry, extras, finish_entry, ichi_extras, levels, peak_steps, signals
 
 DATA = Path(__file__).parent / "data"
 DATA.mkdir(exist_ok=True)
@@ -48,6 +48,46 @@ def week_closed(mkt, last_day) -> bool:
     fri = last_day + pd.Timedelta(days=4 - last_day.weekday())
     end = fri + (pd.Timedelta(hours=15, minutes=45) if mkt == "kr" else pd.Timedelta(days=1, hours=6, minutes=10))
     return pd.Timestamp.now(tz="Asia/Seoul").tz_localize(None) > end
+
+
+def _end(mkt, day):
+    """그 날짜 일봉이 끝나는 한국 시각"""
+    day = pd.Timestamp(day).tz_localize(None).normalize()
+    return day + (pd.Timedelta(hours=15, minutes=30) if mkt == "kr" else pd.Timedelta(days=1, hours=6))
+
+
+def closed_flags(mkt, last_day):
+    """마지막 일봉·주봉·월봉이 각각 마감됐는지. 월봉은 다음 평일이 다음 달이거나 이미 달이 바뀌었으면 마감"""
+    now = pd.Timestamp.now(tz="Asia/Seoul").tz_localize(None)
+    last_day = pd.Timestamp(last_day).tz_localize(None).normalize()
+    d = now > _end(mkt, last_day) + pd.Timedelta(minutes=10)
+    nxt = last_day + pd.offsets.BDay(1)
+    return d, d and week_closed(mkt, last_day), d and last_day.month != min(nxt, now, key=lambda x: x.month == last_day.month).month
+
+
+def stock_rule(mkt, d, w, m) -> dict:
+    a, b, c = closed_flags(mkt, d.index[-1])
+    out = levels(d, a)
+    out.update(base_rule(d, w, m, ("W-SUN", "M"), a, b, c, lambda t: f"{_end(mkt, t):%y%m%d%H%M}"))
+    return out
+
+
+# 가격 열은 유효숫자 7자리로 남긴다 (초저가 코인이 0으로 잘리지 않게)
+PRICE_COLS = ("현재가", "고가24H", "저가24H", "주간매도선", "주간기준선", "샹들리에", "ATR추적선", "PSAR", "돈치안20고", "돈치안20저",
+              "돈치안10저", "전봉저가", "5봉저가", "지지선", "저항선", "앵커VWAP", "기본가")
+
+
+def tidy(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    for c in df.select_dtypes("number"):
+        if c in PRICE_COLS:
+            v = df[c].to_numpy(float)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                k = 10.0 ** (6 - np.floor(np.log10(np.abs(v))))
+                df[c] = np.where(np.isfinite(k), np.round(v * k) / k, v)
+        else:
+            df[c] = df[c].round(4 if c in ("종가", "SQZ값", "EPS") else 3)
+    return df
 
 
 def get(url, retries=3, **kw):
@@ -145,10 +185,11 @@ def kr_naver() -> pd.DataFrame:
             j = get(f"{base}/stocks/marketValue/{mkt}", params={"page": page, "pageSize": 100}).json()
             st_ = j.get("stocks") or []
             for s in st_:
-                if s.get("stockEndType") != "stock":
-                    continue  # ETF/ETN 제외
+                kind = s.get("stockEndType")
+                if kind not in ("stock", "etf"):
+                    continue  # ETN 제외
                 items.append({
-                    "티커": s["itemCode"], "종목": s["stockName"], "시장": mkt,
+                    "티커": s["itemCode"], "종목": s["stockName"], "시장": mkt if kind == "stock" else "ETF",
                     "종가": _n(s.get("closePrice")),
                     "등락률": _n(s.get("fluctuationsRatio")),
                     "시총_억": _n(s.get("marketValue")),
@@ -159,6 +200,11 @@ def kr_naver() -> pd.DataFrame:
             page += 1
             time.sleep(0.15)
     df = pd.DataFrame(items).drop_duplicates("티커")
+    # ETF는 거래가 활발한 것만: 거래대금 10억 이상, 많은 순 200개
+    cash = df["종목"].str.contains("머니마켓|CD금리|CD1년|KOFR|SOFR|단기채|단기통안|통안채|금리액티브|파킹|초단기|만기매칭")  # 현금성 ETF는 추세 매매 대상이 아님
+    etf = df[(df["시장"] == "ETF") & (df["거래대금_억"] >= 10) & ~cash].nlargest(200, "거래대금_억").index
+    log(f"  ETF {(df['시장'] == 'ETF').sum()}개 중 {len(etf)}개 사용")
+    df = df[(df["시장"] != "ETF") | df.index.isin(etf)]
     log(f"  네이버 목록 {len(df)}개")
 
     def detail(code):
@@ -201,6 +247,7 @@ def kr_naver() -> pd.DataFrame:
                 out["_고점"] = peak_steps(d)
                 out.update(ichi_extras(d, w, wc))
                 out.update(entry(d, w, m))
+                out.update(stock_rule("kr", d, w, m))
         except Exception:
             pass
         return out
@@ -258,7 +305,13 @@ def kr():
             up[k] = above_ma(fchart(k, "day", 200)["close"])
         except Exception as e:
             log(f"  {k} 지수 실패: {e}")
-    df = finish_entry(df, df["시장"].map(up))
+    mk = df["시장"].map(up)
+    if "MA120이격" in df:  # ETF는 지수 대신 그 ETF 가격이 120일선 위인지로 본다
+        e = df["시장"] == "ETF"
+        mk = mk.astype(float).mask(e, (df["MA120이격"] > 0).astype(float).where(df["MA120이격"].notna()))
+        if "업종" in df:
+            df["업종"] = df["업종"].astype(object).mask(e, "ETF")
+    df = finish_entry(df, mk)
     return df.sort_values("시총_억", ascending=False), src
 
 
@@ -411,6 +464,7 @@ def us_signals(tickers) -> pd.DataFrame:
             row["_고점"] = peak_steps(d)
             row.update(ichi_extras(d, w, wc))
             row.update(entry(d, w, m))
+            row.update(stock_rule("us", d, w, m))
         except Exception:
             pass
         if len(row) > 1:
@@ -469,7 +523,7 @@ def us():
 # 코인 (바이낸스 USDT)
 # =========================================================
 BINANCE = ["https://data-api.binance.vision", "https://api.binance.com", "https://api1.binance.com"]
-STABLE = {"USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "AEUR", "EUR", "EURI", "USDE", "XUSD", "USD1", "BFUSD", "PAXG"}
+STABLE = {"USDC", "FDUSD", "TUSD", "BUSD", "USDP", "DAI", "AEUR", "EUR", "EURI", "USDE", "XUSD", "USD1", "BFUSD", "PAXG", "USDS", "RLUSD", "PYUSD", "USDD", "GUSD"}
 
 
 def rsi(close: np.ndarray, n=14) -> float:
@@ -543,8 +597,17 @@ def crypto_binance() -> pd.DataFrame:
                 out["_고점"] = peak_steps(d)
                 out.update(ichi_extras(d, w))
                 out.update(entry(d, w, m))
+                out.update(levels(d, False))
             except Exception:
                 out.update(signals(d))
+            try:  # 1시간·4시간·일봉 규칙 (마지막 봉은 항상 진행 중)
+                h1, h4 = klines(sym, "1h", 300), klines(sym, "4h", 200)
+                out.update(base_rule(h1, h4, d, ("4h", "D"), False, False, False,
+                                     lambda t: f"{t + pd.Timedelta(hours=10):%y%m%d%H%M}"))
+                s1, s4 = signals(h1), signals(h4)
+                out.update({"ST1시간": s1.get("ST일"), "ST4시간": s4.get("ST일"), "SQZ1시간색": s1.get("SQZ색")})
+            except Exception:
+                pass
             return out
         except Exception:
             return {"티커": sym}
@@ -553,6 +616,18 @@ def crypto_binance() -> pd.DataFrame:
     with ThreadPoolExecutor(max_workers=6) as ex:
         extra = pd.DataFrame(list(ex.map(kl, df["티커"])))
     log(f"  일봉 지표 {extra.dropna(subset=['RSI14']).shape[0]}/{len(df)}개")
+    # 달러 가격을 따라가는 코인 제외: 이름이 아니라 가격과 변동폭으로 거른다
+    if "ATR%" in extra:
+        a = df["티커"].map(extra.set_index("티커")["ATR%"])
+        peg = df["현재가"].between(0.97, 1.03) & (a < 0.4)
+        log("  달러 연동으로 제외:", ", ".join(df.loc[peg, "코인"]) or "없음")
+        df = df[~peg]
+    try:  # 업비트 원화마켓에 있는 코인 표시
+        krw = {x["market"][4:] for x in get("https://api.upbit.com/v1/market/all", retries=2, timeout=10).json() if x["market"].startswith("KRW-")}
+        df["업비트"] = df["코인"].isin(krw).astype(int)
+        log(f"  업비트 원화마켓 {df['업비트'].sum()}개")
+    except Exception as e:
+        log("  업비트 목록 실패:", e)
     try:
         up = above_ma(klines("BTCUSDT", "1d", 200)["close"])
     except Exception:
@@ -589,6 +664,24 @@ def crypto():
 JOBS = {"kr": ("국내주식", kr), "us": ("미국주식", us), "crypto": ("코인", crypto)}
 
 
+def found_at(df, key):
+    """기본 규칙이 최근 확정된 종목에 '이 스캐너가 처음 찾은 시각'(YYMMDDHHMM)을 붙인다. 같은 신호면 예전 시각을 이어 쓴다"""
+    if "기본경과" not in df:
+        return df
+    now, old = float(f"{datetime.now(KST):%y%m%d%H%M}"), {}
+    try:
+        j = json.loads((DATA / f"{key}.json").read_text(encoding="utf-8"))
+        p = pd.DataFrame(j["data"], columns=j["columns"])
+        old = {(str(t), s): f for t, s, f in zip(p["티커"], p["기본시각"], p["기본발견"]) if pd.notna(f)}
+        first = "기본발견" not in p
+    except Exception:
+        first = True  # 기록이 없던 때는 발견 시각을 알 수 없으므로 비워 둔다
+    new = (df["기본경과"] <= (24 if key == "crypto" else 5))
+    df["기본발견"] = [old.get((str(t), s), now if not first and k == 0 else np.nan) if n else np.nan
+                   for t, s, k, n in zip(df["티커"], df["기본시각"], df["기본경과"], new)]
+    return df
+
+
 def main(targets):
     meta_path = DATA / "meta.json"
     try:
@@ -605,7 +698,7 @@ def main(targets):
                 pk = df.dropna(subset=["_고점"]).set_index("티커")["_고점"].to_dict()
                 (DATA / f"peaks_{key}.json").write_text(json.dumps(pk, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
                 df = df.drop(columns="_고점")
-            df = df.round({c: 10 if c in ("현재가", "고가24H", "저가24H") else 4 for c in df.select_dtypes("number")})
+            df = tidy(found_at(df, key))
             df.to_csv(DATA / f"{key}.csv", index=False, encoding="utf-8-sig")
             df.to_json(DATA / f"{key}.json", orient="split", index=False, force_ascii=False)
             meta[key] = {"updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "rows": len(df),

@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 import live
+from collector import tidy
 
 KST = timezone(timedelta(hours=9))
 SRC, OUT = Path("data"), Path("out")
@@ -29,7 +30,7 @@ def one(k):
     except Exception as e:
         print("실패", k, repr(e), flush=True)
         m.update(live=None, liveError=str(e)[:200])
-    df = df.round({c: 10 if c in ("현재가", "고가24H", "저가24H") else 4 for c in df.select_dtypes("number")})
+    df = tidy(df)
     df.to_json(OUT / f"{k}.json", orient="split", index=False, force_ascii=False, double_precision=10)
     return k, m
 
