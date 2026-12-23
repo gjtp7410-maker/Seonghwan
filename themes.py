@@ -25,22 +25,21 @@ THEMES = [
     ("반도체", "반도체", "소부장|장비|공정|비메모리|2차전지|밸류체인|전략산업", None),
     ("반도체 소부장", "반도체.*(소부장|장비|공정)", None, None),
     ("전력기기", "전력기기|전력설비|AI전력|전력인프라", None, None),
-    ("통신장비·네트워크", "네트워크인프라|5G|광통신", None, None),
+    ("광통신·통신장비", "광통신", None, None),
     ("2차전지", "2차전지", "소재|소부장|양극재|반도체|친환경차", None),
     ("2차전지 소재", "2차전지.*(소재|소부장|양극재)", "반도체", None),
     ("전고체 배터리", "전고체", None, None),
-    ("로봇", "로봇", "현대차", None),
+    ("로봇", "로봇", "현대차", "0148J0"),
     ("자동차", "자동차", "소부장", None),
     ("방산", "방산", None, None),
     ("우주항공", "우주항공", None, None),
     ("조선", "조선", "기자재", None),
     ("원자력", "원자력|SMR", None, None),
     ("신재생·태양광", "신재생|태양광|친환경에너지", None, None),
-    ("수소", "수소", None, None),
+    ("수소", "수소", "필수소비재|수소차", None),
     ("바이오", "바이오", "헬스케어|시밀러", "364970"),
     ("헬스케어", "헬스케어", "바이오", None),
     ("의료기기", "의료기기", None, None),
-    ("의료 AI", "의료AI", None, None),
     ("은행", "은행", None, "091170"),
     ("증권", "증권", None, None),
     ("보험", "보험", None, None),
@@ -56,7 +55,7 @@ THEMES = [
     ("엔터(K팝)", "KPOP|K-POP", None, None),
     ("미디어·콘텐츠", "미디어컨텐츠|K콘텐츠|K컬처", None, None),
     ("게임", "게임", None, None),
-    ("인터넷", "인터넷", None, None),
+    ("인터넷·소프트웨어", "소프트웨어|인터넷", "AI소프트웨어", None),
     ("AI 소프트웨어", "소버린|AI소프트웨어|생성형AI", None, None),
     ("여행·레저", "여행레저", "엔터", None),
     ("중국 소비", "중국소비", None, None),
@@ -119,7 +118,7 @@ def build():
         raise RuntimeError(f"테마를 {len(T)}개만 받음")
     base = base[~base.index.duplicated(keep="last")].sort_index()
     P = pd.DataFrame({t["n"]: t["s"][~t["s"].index.duplicated(keep="last")] for t in T}).reindex(base.index).ffill()
-    ret = lambda s: [round((s.iloc[-1] / s.iloc[-1 - n] - 1) * 100, 2) for n in (1, 5, 21, 63)]
+    ret = lambda s: [round(float(s.iloc[-1] / s.iloc[-1 - n] - 1) * 100, 2) for n in (1, 5, 21, 63)]
     now, old = score(P), score(P, 5)
     rk, ro = (x.rank(ascending=False, method="first").astype(int) for x in (now, old))
     out = []
