@@ -574,7 +574,7 @@ function emptyMsg(st) {
   if (st.list === 'fav') return '아직 없어요. 종목을 눌러 ☆를 누르면 여기에 모여요';
   if (st.list === 'hold') return '아직 없어요. 종목을 눌러 매수가를 넣으면 여기에 모여요';
   if (st.list === 'buy' && st.buy === 0) {
-    const R = D[S.m].rows, up = R.some(r => r['시장상승'] === 1), n = R.filter(near).length;
+    const R = D[S.m].rows, up = R.some(r => r['시장상승'] === 1 && r['ETF'] !== 1), n = R.filter(near).length;
     return `지금은 매수 자리가 0개예요.<br>${!up ? '시장이 120일선 아래라 새로 사는 걸 쉬는 때예요.' : '신호 뒤 5일선까지 눌린 종목이 없어요.'}${n ? `<br>눌림까지 온 종목은 ${n}개예요. 위에서 ‘조건 하나 부족’을 눌러 보세요.` : ''}`;
   }
   return '조건에 맞는 종목이 없어요';

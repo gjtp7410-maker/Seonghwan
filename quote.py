@@ -8,7 +8,7 @@ import pandas as pd
 
 import live
 import themes
-from collector import tidy
+from collector import fill_sector, tidy
 
 KST = timezone(timedelta(hours=9))
 SRC, OUT = Path("data"), Path("out")
@@ -31,6 +31,8 @@ def one(k):
     except Exception as e:
         print("실패", k, repr(e), flush=True)
         m.update(live=None, liveError=str(e)[:200])
+    if k == "kr":
+        df = fill_sector(df)
     df = tidy(df)
     df.to_json(OUT / f"{k}.json", orient="split", index=False, force_ascii=False, double_precision=10)
     return k, m

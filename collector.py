@@ -267,6 +267,17 @@ def kr_naver() -> pd.DataFrame:
     return df
 
 
+def fill_sector(df):
+    """업종을 못 받은 종목은 저장해 둔 목록(sector_kr.json)으로 채운다"""
+    try:
+        old = json.loads((Path(__file__).parent / "sector_kr.json").read_text(encoding="utf-8"))
+        now = df["업종"].astype(object) if "업종" in df else pd.Series(None, index=df.index, dtype=object)
+        df["업종"] = now.where(now.notna(), df["티커"].astype(str).map(old))
+    except Exception as e:
+        log("  업종 채우기 실패:", e)
+    return df
+
+
 def kr_sector() -> pd.DataFrame | None:
     try:
         import FinanceDataReader as fdr
@@ -296,6 +307,8 @@ def kr():
         cols = ["티커", "종목", "시장", "업종"]
         df = df[cols + [c for c in df.columns if c not in cols]]
     df["티커"] = df["티커"].astype(str).str.zfill(6)
+    df = fill_sector(df)
+    log(f"  업종 {df['업종'].notna().sum()}개")
     if "업종코드" in df:
         df["업종코드"] = df["업종코드"].astype("string")
     df = add_rs(df)
