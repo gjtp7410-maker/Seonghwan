@@ -49,43 +49,6 @@ def load(m):
 
 
 
-ST_LEN=20
-T12 = np.arange(12); ST_, S2 = T12.sum(), (T12**2).sum()
-def lr_last(w):
-    b = (12*(w@T12) - ST_*w.sum())/(12*S2-ST_**2); return (w.sum()-b*ST_)/12 + b*11
-
-def st_state(h,l,c):
-    atr=rma(true_range(h,l,c),ST_LEN); n=len(c); U=np.full(n,np.nan); D=U.copy(); T=np.zeros(n,int); src=(h+l)/2; pu=pd_=np.nan; t=1
-    for i in range(n):
-        if np.isnan(atr[i]): continue
-        u,d=src[i]-3*atr[i],src[i]+3*atr[i]
-        if not np.isnan(pu):
-            u=max(u,pu) if c[i-1]>pu else u; d=min(d,pd_) if c[i-1]<pd_ else d
-            t=1 if t==-1 and c[i]>pd_ else -1 if t==1 and c[i]<pu else t
-        U[i],D[i],T[i]=u,d,t; pu,pd_=u,d
-    return atr,U,D,T
-
-def asof(d,per):
-    """매일 종가 시점에 트레이딩뷰에 보이는(진행 중 봉 포함) 상위봉 ST·SQZ색, 그리고 완성봉 기준 ST와 선"""
-    lab=d.index.to_period(per); X=d.groupby(lab).agg(B.AGG); H,L,C=(X[k].to_numpy(float) for k in("high","low","close"))
-    atr,U,D,T=st_state(H,L,C); val,_,_,_=sqzmom(H,L,C)
-    s=pd.Series(C); hh=pd.Series(H).rolling(12).max(); ll=pd.Series(L).rolling(12).min(); x=(s-((hh+ll)/2+s.rolling(12).mean())/2).to_numpy()
-    pos=X.index.get_indexer(lab); g=d.groupby(lab); h=g["high"].cummax().to_numpy(); l=g["low"].cummin().to_numpy(); c=d["close"].to_numpy(float)
-    n=len(d); st=np.zeros(n,int); col=np.zeros(n,int); last=np.r_[pos[1:]!=pos[:-1],True]
-    for i in range(n):
-        p=pos[i]-1
-        if p<0 or np.isnan(U[p]): continue
-        st[i]=1 if T[p]==-1 and c[i]>D[p] else -1 if T[p]==1 and c[i]<U[p] else T[p]
-        if p>=23:
-            a=slice(p-10,p+1); m=(C[a].sum()+c[i])/12; xx=c[i]-((max(H[a].max(),h[i])+min(L[a].min(),l[i]))/2+m)/2
-            v=lr_last(np.r_[x[a],xx]); pv=val[p]; col[i]=(2 if v>pv else 1) if v>0 else (-1 if v<pv else -2)
-    done=np.where(last,T[pos],np.where(pos>0,T[np.maximum(pos-1,0)],0)); line=np.where(last,U[pos],np.where(pos>0,U[np.maximum(pos-1,0)],np.nan))
-    return st,col,done,line
-
-
-
-
-
 def done(d,per):
     lab=d.index.to_period(per);W=d.groupby(lab).agg(AGG);t,_=supertrend(*(W[k].to_numpy(float) for k in("high","low","close")))
     pos=W.index.get_indexer(lab);last=np.r_[pos[1:]!=pos[:-1],False];z=np.where(last,pos,pos-1);return np.where(z>=0,t[np.maximum(z,0)],0)
