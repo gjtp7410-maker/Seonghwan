@@ -21,6 +21,7 @@ import pandas as pd
 import requests
 
 from indicators import add_rs, base_rule, entry, extras, finish_entry, ichi_extras, levels, peak_steps, signals
+from score import scorecard
 
 DATA = Path(__file__).parent / "data"
 DATA.mkdir(exist_ok=True)
@@ -68,13 +69,15 @@ def closed_flags(mkt, last_day):
 def stock_rule(mkt, d, w, m) -> dict:
     a, b, c = closed_flags(mkt, d.index[-1])
     out = levels(d, a)
+    out.update(scorecard(d, w, m, mkt, b, c))
     out.update(base_rule(d, w, m, ("W-SUN", "M"), a, b, c, lambda t: f"{_end(mkt, t):%y%m%d%H%M}"))
     return out
 
 
 # 가격 열은 유효숫자 7자리로 남긴다 (초저가 코인이 0으로 잘리지 않게)
 PRICE_COLS = ("현재가", "고가24H", "저가24H", "주간매도선", "주간기준선", "샹들리에", "ATR추적선", "PSAR", "돈치안20고", "돈치안20저",
-              "돈치안10저", "전봉저가", "5봉저가", "지지선", "저항선", "앵커VWAP", "기본가")
+              "돈치안10저", "전봉저가", "5봉저가", "지지선", "저항선", "앵커VWAP", "기본가",
+              "파동목표1", "파동목표2", "파동무효", "신호목표1", "신호목표2", "추세가")
 
 
 def tidy(df: pd.DataFrame) -> pd.DataFrame:
@@ -611,6 +614,7 @@ def crypto_binance() -> pd.DataFrame:
                 out.update(ichi_extras(d, w))
                 out.update(entry(d, w, m))
                 out.update(levels(d, False))
+                out.update(scorecard(d, w, m, "crypto"))
             except Exception:
                 out.update(signals(d))
             try:  # 1시간·4시간·일봉 규칙 (마지막 봉은 항상 진행 중)
