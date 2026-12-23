@@ -100,6 +100,26 @@ tbody tr:hover td{background:var(--hov)}
 .big{display:block;width:100%;height:auto;touch-action:pan-y;margin-top:6px}
 .leg{display:flex;gap:14px;font-size:12px;color:var(--mute);margin-top:10px}
 .leg i{display:inline-block;width:16px;height:0;border-top:2px solid var(--acc);vertical-align:middle;margin-right:5px}.leg i.m{border-top:2px dashed var(--mute)}
+.tri{display:inline-flex;gap:3px;vertical-align:middle}
+.tri i{font-style:normal;font-size:11px;font-weight:600;min-width:20px;height:20px;padding:0 4px;border-radius:5px;display:inline-grid;place-items:center;border:1.5px solid currentColor;color:var(--mute);background:transparent}
+.tri i.lime,.mxr em.lime{color:var(--lime)}.tri i.red,.mxr em.red{color:var(--up)}
+.tri i.lime.on,.mxr em.lime.on{background:var(--lime);border-color:var(--lime);color:var(--bg)}.tri i.red.on,.mxr em.red.on{background:var(--up);border-color:var(--up);color:var(--bg)}
+.rsi{display:inline-grid;gap:3px;width:38px}.rsi b{font-weight:600}.rsi s{height:3px;border-radius:2px;background:var(--line);overflow:hidden;display:block}.rsi u{display:block;height:100%;background:var(--mute)}
+.bd{border:1px solid var(--line);border-radius:12px;padding:12px}
+.mxr{display:grid;grid-template-columns:minmax(74px,1fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600}
+.mxr.h{margin-bottom:4px}.mxr small{text-align:center;font-weight:500;font-size:12px;color:var(--mute)}
+.mxr em{font-style:normal;text-align:center;font-size:13px;padding:6px 2px;border-radius:7px;border:1.5px solid currentColor;color:var(--mute);white-space:nowrap}
+.mxr em.no{border-color:transparent;font-weight:400}
+.ggs{display:grid;gap:11px;margin-top:14px}
+@media (min-width:560px){.ggs{grid-template-columns:1fr 1fr;gap:12px 22px}}
+.gg{display:grid;grid-template-columns:1fr auto minmax(34px,auto);gap:0 8px;font-size:13px;align-items:baseline}
+.gg>span:first-child{color:var(--mute)}.gg b{text-align:right;font-variant-numeric:tabular-nums}.gg .w{font-weight:600}
+.tk{grid-column:1/-1;grid-row:2;position:relative;height:6px;border-radius:3px;background:var(--line);margin:7px 6px 2px}
+.tk i{position:absolute;top:-2px;width:2px;height:10px;margin-left:-1px;background:var(--mute);opacity:.6}
+.tk u{position:absolute;top:-4px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
+.pcs{display:flex;flex-wrap:wrap;gap:6px}.pc{font-size:12.5px;background:var(--bg2);border-radius:7px;padding:5px 8px;color:var(--mute)}.pc b{color:var(--ink)}.pc b.lime{color:var(--lime)}.pc b.red{color:var(--up)}
+@media (max-width:600px){.vs th,.vs td{padding-left:6px;padding-right:6px}.vs th:first-child,.vs td:first-child{max-width:126px;padding-left:0}.vs .tri{gap:2px}.vs .av{display:none}}
+.all{margin-top:14px}.all summary{cursor:pointer;color:var(--acc);font-weight:600;font-size:13.5px;padding:6px 0}
 .act{font-size:11.5px;font-weight:600}
 .rs{display:inline-block;min-width:30px;text-align:center;border-radius:5px;padding:1px 5px;font-weight:600}
 .more{display:block;width:100%;margin-top:10px;padding:11px;border:1px solid var(--line);background:var(--bg);border-radius:8px;font-weight:600}
@@ -166,6 +186,7 @@ textarea#csvOut{width:100%;height:120px;margin-top:8px;font:12px ui-monospace,mo
     </div>
   </div>
 
+  <p class="hint" id="vHint" style="margin:0 0 8px" hidden></p>
   <div class="bar"><span><b id="cnt">-</b> <span id="tot"></span></span><span id="sortInfo"></span></div>
   <div class="tw" id="tw"><table id="tbl"></table></div>
   <button class="more" id="more" hidden>더 보기</button>
@@ -195,28 +216,29 @@ const DESC = {
   'ST일':'일봉 슈퍼트렌드 1=매수 −1=매도','ST주':'주봉 슈퍼트렌드 1=매수 −1=매도','ST월':'월봉 슈퍼트렌드 1=매수 −1=매도','ST일_경과':'일봉 ST 전환 후 봉 수','ST주_경과':'주봉 ST 전환 후 봉 수','ST월_경과':'월봉 ST 전환 후 봉 수','ST일_거리':'일봉 ST선까지 거리 %',
   'SQZ색':'스퀴즈 모멘텀 색 2=연초록(상승 가속) 1=초록 −1=빨강(하락 가속) −2=적갈','SQZ주색':'주봉 스퀴즈 모멘텀 색','SQZ값':'스퀴즈 모멘텀 값','SQZ상태':'1=스퀴즈 중(변동성 수축) −1=해제 0=중간','스퀴즈해제후':'스퀴즈 해제 후 지난 봉 수',
   '전략신호':'1=일·주·월 ST 매수 + SQZ 연초록','전략신규':'1=전략신호가 오늘 새로 성립','보완신호':'1=전략신호 + 스퀴즈 해제 3봉 이내','상장일수':'바이낸스 상장 후 일수(500일 미만만)',
+  '추세3':'슈퍼트렌드 일+주+월 합계 3=셋 다 매수 -3=셋 다 매도','모멘텀3':'SQZMOM 일+주+월 색 합계 6=셋 다 연초록 -3=셋 다 빨강',
   '매매표시':'3=매수 자리 2=눌림 대기 1=보유 구간(마감 주봉 ST 매수) -1=매도 구간 -2=최근 매도 전환','보완매수':'2=지금 매수 자리(신호 뒤 5일선까지 처음 눌림 + 과열 아님 + 시장 상승), 1=신호는 떴고 눌림 대기, 0=없음','진입유형':'1=월봉 ST 전환 전 신호, 2=월봉까지 전부 매수 신호','신호후일수':'신호가 뜬 뒤 지난 봉 수','시장상승':'1=지수(코스피·코스닥·SPY·비트코인)가 120일선 위','웨이브트렌드':'웨이브트렌드(10,21) 60 이상 과열, -60 이하 침체','이치모쿠일':'일봉 이치모쿠 1=삼역호전 0=중간 -1=구름 아래','이치모쿠주':'주봉 이치모쿠 1=삼역호전 0=중간 -1=구름 아래','주간기준선':'주봉 이치모쿠 기준선(빠른 매도 기준)','기준선확정':'마감된 주봉 종가가 기준선 1=위 -1=아래',
   'SQZ월색':'월봉 스퀴즈 모멘텀 색','삼중신호':'일·주·월 SQZ 모두 연초록 + 일·주 ST 매수. 2=월봉 ST도 매수, 1=월봉 ST는 전환 전, 0=아님','ST주확정':'마지막으로 마감된 주봉 기준 슈퍼트렌드','주간매도선':'이번 주 종가가 이 가격 아래로 끝나면 주봉 매도 전환','매도선거리':'주간 매도선까지 남은 폭 %',
   '매수가':'내가 입력한 매수가','내수익률':'매수가 대비 수익률 %','손절가':'매수가의 -10%','보유고점':'산 날짜 이후 최고 종가','고점매도선':'2배를 넘긴 뒤 최고 종가의 -25%','매도신호':'1=매도 규칙에 걸림 0=보유',
 };
-const LABEL = {'보유고점':'보유 고점','고점매도선':'고점 매도선','매매표시':'매매 표시','보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
+const LABEL = {'추세3':'슈퍼트렌드','모멘텀3':'SQZMOM','보유고점':'보유 고점','고점매도선':'고점 매도선','매매표시':'매매 표시','보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
 const lab = k => LABEL[k] || k;
 const signed = k => /등락|수익률|이격|고점대비|성장|거리|히스토/.test(k);
 
 const CODE = {
-  ST: {1: ['▲매수', 'up'], [-1]: ['▼매도', 'dn']},
+  ST: {1: ['▲매수', 'lime'], [-1]: ['▼매도', 'red']},
   SQZ: {2: ['● 연초록', 'lime'], 1: ['● 초록', 'grn'], [-1]: ['● 빨강', 'red'], [-2]: ['● 적갈', 'mar']},
   STATE: {1: ['스퀴즈', 'sq'], 0: ['–', ''], [-1]: ['해제', 'rel']},
-  FLAG: {1: ['✓', 'up'], 0: ['', '']},
-  DIR: {1: ['▲', 'up'], [-1]: ['▼', 'dn']},
+  FLAG: {1: ['✓', 'lime'], 0: ['', '']},
+  DIR: {1: ['▲', 'lime'], [-1]: ['▼', 'red']},
   TRI: {2: ['● 전부 매수', 'lime'], 1: ['● 월봉 전환 전', 'grn'], 0: ['', '']},
-  SELL: {1: ['매도', 'dn'], 0: ['보유', 'lime']},
+  SELL: {1: ['매도', 'red'], 0: ['보유', 'lime']},
   BUY: {2: ['● 매수 자리', 'lime'], 1: ['눌림 대기', 'rel'], 0: ['', '']},
   KIND: {1: ['월봉 전환 전', 'lime'], 2: ['전부 매수', 'grn'], 0: ['', '']},
-  ICHI: {1: ['삼역호전', 'up'], 0: ['중간', 'sq'], [-1]: ['구름 아래', 'dn']},
-  ACT: {3: ['● 매수 자리', 'lime'], 2: ['눌림 대기', 'rel'], 1: ['보유 구간', 'grn'], [-1]: ['매도 구간', 'sq'], [-2]: ['▼ 매도 전환', 'dn']},
-  MKT: {1: ['상승', 'up'], 0: ['하락', 'dn']},
-  UPDN: {1: ['위', 'up'], [-1]: ['아래', 'dn']},
+  ICHI: {1: ['삼역호전', 'lime'], 0: ['중간', 'sq'], [-1]: ['구름 아래', 'red']},
+  ACT: {3: ['● 매수 자리', 'lime'], 2: ['눌림 대기', 'rel'], 1: ['보유 구간', 'grn'], [-1]: ['매도 구간', 'sq'], [-2]: ['▼ 매도 전환', 'red']},
+  MKT: {1: ['상승', 'lime'], 0: ['하락', 'red']},
+  UPDN: {1: ['위', 'lime'], [-1]: ['아래', 'red']},
 };
 const CODE1 = {'매매표시': CODE.ACT, '보완매수': CODE.BUY, '진입유형': CODE.KIND, '이치모쿠일': CODE.ICHI, '이치모쿠주': CODE.ICHI, '시장상승': CODE.MKT, '기준선확정': CODE.UPDN};
 const codeOf = k => CODE1[k] ? CODE1[k] : k === '삼중신호' ? CODE.TRI : k === '매도신호' ? CODE.SELL : /^(ST[일주월]|ST주확정)$/.test(k) ? CODE.ST : /^SQZ[주월]?색$/.test(k) ? CODE.SQZ : k === 'SQZ상태' ? CODE.STATE
@@ -250,7 +272,7 @@ const M = {
       '성과': ['종가','등락률','수익률1M','수익률3M','수익률12M','52주고점대비','RS점수'],
       '기술지표': ['종가','등락률',...TECH,'MA20이격','MA60이격','MA120이격'],
       '밸류에이션': ['종가','등락률','시총_억','PER','추정PER','PBR','ROE','EPS','BPS','배당률','외인소진율'],
-      '신호': ['종가','등락률',...SIG],
+      '신호': ['종가','추세3','모멘텀3','RSI14','등락률',...SIG],
       '보유': ['종가','등락률',...HOLD],
     },
     link: r => `https://m.stock.naver.com/domestic/stock/${r['티커']}/total`,
@@ -272,7 +294,7 @@ const M = {
       '성과': ['종가','등락률','수익률1M','수익률3M','수익률12M','52주고점대비','RS점수'],
       '기술지표': ['종가','등락률',...TECH,'MA20이격','50일선이격','200일선이격'],
       '밸류에이션': ['종가','등락률','시총_백만달러','PER','선행PER','PBR','ROE','EPS','배당률'],
-      '신호': ['종가','등락률',...SIG],
+      '신호': ['종가','추세3','모멘텀3','RSI14','등락률',...SIG],
       '보유': ['종가','등락률',...HOLD],
     },
     link: r => `https://finance.yahoo.com/quote/${r['티커']}`,
@@ -295,7 +317,7 @@ const M = {
       '성과': ['현재가','등락률24H','수익률7D','수익률30D','수익률90D','90일고점대비','RS점수'],
       '기술지표': ['현재가','등락률24H',...TECH,'MA50이격','MA200이격'],
       '밸류에이션': ['현재가','등락률24H','거래대금_백만USDT','거래건수','고가24H','저가24H','상장일수'],
-      '신호': ['현재가','등락률24H',...SIG],
+      '신호': ['현재가','추세3','모멘텀3','RSI14','등락률24H',...SIG],
       '보유': ['현재가','등락률24H',...HOLD],
     },
     link: r => `https://www.binance.com/en/trade/${r['코인']}_USDT`,
@@ -329,7 +351,7 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns, ...['매매표시','매수가','내수익률','손절가','보유고점','고점매도선','매도신호'].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns, ...['추세3','모멘텀3','매매표시','매수가','내수익률','손절가','보유고점','고점매도선','매도신호'].filter(c => !j.columns.includes(c))], rows};
   await needPeaks(m);
   applyHold(m);
   return D[m];
@@ -354,6 +376,8 @@ function applyHold(m) {
     const h = holdOf(m, r['티커']), px = h.p, p = r[pk], top = px ? peakSince(m, r['티커'], h.d, p) : null;
     r['보유고점'] = top; r['고점매도선'] = top && top >= px * 2 ? top * .75 : null;
     r['매수가'] = px || null; r['내수익률'] = px && p ? (p / px - 1) * 100 : null; r['손절가'] = px ? px * .9 : null;
+    const add = ks => ks.some(k => r[k] == null) ? null : ks.reduce((a, k) => a + r[k], 0);
+    r['추세3'] = add(['ST일','ST주','ST월']); r['모멘텀3'] = add(['SQZ색','SQZ주색','SQZ월색']);
     const w = r['ST주확정'];
     r['매매표시'] = px && p && sellWhy(r, px, p) ? -2 : r['진입유형'] === 1 && r['보완매수'] === 2 ? 3 : r['진입유형'] === 1 && r['보완매수'] === 1 ? 2
       : w === -1 ? (r['ST주'] === -1 && r['ST주_경과'] != null && r['ST주_경과'] <= 1 ? -2 : -1) : w === 1 ? 1 : null;
@@ -417,8 +441,16 @@ function fmt(v, k) {
 }
 const tone = (v, k) => codeOf(k) ? (codeOf(k)[v]?.[1] || '') : signed(k) && typeof v === 'number' ? (v > 0 ? 'up' : v < 0 ? 'dn' : '') : '';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 일·주·월 칸: 초록 = 매수·상승, 빨강 = 매도·하락. SQZ는 채움 = 힘이 커지는 중, 테두리 = 줄어드는 중
+const TF = ['일','주','월'];
+const stBox = v => v === 1 ? ['lime', 1, '매수'] : v === -1 ? ['red', 1, '매도'] : ['', 0, '없음'];
+const sqBox = v => ({2: ['lime', 1, '연초록'], 1: ['lime', 0, '초록'], [-1]: ['red', 1, '빨강'], [-2]: ['red', 0, '적갈']})[v] || ['', 0, '없음'];
+const tri = (r, ks, f) => `<span class="tri">${ks.map((k, i) => { const [c, on, w] = f(r[k]); return `<i class="${c}${on ? ' on' : ''}" title="${TF[i]}봉 ${w}" aria-label="${TF[i]}봉 ${w}">${TF[i]}</i>`; }).join('')}</span>`;
 const cell = (r, k) => {
   const v = r[k];
+  if (k === '추세3') return `<td>${tri(r, ['ST일','ST주','ST월'], stBox)}</td>`;
+  if (k === '모멘텀3') return `<td>${tri(r, ['SQZ색','SQZ주색','SQZ월색'], sqBox)}</td>`;
+  if (k === 'RSI14' && typeof v === 'number') return `<td><span class="rsi"><b class="${v >= 70 ? 'up' : v <= 30 ? 'dn' : ''}">${Math.round(v)}</b><s><u style="width:${Math.max(0, Math.min(100, v))}%"></u></s></span></td>`;
   if (k === 'RS점수' && typeof v === 'number') {
     const h = v >= 80 ? 'var(--up)' : v <= 20 ? 'var(--dn)' : 'var(--mute)';
     return `<td><span class="rs" style="color:${h};background:color-mix(in srgb, ${h} 12%, transparent)">${Math.round(v)}</span></td>`;
@@ -436,7 +468,7 @@ function showCols() {
     st.mets.forEach(x => x.name && numCols.includes(x.name) && !show.includes(x.name) && show.push(x.name));
   } else show = (cfg.views[st.view] || cfg.views['개요']).filter(c => numCols.includes(c));
   for (const [k] of st.rules) if (k && numCols.includes(k) && !show.includes(k)) show.push(k);
-  if (st.sort.key && numCols.includes(st.sort.key) && !show.includes(st.sort.key)) show.splice(2, 0, st.sort.key);
+  if (st.sort.key && numCols.includes(st.sort.key) && !show.includes(st.sort.key)) show.splice(st.view === '신호' ? 4 : 2, 0, st.sort.key);
   return show;
 }
 
@@ -452,12 +484,14 @@ function render(keepLimit) {
   $('upd').textContent = !m ? '' : m.live ? `시세 ${m.live} · 신호 ${String(m.updated).slice(5)}` : `${m.updated} 기준`;
   $('sortInfo').textContent = st.sort.key ? `${lab(st.sort.key)} ${st.sort.dir < 0 ? '높은순' : '낮은순'}` : '';
 
+  $('vHint').hidden = st.view !== '신호';
+  $('vHint').innerHTML = '일·주·월봉 칸이에요. <b class="lime">초록</b>은 매수·상승, <b class="red">빨강</b>은 매도·하락. SQZMOM은 채운 칸이 힘이 커지는 중, 빈 칸이 줄어드는 중이에요.';
   const show = showCols();
   const th = `<th data-k="__name">종목</th>` + show.map(k => `<th data-k="${esc(k)}" title="${esc(DESC[k] || k)}" class="${st.sort.key === k ? 'on' : ''}">${esc(lab(k))}${st.sort.key === k ? (st.sort.dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('');
   const body = view.slice(0, limit).map((r, i) =>
     `<tr data-i="${i}"><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${esc(cfg.main(r))}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
     show.map(k => cell(r, k)).join('') + '</tr>').join('');
-  $('tw').classList.toggle('nost', limit > 300);
+  $('tw').classList.toggle('nost', limit > 300); $('tw').classList.toggle('vs', st.view === '신호');
   $('tbl').innerHTML = `<thead><tr>${th}</tr></thead><tbody>${body || `<tr><td colspan="99" class="empty">${st.preset === '보유 종목' ? '아직 없어요. 종목을 눌러 매수가를 넣으면 여기에 모여요' : '조건에 맞는 종목이 없어요'}</td></tr>`}</tbody>`;
   $('more').hidden = view.length <= limit;
   $('more').textContent = `더 보기 (${Math.min(100, view.length - limit)}개)`;
@@ -555,9 +589,39 @@ $('idx').onclick = e => {
 };
 
 // ---------- 상세 ----------
+const clamp = v => Math.max(0, Math.min(100, v));
+function board(r) {
+  const has = k => r[k] != null && !Number.isNaN(r[k]);
+  // 1) 일·주·월 신호표
+  const ichi = v => v === 1 ? ['lime', 1, '좋음'] : v === 0 ? ['', 0, '중간'] : v === -1 ? ['red', 1, '구름 아래'] : null;
+  const rows = [['슈퍼트렌드', ['ST일','ST주','ST월'], stBox], ['SQZMOM', ['SQZ색','SQZ주색','SQZ월색'], sqBox], ['이치모쿠', ['이치모쿠일','이치모쿠주',null], ichi]];
+  const mx = rows.filter(([, ks]) => ks.some(k => k && has(k))).map(([n, ks, f]) => `<div class="mxr"><span>${n}</span>${ks.map(k => {
+    const b = k && has(k) ? f(r[k]) : null; return b ? `<em class="${b[0]}${b[1] ? ' on' : ''}">${b[2]}</em>` : '<em class="no">–</em>'; }).join('')}</div>`).join('');
+  // 2) 게이지: [이름, 열, 0~100 위치, 기준선 위치들, 표시값, 쉬운 말, 강조색]
+  const g = [], n1 = v => v.toLocaleString('ko-KR', {maximumFractionDigits: 0});
+  if (has('RSI14')) { const v = r['RSI14']; g.push(['RSI', v, [30, 70], n1(v), v >= 70 ? '과열' : v >= 50 ? '강한 편' : v > 30 ? '약한 편' : '많이 빠짐', v >= 70 ? 'red' : '']); }
+  if (has('웨이브트렌드')) { const v = r['웨이브트렌드']; g.push(['웨이브트렌드', (v + 100) / 2, [20, 80], n1(v), v >= 60 ? '과열' : v <= -60 ? '많이 빠짐' : '보통', v >= 60 ? 'red' : '']); }
+  if (has('볼밴위치')) { const v = r['볼밴위치']; g.push(['볼린저밴드', v, [20, 80], n1(v), v > 100 ? '위로 벗어남' : v >= 80 ? '위쪽 끝 근처' : v < 0 ? '아래로 벗어남' : v <= 20 ? '아래쪽 끝 근처' : '가운데', '']); }
+  if (has('ADX')) { const v = r['ADX'], d = r['DI방향']; g.push(['추세 세기(ADX)', v / 60 * 100, [25 / 60 * 100], n1(v), v < 25 ? '뚜렷한 추세 없음' : d === 1 ? '뚜렷한 상승' : d === -1 ? '뚜렷한 하락' : '뚜렷한 추세', v >= 25 ? (d === 1 ? 'lime' : d === -1 ? 'red' : '') : '']); }
+  if (has('RS점수')) { const v = r['RS점수']; g.push(['시장 대비 힘(RS)', v, [20, 80], n1(v), v >= 80 ? '시장보다 강함' : v <= 20 ? '시장보다 약함' : '보통', v >= 80 ? 'lime' : v <= 20 ? 'red' : '']); }
+  if (has('거래량비율')) { const v = r['거래량비율']; g.push(['거래량', v / 4 * 100, [25], v.toFixed(1) + '배', v >= 2 ? '평소보다 급증' : v >= 1.2 ? '평소보다 많음' : v < .6 ? '평소보다 적음' : '평소 수준', '']); }
+  const gs = g.map(([n, pos, t, v, w, c]) => `<div class="gg"><span>${n}</span><span class="w ${c}">${w}</span><b>${v}</b><div class="tk">${t.map(x => `<i style="left:${x}%"></i>`).join('')}<u style="left:${clamp(pos)}%"></u></div></div>`).join('');
+  // 3) 이동평균선·교차
+  const ma = [['MA20이격','20일선'],['MA50이격','50일선'],['50일선이격','50일선'],['MA60이격','60일선'],['MA120이격','120일선'],['MA200이격','200일선'],['200일선이격','200일선']].filter(([k]) => has(k))
+    .map(([k, n]) => `<span class="pc">${n} <b class="${r[k] > 0 ? 'lime' : 'red'}">${r[k] > 0 ? '▲' : '▼'} ${Math.abs(r[k]).toFixed(1)}%</b></span>`);
+  const x = [];
+  if (has('MACD')) x.push(`<span class="pc">MACD <b class="${r['MACD'] === 1 ? 'lime' : 'red'}">${r['MACD'] === 1 ? '▲ 상승' : '▼ 하락'}</b></span>`);
+  if (has('골든크로스')) x.push(`<span class="pc">50·200일선 <b class="${r['골든크로스'] === 1 ? 'lime' : 'red'}">${r['골든크로스'] === 1 ? '▲ 골든크로스' : '▼ 데드크로스'}</b></span>`);
+  if (r['정배열'] === 1) x.push('<span class="pc"><b class="lime">▲ 이평선 정배열</b></span>');
+  if (r['SQZ상태'] === 1) x.push('<span class="pc"><b>스퀴즈 중</b> (곧 크게 움직일 수 있음)</span>');
+  if (!mx && !gs) return '';
+  return `<div class="bd">${mx ? `<div class="mx"><div class="mxr h"><span></span><small>일봉</small><small>주봉</small><small>월봉</small></div>${mx}</div>` : ''}
+    ${gs ? `<div class="ggs">${gs}</div>` : ''}
+    ${ma.length ? `<div class="grp">가격이 이동평균선보다</div><div class="pcs">${ma.join('')}</div>` : ''}${x.length ? `<div class="pcs" style="margin-top:6px">${x.join('')}</div>` : ''}</div>`;
+}
 function buyBox(r) {
   if (!r['진입유형'] || !('보완매수' in r)) return '';
-  const ok = (t, y) => `<div style="font-size:13px;margin-bottom:3px"><b class="${y ? 'lime' : 'dn'}">${y ? '✓' : '✕'}</b> ${t}</div>`;
+  const ok = (t, y) => `<div style="font-size:13px;margin-bottom:3px"><b class="${y ? 'lime' : 'red'}">${y ? '✓' : '✕'}</b> ${t}</div>`;
   const w = r['웨이브트렌드'], k = r['보완매수'];
   return `<div class="aibox"><div style="font-weight:600;margin-bottom:6px">매수 점검: ${k === 2 ? '<span class="lime">지금 매수 자리</span>' : k === 1 ? '눌림을 기다리는 중' : '매수 자리 아님'}</div>`
     + ok(`삼중 신호 (${r['진입유형'] === 1 ? '월봉 전환 전' : '전부 매수'}, ${r['신호후일수']}봉 전)`, true)
@@ -569,7 +633,7 @@ function sellBox(r) {
   const inp = 'display:block;width:100%;margin-top:3px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font-size:16px';
   const today = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
   const L = [];
-  if (px) L.push(why ? `<b class="dn">매도 기준에 걸렸어요.</b> ${why}.` : `<b class="lime">보유 기준을 지키고 있어요.</b>`);
+  if (px) L.push(why ? `<b class="red">매도 기준에 걸렸어요.</b> ${why}.` : `<b class="lime">보유 기준을 지키고 있어요.</b>`);
   L.push(line ? `주간 매도선 <b>${esc(fmt(line, pk))}</b> (지금 가격에서 ${esc(fmt(-(1 - line / p) * 100, '거리'))}%). 이번 주 종가가 이 아래로 끝나면 주봉 매도 전환이에요.` : r['ST주확정'] === -1 ? '마감된 주봉 슈퍼트렌드가 이미 매도 상태예요.' : '주봉 매도선을 계산할 데이터가 아직 없어요.');
   if (r['주간기준선'] && line && r['주간기준선'] > line) L.push(`더 빨리 팔고 싶다면 이치모쿠 주간 기준선 <b>${esc(fmt(r['주간기준선'], pk))}</b>${r['기준선확정'] === -1 ? ' (지난주 종가가 이미 아래예요)' : ''}. 수익을 덜 돌려주는 대신 과거 평균수익은 더 낮았어요.`);
   if (px) {
@@ -592,16 +656,20 @@ function openSheet(r) {
   const groups = Object.entries(cfg.views).map(([g, ks]) => {
     const list = ks.filter(k => !used.has(k) && numCols.includes(k)); list.forEach(k => used.add(k)); return [g, list];
   });
+  used.add('추세3'); used.add('모멘텀3'); groups.forEach(g => g[1] = g[1].filter(k => k !== '추세3' && k !== '모멘텀3'));
   const rest = numCols.filter(k => !used.has(k)); if (rest.length) groups.push(['기타', rest]);
   const kv = ks => `<div class="kv">${ks.map(k => `<div title="${esc(DESC[k] || '')}"><span>${esc(lab(k))}</span><span class="${tone(r[k], k)}">${esc(fmt(r[k], k))}</span></div>`).join('')}</div>`;
   $('sheet').innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(cfg.main(r))}">
     <div class="hd"><div class="sym">${avatar(cfg.main(r))}<div><h2>${esc(cfg.main(r))}</h2><div class="sub">${esc(cfg.sub(r))}</div></div></div><button class="del" data-close style="font-size:22px" aria-label="닫기">✕</button></div>
     <div class="px">${esc(fmt(r[cfg.price], cfg.price))} <small style="font-size:13px;color:var(--mute)">${cfg.cur}</small>
       <span class="${tone(r[cfg.chg], cfg.chg)}" style="font-size:15px;margin-left:6px">${esc(fmt(r[cfg.chg], cfg.chg))}%</span></div>
+    ${board(r)}
     ${buyBox(r)}
     ${sellBox(r)}
     ${sample ? `<div class="aibox"><button class="go" id="aiExplain" type="button">AI 해설 보기</button> <button class="mode" id="aiExplainStop" type="button" hidden>중지</button><div class="out" id="aiOut"></div></div>` : ''}
+    <details class="all"><summary>모든 숫자 보기</summary>
     ${groups.filter(([, ks]) => ks.length).map(([g, ks]) => `<div class="grp">${esc(g)}</div>${kv(ks)}`).join('')}
+    </details>
     <p class="hint" style="margin-top:10px">ST·SQZ: 슈퍼트렌드(20, hl2, 3)·SQZMOM(12, 2, 12, 1.5). 주·월봉은 진행 중인 봉 포함. 보조지표: ATR·ADX 14, MACD 12·26·9, 볼린저 20·2, RS = 3개월 수익률 2배 가중 + 6·9·12개월(코인은 30·90·180·365일).</p>
     <a class="lnk" href="${esc(cfg.link(r))}" target="_blank" rel="noopener">차트·상세 보기 ↗</a></div>`;
   $('sheet').hidden = false;
