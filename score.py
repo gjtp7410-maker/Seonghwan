@@ -324,6 +324,10 @@ def _wave(h, l, c, thr):
         k = m - 1 if PT[m - 1] == -1 else m - 2
         while k >= 2 and PV[k] > PV[k - 2] and PV[k - 1] > (PV[k - 3] if k >= 3 else 0):
             k -= 2
+        if k == m - 1 and k >= 2 and hi > PV[k - 1] and PV[k] > PV[k - 2]:  # 지금 직전 고점을 넘었으면 앞 저점부터 이어서 센다
+            k -= 2
+            while k >= 2 and PV[k] > PV[k - 2] and PV[k - 1] > (PV[k - 3] if k >= 3 else 0):
+                k -= 2
         s = k; w = m - 1 - s  # 시작 저점 뒤 확정된 꺾임 수
         L0 = PV[s]
         run_lo = lo if d == -1 else 0.0
