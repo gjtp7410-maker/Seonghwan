@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 import live
+import themes
 from collector import tidy
 
 KST = timezone(timedelta(hours=9))
@@ -86,14 +87,20 @@ def indices():
     return out
 
 
-with ThreadPoolExecutor(max_workers=4) as ex:
-    idx = ex.submit(indices)
+with ThreadPoolExecutor(max_workers=5) as ex:
+    idx, thm = ex.submit(indices), ex.submit(themes.build)
     res = dict(ex.map(one, ("kr", "us", "crypto")))
 try:
     res["index"] = idx.result()
     print("지수", [(x["name"], x["d"][-1], x["now"], x["ma"], x["flat"]) for x in res["index"]], flush=True)
 except Exception as e:
     print("지수 전체 실패", repr(e), flush=True)
+try:
+    res["themes"] = thm.result()
+except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴다
+    print("테마 실패", repr(e)[:300], flush=True)
+    if meta.get("themes"):
+        res["themes"] = meta["themes"]
 for k in ("kr", "us", "crypto"):  # 보유 탭용 고점 기록은 그대로 전달
     f = SRC / f"peaks_{k}.json"
     if f.exists():

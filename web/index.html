@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <title>내 투자 스크리너</title>
-<meta name="claude:search" content="국내주식, 미국주식, 코인(USDT) 전 종목을 거르는 스크리너. 개요·성과·기술지표·밸류에이션·신호 열 묶음 탭, 필터 알약, 프리셋, 나만의 수식 지표가 있고, 원하는 조건을 말로 쓰면 AI가 필터로 바꿔 준다. 시세 새로고침 버튼이 있고, 매수 가능·즐겨찾기·보유 목록이 따로 있고, 매수가를 넣으면 손절가와 매도 시점을 알려 준다. 종목을 누르면 모든 지표와 AI 해설을 본다. 차트 플랫폼의 주식 스크리너처럼 촘촘한 표 중심 화면.">
+<meta name="claude:search" content="국내주식, 미국주식, 코인(USDT) 전 종목을 거르는 스크리너. 개요·성과·기술지표·밸류에이션·신호 열 묶음 탭, 필터 알약, 프리셋, 나만의 수식 지표가 있고, 원하는 조건을 말로 쓰면 AI가 필터로 바꿔 준다. 시세 새로고침 버튼이 있고, 매수 가능·즐겨찾기·보유 목록이 따로 있고, 매수가를 넣으면 손절가와 매도 시점을 알려 준다. 테마 탭은 국내 테마 ETF로 매긴 강세·약세 순위와 대장주를 보여 준다. 종목을 누르면 모든 지표와 AI 해설을 본다. 차트 플랫폼의 주식 스크리너처럼 촘촘한 표 중심 화면.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -154,13 +154,37 @@ textarea#csvOut{width:100%;height:120px;margin-top:8px;font:12px ui-monospace,mo
 .lnk{display:inline-block;margin-top:14px;color:var(--acc);font-weight:600}
 @media (max-width:600px){.r1{gap:8px}.upd{flex-basis:100%;text-align:left;margin:0}h1{font-size:17px}th:first-child,td:first-child{max-width:132px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.thm main>:not(#thm),.thm .views,.thm .ask,.thm .ainote{display:none!important}
+.thm .r1{padding-bottom:10px}
+.ts{border:1px solid var(--line);background:var(--bg2);border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.6}
+.ts p{margin:0}.ts p+p{margin-top:6px}.ts b{font-weight:600}.ts .m{color:var(--mute);font-size:13px}
+.tp{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:var(--bg2);border-radius:10px;padding:3px;margin-bottom:8px}
+.tp button{border:0;background:none;border-radius:8px;min-height:40px;padding:0 2px;font-weight:600;font-size:13.5px;color:var(--mute);white-space:nowrap}
+.tp button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.tr{display:grid;grid-template-columns:28px minmax(0,1fr) 56px 80px;gap:1px 8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:10px 0;font-variant-numeric:tabular-nums}
+.tr:hover{background:var(--hov)}
+.tr .n{grid-row:1/3;font-size:15px;font-weight:700;color:var(--mute);text-align:center}.tr .n small{display:block;font-size:11.5px;font-weight:600}.tr .n .up{color:var(--up)}.tr .n .dn{color:var(--dn)}.tr .t{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:15px;font-weight:600}
+.tr svg{display:block;width:56px;height:26px}
+.tr .v{text-align:right;font-size:15px;font-weight:700;white-space:nowrap}.tr .v small{display:block;font-size:11.5px;font-weight:500;color:var(--mute)}.tr .v small .up{color:var(--up)}.tr .v small .dn{color:var(--dn)}
+.tr .l{grid-column:2/-1;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr .l b{font-weight:500;color:var(--ink)}
+.sg{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 7px;white-space:nowrap;background:var(--bg2);color:var(--mute)}
+.sg.lime{background:var(--lime);color:var(--bg)}.sg.red{background:var(--up);color:var(--bg)}.sg.ol{background:none;box-shadow:inset 0 0 0 1.5px var(--lime);color:var(--lime)}.sg.or{background:none;box-shadow:inset 0 0 0 1.5px var(--up);color:var(--up)}
+.tk0{display:flex;justify-content:space-between;padding:7px 10px;font-size:13px;font-weight:600;background:var(--bg2);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tt{width:100%;font-size:13.5px}.tt th,.tt td{padding:7px 4px;cursor:default}.tt th:first-child,.tt td:first-child{position:static;max-width:none;padding-left:0}.tt th:last-child,.tt td:last-child{padding-right:0}
+.th{display:grid;grid-template-columns:minmax(0,1fr) auto 54px 54px;gap:0 8px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:8px 0;min-height:48px;font-size:13.5px;font-variant-numeric:tabular-nums}
+button.th:hover{background:var(--hov)}.th>span:nth-child(n+3){text-align:right;font-weight:600}.th.h{min-height:0;padding:4px 0;font-size:11.5px;color:var(--mute)}.th.h>span{font-weight:500!important}
+.th b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.th small{display:block;color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:760px){.tr{grid-template-columns:38px minmax(0,1fr) 120px 96px;padding:11px 6px}.tr svg{width:120px}}
+@media (max-width:600px){.mk button{padding:6px 11px}}
+@media (max-width:374px){.mk button{padding:6px 8px}h1{font-size:15px!important}}
 </style>
 
 <header>
   <div class="pad">
     <div class="r1">
       <h1>내 투자 스크리너</h1>
-      <div class="mk" id="seg"><button data-m="kr" class="on">국내</button><button data-m="us">미국</button><button data-m="crypto">코인</button></div>
+      <div class="mk" id="seg"><button data-m="kr" class="on">국내</button><button data-m="theme">테마</button><button data-m="us">미국</button><button data-m="crypto">코인</button></div>
       <div class="upd"><span id="upd">불러오는 중…</span> <button type="button" class="lnkb" id="refBtn" hidden>시세 새로고침</button></div>
     </div>
     <form class="ask" id="askForm" autocomplete="off">
@@ -176,6 +200,7 @@ textarea#csvOut{width:100%;height:120px;margin-top:8px;font:12px ui-monospace,mo
 </header>
 
 <main class="pad">
+  <section id="thm" aria-label="국내 테마 순위" hidden></section>
   <section id="idx" aria-label="시장 지수" hidden></section>
   <div class="lists" id="lists"></div>
   <div class="presets" id="presets"></div>
@@ -380,7 +405,7 @@ const D = {}, STATS = {}, PK = {};
 let META = {}, view = [], numCols = [], limit = 100, sample = null, aiCtl = null, undoSnap = null;
 
 function save() {
-  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, ai: S.ai, hold: S.hold, fav: S.fav, synced: S.synced, ixShut: S.ixShut, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
+  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, tm: S.tm, tp: S.tp, ta: S.ta, ai: S.ai, hold: S.hold, fav: S.fav, synced: S.synced, ixShut: S.ixShut, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
 }
 window.claude?.hot?.snapshot?.(() => S);
 
@@ -686,6 +711,87 @@ $('idx').onclick = e => {
   const b = e.target.closest('[data-ix]'); if (b) openIdx(META.index.filter(x => x && x.c?.length > 1 && x.ma)[+b.dataset.ix]);
 };
 
+// ---------- 국내 테마 순위 (meta.json의 themes: 테마마다 대표 ETF 하나) ----------
+const TP = {all: '종합', 0: '오늘', 1: '1주', 2: '1개월', 3: '3개월'};
+const TST = {2: ['강세', 'lime', '대표 ETF 가격이 20일선과 60일선 위에 있어요.'], 1: ['회복 중', 'ol', '대표 ETF 가격이 20일선은 넘었지만 아직 60일선 아래예요.'],
+  [-1]: ['주춤', 'or', '대표 ETF 가격이 60일선 위지만 20일선 아래로 내려왔어요.'], [-2]: ['약세', 'red', '대표 ETF 가격이 20일선과 60일선 아래에 있어요.']};
+const tPct = v => v == null ? '–' : `<span class="${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</span>`;
+const tTag = x => { const g = TST[x.st]; return `<span class="sg ${g[1]}">${g[0]}</span>`; };
+const tMove = x => { const d = x.p - x.k; return d > 0 ? `<small class="up" aria-label="일주일 전보다 ${d}계단 위">▲${d}</small>` : d < 0 ? `<small class="dn" aria-label="일주일 전보다 ${-d}계단 아래">▼${-d}</small>` : ''; };
+let krMap = null, thBack = null;
+const krRow = t => { if (!krMap && D.kr) krMap = new Map(D.kr.rows.map(r => [r['티커'], r])); return krMap?.get(t); };
+const leaders = x => x.h.map(([t, w]) => ({r: krRow(t), w})).filter(y => y.r);
+function tSpark(x) {
+  const c = x.c.slice(-60).filter(v => v != null), lo = Math.min(...c), hi = Math.max(...c);
+  return `<svg viewBox="0 0 62 26" preserveAspectRatio="none" aria-hidden="true"><path d="${ixPath(c, i => 1 + i / (c.length - 1) * 60, v => 2 + (hi - v) / (hi - lo || 1) * 22)}" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function drawTheme() {
+  if (!S.tm) return;
+  const T = META.themes, L = T?.list;
+  if (!L?.length) { $('thm').innerHTML = '<p class="empty">테마 데이터가 아직 없어요. 위의 ‘시세 새로고침’을 누르면 2~3분 안에 나와요.</p>'; return; }
+  const by = S.tp in TP ? S.tp : 'all', i = by === 'all' ? null : +by, val = x => i == null ? x.s : x.r[i], N = L.length;
+  const A = [...L].sort((a, b) => val(b) - val(a)), rank = new Map(A.map((x, j) => [x, j + 1])), J = l => l.map(x => `<b>${esc(x.n)}</b>`).join(', ');
+  const best = [...L].sort((a, b) => a.k - b.k), cnt = s => L.filter(x => x.st === s).length;
+  const upm = L.filter(x => x.p - x.k >= 8).sort((a, b) => (b.p - b.k) - (a.p - a.k)).slice(0, 3), dnm = L.filter(x => x.k - x.p >= 8).sort((a, b) => (b.k - b.p) - (a.k - a.p)).slice(0, 3);
+  const mv = l => l.map(x => `<b>${esc(x.n)}</b> ${x.p}→${x.k}위`).join(', ');
+  const rows = (S.ta ? A.reverse() : A).map(x => {
+    const ld = leaders(x).slice(0, 4).map(({r}) => `<b>${esc(r['종목'])}</b> ${tPct(r['등락률'])}`).join(' · ');
+    return [val(x), `<li><button type="button" class="tr" data-th="${esc(x.n)}"><span class="n">${rank.get(x)}${i == null ? tMove(x) : ''}</span><span class="t">${esc(x.n)} ${tTag(x)}</span>${tSpark(x)}
+      <span class="v">${i == null ? `${Math.round(x.s)}점<small>1개월 ${tPct(x.r[2])}</small>` : tPct(x.r[i])}</span>${ld ? `<span class="l">${ld}</span>` : ''}</button></li>`];
+  });
+  if (i != null) { const b = T.base.r[i], at = rows.findIndex(([v]) => S.ta ? v > b : v < b), li = [b, `<li class="tk0"><span>코스피</span>${tPct(b)}</li>`]; rows.splice(at < 0 ? rows.length : at, 0, li); }
+  $('thm').innerHTML = `<div class="ts"><p>지금 강한 테마는 ${J(best.slice(0, 3))}, 약한 테마는 ${J(best.slice(-3).reverse())}예요.</p>
+      <p class="m">${N}개 테마 중 강세 ${cnt(2)}개, 회복 중 ${cnt(1)}개, 주춤 ${cnt(-1)}개, 약세 ${cnt(-2)}개 · 최근 1개월 코스피(${tPct(T.base.r[2])})보다 오른 테마 ${L.filter(x => x.r[2] > T.base.r[2]).length}개</p>
+      ${upm.length ? `<p class="m">일주일 새 크게 올라온 테마: ${mv(upm)}</p>` : ''}${dnm.length ? `<p class="m">일주일 새 크게 밀린 테마: ${mv(dnm)}</p>` : ''}</div>
+    <div class="tp" role="group" aria-label="순위 기준">${['all', '0', '1', '2', '3'].map(k => `<button type="button" data-tp="${k}" class="${by === k ? 'on' : ''}" aria-pressed="${by === k}">${TP[k]}</button>`).join('')}</div>
+    <div class="bar"><span>${i == null ? '종합 점수 순위 · 화살표는 일주일 전과 비교' : `${TP[by]} 수익률 순위`}</span><button type="button" class="lnkb" data-ta>${S.ta ? '약한 순 ↑' : '강한 순 ↓'}</button></div>
+    <ul class="tl">${rows.map(x => x[1]).join('')}</ul>
+    <p class="hint" style="margin-top:12px">테마마다 시총이 가장 큰 국내 테마 ETF 하나를 대표로 써요(일부는 구성이 더 맞는 ETF). 종합 점수는 1주 30%, 1개월 40%, 3개월 30% 비중으로 테마끼리 비교한 0~100점이에요. 강세·약세는 대표 ETF 가격이 20일선과 60일선 위인지로 정해요. 최근 흐름을 정리한 것이고, 앞으로도 강할지는 알 수 없어요. ${esc(T.at)} 기준.</p>`;
+}
+function openTheme(x) {
+  const T = META.themes, N = T.list.length, g = TST[x.st], LD = leaders(x), ma = LD.filter(y => y.r['MA20이격'] != null), on = ma.filter(y => y.r['MA20이격'] > 0).length;
+  sheetRow = null; thBack = null;
+  const k0 = x.c.findIndex(v => v != null), c = x.c.slice(k0), b = T.base.c.slice(k0), d = T.d.slice(k0), n = c.length, p1 = c.map(v => (v / c[0] - 1) * 100), p2 = b.map(v => (v / b[0] - 1) * 100);
+  const W = 560, H = 250, p = {l: 4, r: 62, t: 12, b: 26}, all = [...p1, ...p2], lo = Math.min(...all), hi = Math.max(...all), X = i => p.l + i / (n - 1) * (W - p.l - p.r), Y = v => p.t + (hi - v) / (hi - lo || 1) * (H - p.t - p.b);
+  const row = ({r, w}) => `<button type="button" class="th" data-tk="${esc(r['티커'])}"><span><b>${esc(r['종목'])}</b><small>비중 ${w}%${r['매매표시'] ? ` · <span class="${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</span>` : ''}</small></span>${tri(r, ['ST일','ST주','ST월'], stBox)}<span>${tPct(r['등락률'])}</span><span>${tPct(r['수익률1M'])}</span></button>`;
+  const etf = [[x.e, x.en, x.cap], ...x.x].map(([t, nm, cap], i) => { const r = krRow(t), s = `<span><b>${esc(nm)}</b><small>${i ? '' : '대표 ETF · '}시총 ${Math.round(cap).toLocaleString('ko-KR')}억</small></span>`;
+    return r ? `<button type="button" class="th" data-tk="${esc(t)}">${s}<span></span><span>${tPct(r['등락률'])}</span><span>${tPct(r['수익률1M'])}</span></button>`
+      : `<a class="th" style="color:inherit;text-decoration:none" href="https://m.stock.naver.com/domestic/stock/${esc(t)}/total" target="_blank" rel="noopener">${s}<span></span><span></span><span class="rel">보기 ↗</span></a>`; }).join('');
+  $('sheet').innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(x.n)} 테마">
+    <div class="hd"><div><h2>${esc(x.n)}</h2><div class="sub">대표 ETF ${esc(x.en)}</div></div><button class="del" data-close style="font-size:22px;width:44px;height:44px" aria-label="닫기">✕</button></div>
+    <div class="vd" style="margin-top:10px"><h3>${tTag(x)} ${N}개 테마 중 ${x.k}위</h3><p>${g[2]} 일주일 전에는 ${x.p}위였어요.</p>${ma.length ? `<p class="nx">대장주 ${ma.length}개 중 ${on}개가 20일선 위에 있어요.</p>` : ''}</div>
+    <table class="tt"><thead><tr><th></th>${['오늘', '1주', '1개월', '3개월'].map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>
+      <tr><td><b>${esc(x.n)}</b></td>${x.r.map(v => `<td>${tPct(v)}</td>`).join('')}</tr><tr><td>코스피</td>${T.base.r.map(v => `<td>${tPct(v)}</td>`).join('')}</tr></tbody></table>
+    <div class="leg"><span><i></i>${esc(x.n)}</span><span><i class="m"></i>코스피</span></div>
+    <svg class="big" id="thBig" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.n)}와 코스피의 최근 ${n}거래일 수익률 비교">
+      ${[hi, 0, lo].filter((v, i, a) => i === 1 || Math.abs(Y(v) - Y(0)) > 18).map(v => `<line x1="${p.l}" x2="${W - p.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${W - p.r + 6}" y="${Y(v) + 5}" font-size="15" fill="var(--mute)">${ixPct(v)}</text>`).join('')}
+      <path d="${ixPath(p2, X, Y)}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="6 5"/><path d="${ixPath(p1, X, Y)}" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linejoin="round"/>
+      <text x="${p.l}" y="${H - 5}" font-size="15" fill="var(--mute)">${ixDay(d[0])}</text><text x="${W - p.r}" y="${H - 5}" font-size="15" text-anchor="end" fill="var(--mute)">${ixDay(d[n - 1])}</text>
+      <line id="thL" y1="${p.t}" y2="${H - p.b}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/></svg>
+    <div class="hint" id="thR" style="min-height:18px;font-size:13px">차트를 누르거나 밀면 그날까지의 수익률이 나와요.</div>
+    <div class="grp">대장주 · 대표 ETF가 많이 담은 순서</div>
+    <div class="th h"><span></span><span>슈퍼트렌드</span><span>오늘</span><span>1개월</span></div>${LD.map(row).join('') || '<p class="hint">종목 데이터를 불러오는 중이에요.</p>'}
+    <div class="grp" style="margin-top:18px">이 테마의 ETF</div>${etf}</div>`;
+  $('sheet').hidden = false;
+  const sv = $('thBig'), at = e => {
+    const q = sv.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - q.left) / q.width * W - p.l) / (W - p.l - p.r) * (n - 1)))), l = $('thL');
+    l.setAttribute('x1', X(i)); l.setAttribute('x2', X(i)); l.setAttribute('visibility', 'visible');
+    $('thR').innerHTML = `${ixDay(d[i])} · ${esc(x.n)} ${tPct(p1[i])} · 코스피 ${tPct(p2[i])}`;
+  };
+  sv.onpointerdown = at; sv.onpointermove = at;
+  $('sheet').querySelectorAll('[data-tk]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = krRow(b.dataset.tk); if (r) { openSheet(r); thBack = x; } });
+}
+$('thm').onclick = e => {
+  const p = e.target.closest('[data-tp]'), t = e.target.closest('[data-th]');
+  if (p) { S.tp = p.dataset.tp; drawTheme(); save(); } else if (e.target.closest('[data-ta]')) { S.ta = !S.ta; drawTheme(); save(); }
+  else if (t) openTheme(META.themes.list.find(x => x.n === t.dataset.th));
+};
+// 테마에서 연 종목을 닫으면 그 테마로 돌아간다
+$('sheet').addEventListener('click', e => {
+  if (!thBack) return; const x = thBack;
+  if (e.target.closest('[data-close]')) { e.stopImmediatePropagation(); openTheme(x); } else if (e.target === $('sheet')) thBack = null;
+}, true);
+
 // ---------- 상세 ----------
 const clamp = v => Math.max(0, Math.min(100, v));
 function board(r) {
@@ -941,13 +1047,14 @@ function setMode() {
 // ---------- 이벤트 ----------
 async function switchTo(m) {
   S.m = m; aiCtl?.abort(); aiMsg('');
-  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === (S.tm ? 'theme' : m)));
+  document.body.classList.toggle('thm', !!S.tm); $('thm').hidden = !S.tm; drawTheme();
   setMode(); drawIdx();
   if (!D[m]) $('tbl').innerHTML = '<tbody><tr><td class="empty">불러오는 중…</td></tr></tbody>';
   try { await load(m); } catch { $('tbl').innerHTML = '<tbody><tr><td class="empty">데이터를 불러오지 못했어요</td></tr></tbody>'; return; }
-  render();
+  render(); drawTheme();
 }
-$('seg').onclick = e => { const b = e.target.closest('button'); if (b) { S.q = ''; switchTo(b.dataset.m); } };
+$('seg').onclick = e => { const b = e.target.closest('button'); if (b) { S.q = ''; S.tm = b.dataset.m === 'theme'; switchTo(S.tm ? 'kr' : b.dataset.m); scrollTo(0, 0); } };
 let qt;
 $('q').oninput = e => { if (sample && S.ai) return; clearTimeout(qt); qt = setTimeout(() => { S.q = e.target.value; render(); }, 120); };
 $('askForm').onsubmit = e => { e.preventDefault(); if (sample && S.ai) aiSearch($('q').value); else { S.q = $('q').value; render(); } };
@@ -1089,7 +1196,7 @@ async function start(d) {
   if (d && d.m) { S = {...S, ...d}; fixState(); }
   try { META = await (await fetch('data/meta.json')).json(); } catch {}
   drawIdx();
-  switchTo(S.m || 'kr');
+  switchTo(S.tm ? 'kr' : S.m || 'kr');
   try { sample = await window.claude?.use?.('sample'); } catch { sample = null; }
   setMode();
   if (!$('sheet').hidden && sheetRow) openSheet(sheetRow);

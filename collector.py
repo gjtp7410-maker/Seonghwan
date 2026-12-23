@@ -709,6 +709,12 @@ def main(targets):
             traceback.print_exc()
             meta.setdefault(key, {})["error"] = f"{datetime.now(KST):%Y-%m-%d %H:%M} {e}"
             log(f"✘ {name} 실패: {e}")
+    if "kr" in targets:
+        try:
+            import themes
+            meta["themes"] = themes.build()
+        except Exception as e:
+            log("테마 순위 실패:", e)
     meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     return 0 if ok else 1
 
