@@ -556,7 +556,7 @@ function regime(x) {
   const n = x.m.length, first = s.findIndex(v => v != null);
   return x.rg = {s, now: cur, from: at > first ? at : null, next: pv !== cur ? pv : null, run, slope: (x.m[n - 1] / x.m[n - 21] - 1) * 100};
 }
-const rgWhy = {1: '매매 규칙의 승률이 가장 높았던 구간이에요.', 0: '방향이 뚜렷하지 않아 매수 신호가 자주 빗나가던 구간이에요.', [-1]: '새로 사는 건 쉬고, 보유 종목의 매도 기준만 챙기는 구간이에요.'};
+const rgWhy = {1: '과거 국내·미국 시험에서 매매 규칙의 평균 수익이 가장 컸던 구간이에요.', 0: '방향이 뚜렷하지 않은 구간이에요. 과거 국내·미국 시험에서 상승장보다 매수 신호가 더 자주 빗나갔어요.', [-1]: '가격도 120일선도 내려온 구간이에요. 새로 사기보다 보유 종목의 매도 기준을 먼저 챙기세요.'};
 function ixPath(a, X, Y) { let on = false; return a.map((v, i) => { if (v == null) { on = false; return ''; } const c = `${on ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; on = true; return c; }).join(''); }
 function ixScale(x, n, W, H, p) {
   const c = x.c.slice(-n), m = x.m.slice(-n), all = [...c, ...m.filter(v => v != null)], lo = Math.min(...all), hi = Math.max(...all);
