@@ -87,10 +87,11 @@ tbody tr:hover td{background:var(--hov)}
 .lists button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}.lists small{font-weight:600;color:var(--acc);font-size:12px}
 .st{color:light-dark(#c98a00,#f2b632);margin-right:3px}.fav{border:0;background:none;font-size:26px;line-height:1;width:44px;height:44px;color:var(--mute)}.fav.on{color:light-dark(#c98a00,#f2b632)}
 .vd{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.vd h3{margin:0 0 4px;font-size:17px}.vd p{margin:3px 0 0;font-size:13.5px}.vd .nx{color:var(--mute)}
-.rk td,.th.rk{filter:grayscale(1)}.rk td,.rk td *,.th.rk,.th.rk *{color:var(--mute)!important}.rkt{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 5px;margin-left:5px;border-radius:5px;background:var(--line);vertical-align:1px}
-:root{--gd:light-dark(#8a5a00,#f2c94c);--gdb:light-dark(#fbeec6,#33290d);--gdl:light-dark(#d9a514,#d9a514)}
-.gd td:first-child{box-shadow:inset 3px 0 0 var(--gdl)}.gd td{background:color-mix(in srgb,var(--gdl) 13%,var(--bg))}.gd .nm,.th.gd b{color:var(--gd)}.th.gd{background:color-mix(in srgb,var(--gdl) 13%,var(--bg))}.gdt{background:var(--gdl)!important;color:#2b1d00!important}.rkb.gdb{background:var(--gdb);border-color:var(--gdl)}.rkb.gdb>b{color:var(--gd)}
-.rkb{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0 12px;font-size:13.5px}.rkb.on{background:var(--line)}.rkb ul{margin:4px 0 6px;padding-left:18px}.rkb li{margin:2px 0}.rkb .hint{margin:4px 0 0}
+/* 회색=위험, 황금색=우량: 줄 배경만 칠하고 글자·점수 색은 건드리지 않는다 */
+:root{--rkc:light-dark(#e4e6ea,#2c3038);--gdc:light-dark(#fbe9ae,#40330c)}
+.rk td,.rk td:first-child,.th.rk{background:var(--rkc)}.gd td,.gd td:first-child,.th.gd{background:var(--gdc)}
+.rkb.gdb{background:var(--gdc);border-color:transparent}
+.rkb{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0 12px;font-size:13.5px}.rkb.on{background:var(--rkc);border-color:transparent}.rkb ul{margin:4px 0 6px;padding-left:18px}.rkb li{margin:2px 0}.rkb .hint{margin:4px 0 0}
 .sbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sbx{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.sbx>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600}.sbx b{font-size:24px;font-variant-numeric:tabular-nums}.sbx b small{font-size:12px;margin-left:1px}.sbx s{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 6px}.sbx u{display:block;height:100%;border-radius:3px}.sbx p{margin:0;font-size:12px;color:var(--mute)}
 .wv text{paint-order:stroke;stroke:var(--bg2);stroke-width:4px;stroke-linejoin:round}
 .tgt{font-size:22px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}.tgt small{font-size:13px;font-weight:500;color:var(--mute)}.tgs{display:grid;gap:2px}.tgs div{display:flex;justify-content:space-between;font-size:13px;padding:5px 8px;border-radius:7px;color:var(--mute)}.tgs div.on{background:var(--bg);color:var(--ink)}.tgs b{font-variant-numeric:tabular-nums}
@@ -579,9 +580,9 @@ function render(keepLimit) {
   const show = showCols();
   const th = `<th data-k="__name">종목</th>` + show.map(k => `<th data-k="${esc(k)}" title="${esc(DESC[k] || k)}" class="${st.sort.key === k ? 'on' : ''}">${esc({'매수점수': '매수', '매도점수': '매도'}[k] || lab(k))}${st.sort.key === k ? (st.sort.dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('');
   const body = view.slice(0, limit).map((r, i) =>
-    `<tr data-i="${i}"${RK(r).length ? ' class="rk"' : GD(r).length ? ' class="gd"' : ''}><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${S.fav[S.m][r['티커']] ? '<span class="st">★</span>' : ''}${esc(cfg.main(r))}${RK(r).length ? '<span class="rkt">제외</span>' : GD(r).length ? '<span class="rkt gdt">우량</span>' : ''}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
+    `<tr data-i="${i}"${RK(r).length ? ' class="rk"' : GD(r).length ? ' class="gd"' : ''}><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${S.fav[S.m][r['티커']] ? '<span class="st">★</span>' : ''}${esc(cfg.main(r))}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
     show.map(k => cell(r, k)).join('') + '</tr>').join('');
-  $('rkHint').textContent = `${S.m === 'kr' ? '황금색 ‘우량’은 3년 동안 실적이 계속 늘고 ROE가 높으며 빚이 적은 종목이에요. ' : ''}회색 ‘제외’ 표시는 ${{kr: '관리종목, 자본잠식, 3년 연속 영업적자', us: '상장 유지 요건 미달, 보고서 제출 지연, 주가 1달러 미만', crypto: '바이낸스 모니터링 태그, 업비트 거래유의'}[S.m]} 같은 위험 사유가 있는 ${S.m === 'crypto' ? '코인' : '종목'}이에요. 누르면 이유가 나와요.`;
+  $('rkHint').textContent = `${S.m === 'kr' ? '황금색 배경은 3년 동안 실적이 계속 늘고 ROE가 높으며 빚이 적은 우량 종목이에요. ' : ''}회색 배경은 ${{kr: '관리종목, 자본잠식, 3년 연속 영업적자', us: '상장 유지 요건 미달, 보고서 제출 지연, 주가 1달러 미만', crypto: '바이낸스 모니터링 태그, 업비트 거래유의'}[S.m]} 같은 위험 사유가 있는 ${S.m === 'crypto' ? '코인' : '종목'}이에요. 누르면 이유가 나와요.`;
   $('rkHint').hidden = !view.slice(0, limit).some(r => RK(r).length || GD(r).length);
   $('tw').classList.toggle('nost', limit > 300); $('tw').classList.toggle('vs', st.view === '신호');
   $('tbl').innerHTML = body ? `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>` : `<tbody><tr><td class="empty" style="position:static;max-width:none;white-space:normal;line-height:1.7">${emptyMsg(st)}</td></tr></tbody>`;
