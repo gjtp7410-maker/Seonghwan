@@ -5,7 +5,7 @@ import lab,score as S,backtest as B
 from collector import fchart,log
 from indicators import rma,supertrend,sqzmom,true_range,wavetrend
 AGG={**B.AGG,"volume":"sum"}
-BS=(50,60,70,80,85,90,95);SS=(80,85,90,95,98,99,100.5)
+BANDS=[("전체",0,101)]+[(f"{a}~{b if b<101 else 100}",a,b) for a,b in((0,30),(30,40),(40,50),(50,60),(60,70),(70,80),(80,90),(90,101))]+[(f"{a}이상",a,101) for a in(40,50,60,70,80)];SQ=(60,70,80,85,90,95,98,99)
 CFG={}
 def work(a):
     k,d=a;m=CFG["m"]
@@ -14,17 +14,23 @@ def work(a):
         b,s,dv,_=S.ind40(d);GD=np.column_stack([b[:,S._pos(S.BUY,g)].mean(1) for g in S.BUY]+[s[:,S._pos(S.SELL,g)].mean(1) for g in S.SELL])
         liq=(d["close"]*d["volume"]).rolling(20).mean().to_numpy()>=CFG["lim"];liq[:CFG["w0"]]=False
         if not liq.any(): return None
-        need=pd.Series(liq).rolling(60,min_periods=1).max().to_numpy()>0;HF={}
+        # 물어본 조건: 화면에 보이는 그대로(진행 중인 주·월봉 포함) 슈퍼트렌드 일·주·월 매수 + SQZMOM 일·주·월 연초록
+        sw,cw,*_=lab.asof(d,"W-SUN");sm,cm,*_=lab.asof(d,"M");ST=(T==1)&(sw==1)&(sm==1)&(col==2)&(cw==2)&(cm==2);ST[:CFG["w0"]]=False;HF={}
+        if not (ST&liq).any(): return None
         for t,per in(("W","W-SUN"),("M","M")):
             lb=d.index.to_period(per);X=d.groupby(lb).agg(AGG);g=d.groupby(lb);HF[t]=({x:X[x].to_numpy(float) for x in X},X.index.get_indexer(lb),g["open"].transform("first").to_numpy(),g["high"].cummax().to_numpy(),g["low"].cummin().to_numpy(),g["volume"].cumsum().to_numpy())
         def htf(t,i):
             X,pos,O,Hh,Ll,V=HF[t];p=pos[i];z=max(0,p-129)
             return S.last_groups({"open":np.r_[X["open"][z:p],O[i]],"high":np.r_[X["high"][z:p],Hh[i]],"low":np.r_[X["low"][z:p],Ll[i]],"close":np.r_[X["close"][z:p],c[i]],"volume":np.r_[X["volume"][z:p],V[i]]})
-        by=np.full(n,np.nan);se=np.full(n,np.nan)
-        for i in np.where(need)[0]: by[i],se[i]=S.raw_scores(S.blend(GD[i],htf("W",i),htf("M",i)),on[i],age[i],gain[i] if on[i] else 0,dv[i])
-        ok_=np.isfinite(by);by,se=(np.where(ok_,x,np.nan) for x in S.final_scores(np.nan_to_num(by),np.nan_to_num(se),on,age,m))
-        f20=np.full(n,np.nan);f20[:-21]=o[21:]/o[1:-20]-1;lo=pd.Series(l)[::-1].rolling(20).min()[::-1].to_numpy();dd=np.full(n,np.nan);dd[:-1]=lo[1:]/o[1:]-1
-        CAL=[(d.index[i],by[i],se[i],on[i],f20[i],dd[i]) for i in np.where(liq&ok_&np.isfinite(f20)&np.isfinite(dd))[0][::5]]
+        by=np.full(n,np.nan);se=np.full(n,np.nan);dn=np.zeros(n,bool)
+        def SC(i):
+            if not dn[i]:
+                dn[i]=True;x,y=S.raw_scores(S.blend(GD[i],htf("W",i),htf("M",i)),on[i],age[i],gain[i] if on[i] else 0,dv[i])
+                if np.isfinite(x) and np.isfinite(y): x,y=S.final_scores(np.array([x]),np.array([y]),on[i:i+1],age[i:i+1],m);by[i],se[i]=x[0],y[0]
+            return se[i]
+        for i in np.where(ST&liq)[0]: SC(i)
+        ix=CFG["ix"].get(CFG["mk"].get(k,"KOSPI") if m=="kr" else m);ix=ix.reindex(d.index,method="ffill").to_numpy(float) if ix is not None else np.full(n,np.nan)
+        CAL=[(d.index[i],by[i],se[i]) for i in np.where(ST&liq&np.isfinite(by))[0]]
         dt=d.index.to_numpy();R=[]
         def sim(nm,ent,ex):
             """ent·ex: 봉 마감 때 판단 → 다음 봉 시가. 공통 손절 -10%"""
@@ -35,27 +41,15 @@ def work(a):
                 for t in range(i+1,n-1):
                     hi=max(hi,c[t])
                     if c[t]<.9*p or ex(t,p,hi): x=t+1;r=o[t+1]/p-1;break
-                R.append((nm,dt[i+1],dt[x],r-CFG["fee"],x-i-1));j=x
+                R.append((nm,dt[i+1],dt[x],r-CFG["fee"],x-i-1,ix[x]/ix[i+1]-1));j=x
         now=lambda t,p,hi:W[t]==-1 or(hi>=2*p and c[t]<.75*hi)
-        up=lambda q,lv:(q>=lv)&~np.r_[False,q[:-1]>=lv]
-        for bq in BS:
-            e=up(by,bq)
-            for sq in SS:
-                if sq<=100: sim(f"매수{bq}|매도{sq}|점수만",e,lambda t,p,hi:se[t]>=sq)
-                sim(f"매수{bq}|매도{sq if sq<=100 else '없음'}|지금규칙도",e,lambda t,p,hi:se[t]>=sq or now(t,p,hi))
         nw=lambda x:x&~np.r_[False,x[:-1]]
-        sim("기준|기본형 새신호|지금규칙",nw(on&(col!=-1)&(col!=0)),now);sim("기준|일주월 새신호|지금규칙",nw(on),now)
-        for sq in SS[:-1]: sim(f"기준|일주월 새신호|매도{sq}+지금규칙",nw(on),lambda t,p,hi:se[t]>=sq or now(t,p,hi))
-        if m!="crypto": # 카드의 매수 자리: 삼중 신호 → 5일선 첫 눌림 + 과열 아님 + 지수 120일선 위
-            sw,cw,*_=lab.asof(d,"W-SUN");sm,cm,*_=lab.asof(d,"M");tri=(T==1)&(sw==1)&(col==2)&(cw==2)&(cm==2)&(sm==-1);wt=wavetrend(h,l,c);m5=pd.Series(c).rolling(5).mean().to_numpy();mu=CFG["up"][CFG["mk"].get(k,"KOSPI") if m=="kr" else "SPY"].reindex(d.index,method="ffill").fillna(False).to_numpy(bool);E=np.zeros(n,bool);E2=E.copy()
-            for i in np.where(nw(tri))[0]:
-                for j in range(i+1,min(i+20,n)):
-                    if T[j]==-1: break
-                    if l[j]<=m5[j]: E2[j]=wt[j]<60;E[j]=E2[j] and mu[j];break
-            sim("기준|카드 매수 자리|지금규칙",E,now);sim("기준|카드 매수 자리(시장조건 없이)|지금규칙",E2,now)
-        # 같은 종목을 아무 때나 사서 60봉 보유
-        for i in np.where(liq)[0][::60]:
-            if i+61<n: R.append(("기준|아무 때나 60봉 보유",dt[i+1],dt[i+61],o[i+61]/o[i+1]-1-CFG["fee"],60))
+        for bn,lo_,hi_ in BANDS:
+            e=nw(ST&(by>=lo_)&(by<hi_))
+            sim(f"{bn}|없음|지금규칙",e,now)
+            for sq in SQ:
+                q=e&(se<sq);sim(f"{bn}|{sq}|점수만",q,lambda t,p,hi:SC(t)>=sq);sim(f"{bn}|{sq}|지금규칙도",q,lambda t,p,hi:now(t,p,hi) or SC(t)>=sq)
+        sim("새로 켜진 날|없음|지금규칙",nw(ST),now)
         return R,CAL
     except Exception as ex: return repr(ex)[:300]
 def main():
@@ -64,8 +58,10 @@ def main():
     if m=="kr": CFG["mk"]=full.assign(t=full["티커"].astype(str).str.zfill(6)).set_index("t")["시장"].to_dict();IX={k:(lambda x:pd.Series(x["close"].to_numpy(float),index=pd.to_datetime(x["date"].astype(int).astype(str))))(fchart(k,"day",2700)) for k in("KOSPI","KOSDAQ")}
     elif m=="us": import yfinance as yf;x=yf.Ticker("SPY").history(period="10y")["Close"];x.index=x.index.tz_localize(None).normalize();CFG["mk"]={};IX={"SPY":x}
     else: IX={}
-    CFG["up"]={k:x>x.rolling(120).mean() for k,x in IX.items()}
+    if m=="crypto": CFG["mk"]={};IX={"crypto":H["BTCUSDT"]["close"]} if "BTCUSDT" in H else {};print(list(H)[:2],len(IX))
+    if m=="us": IX={"us":IX["SPY"]}
+    CFG["ix"]=IX;CFG["up"]={k:x>x.rolling(120).mean() for k,x in IX.items()}
     t=time.time();r=work(next(iter(H.items())));print("첫 종목",round(time.time()-t,1),"초",r if isinstance(r,str) else "")
     with mp.get_context("fork").Pool(4) as p: Z=p.map(work,list(H.items()),chunksize=2)
-    er=[z for z in Z if isinstance(z,str)];print("ERR",len(er),er[:3]);Z=[z for z in Z if isinstance(z,tuple)];C=pd.DataFrame([x for z in Z for x in z[1]],columns=["dt","by","se","on","f20","dd"]);C["m"]=m;C.to_pickle("cal.pkl");R=pd.DataFrame([x for z in Z for x in z[0]],columns=["nm","a","b","r","k"]);R["nm"]=R.nm.astype("category");R["m"]=m;R.to_pickle("out.pkl");log("끝",len(R),{k:x.pct_change().add(1).prod()-1 for k,x in IX.items()})
+    er=[z for z in Z if isinstance(z,str)];print("ERR",len(er),er[:3]);Z=[z for z in Z if isinstance(z,tuple)];C=pd.DataFrame([x for z in Z for x in z[1]],columns=["dt","by","se"]);C["m"]=m;C.to_pickle("cal.pkl");R=pd.DataFrame([x for z in Z for x in z[0]],columns=["nm","a","b","r","k","x"]);R["nm"]=R.nm.astype("category");R["m"]=m;R.to_pickle("out.pkl");log("끝",len(R),{k:x.pct_change().add(1).prod()-1 for k,x in IX.items()})
 if __name__=="__main__": main()
