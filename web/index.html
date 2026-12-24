@@ -87,6 +87,8 @@ tbody tr:hover td{background:var(--hov)}
 .lists button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}.lists small{font-weight:600;color:var(--acc);font-size:12px}
 .st{color:light-dark(#c98a00,#f2b632);margin-right:3px}.fav{border:0;background:none;font-size:26px;line-height:1;width:44px;height:44px;color:var(--mute)}.fav.on{color:light-dark(#c98a00,#f2b632)}
 .vd{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.vd h3{margin:0 0 4px;font-size:17px}.vd p{margin:3px 0 0;font-size:13.5px}.vd .nx{color:var(--mute)}
+.rk td,.th.rk{filter:grayscale(1)}.rk td,.rk td *,.th.rk,.th.rk *{color:var(--mute)!important}.rkt{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 5px;margin-left:5px;border-radius:5px;background:var(--line);vertical-align:1px}
+.rkb{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0 12px;font-size:13.5px}.rkb.on{background:var(--line)}.rkb ul{margin:4px 0 6px;padding-left:18px}.rkb li{margin:2px 0}.rkb .hint{margin:4px 0 0}
 .sbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sbx{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.sbx>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600}.sbx b{font-size:24px;font-variant-numeric:tabular-nums}.sbx b small{font-size:12px;margin-left:1px}.sbx s{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 6px}.sbx u{display:block;height:100%;border-radius:3px}.sbx p{margin:0;font-size:12px;color:var(--mute)}
 .wv text{paint-order:stroke;stroke:var(--bg2);stroke-width:4px;stroke-linejoin:round}
 .tgt{font-size:22px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}.tgt small{font-size:13px;font-weight:500;color:var(--mute)}.tgs{display:grid;gap:2px}.tgs div{display:flex;justify-content:space-between;font-size:13px;padding:5px 8px;border-radius:7px;color:var(--mute)}.tgs div.on{background:var(--bg);color:var(--ink)}.tgs b{font-variant-numeric:tabular-nums}
@@ -228,6 +230,7 @@ button.th:hover{background:var(--hov)}.th>span:nth-child(n+3){text-align:right;f
   </div>
 
   <p class="hint" id="vHint" style="margin:0 0 8px" hidden></p>
+  <p class="hint" id="rkHint" style="margin:0 0 8px" hidden>회색 ‘제외’ 종목은 관리종목, 자본잠식, 3년 연속 적자처럼 투자에서 빼는 게 나은 사유가 있어요. 누르면 이유가 나와요.</p>
   <div class="bar"><span><b id="cnt">-</b> <span id="tot"></span></span><span id="sortInfo"></span></div>
   <div class="tw" id="tw"><table id="tbl"></table></div>
   <button class="more" id="more" hidden>더 보기</button>
@@ -572,8 +575,9 @@ function render(keepLimit) {
   const show = showCols();
   const th = `<th data-k="__name">종목</th>` + show.map(k => `<th data-k="${esc(k)}" title="${esc(DESC[k] || k)}" class="${st.sort.key === k ? 'on' : ''}">${esc({'매수점수': '매수', '매도점수': '매도'}[k] || lab(k))}${st.sort.key === k ? (st.sort.dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('');
   const body = view.slice(0, limit).map((r, i) =>
-    `<tr data-i="${i}"><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${S.fav[S.m][r['티커']] ? '<span class="st">★</span>' : ''}${esc(cfg.main(r))}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
+    `<tr data-i="${i}"${RK(r).length ? ' class="rk"' : ''}><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${S.fav[S.m][r['티커']] ? '<span class="st">★</span>' : ''}${esc(cfg.main(r))}${RK(r).length ? '<span class="rkt">제외</span>' : ''}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
     show.map(k => cell(r, k)).join('') + '</tr>').join('');
+  $('rkHint').hidden = !view.slice(0, limit).some(r => RK(r).length);
   $('tw').classList.toggle('nost', limit > 300); $('tw').classList.toggle('vs', st.view === '신호');
   $('tbl').innerHTML = body ? `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>` : `<tbody><tr><td class="empty" style="position:static;max-width:none;white-space:normal;line-height:1.7">${emptyMsg(st)}</td></tr></tbody>`;
   $('more').hidden = view.length <= limit;
@@ -767,7 +771,7 @@ function openTheme(x) {
   sheetRow = null; thBack = null;
   const k0 = x.c.findIndex(v => v != null), c = x.c.slice(k0), b = T.base.c.slice(k0), d = T.d.slice(k0), n = c.length, p1 = c.map(v => (v / c[0] - 1) * 100), p2 = b.map(v => (v / b[0] - 1) * 100);
   const W = 560, H = 250, p = {l: 4, r: 62, t: 12, b: 26}, all = [...p1, ...p2], lo = Math.min(...all), hi = Math.max(...all), X = i => p.l + i / (n - 1) * (W - p.l - p.r), Y = v => p.t + (hi - v) / (hi - lo || 1) * (H - p.t - p.b);
-  const row = ({r, w}) => `<button type="button" class="th" data-tk="${esc(r['티커'])}"><span><b>${esc(r['종목'])}</b><small>비중 ${w}%${r['매매표시'] ? ` · <span class="${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</span>` : ''}</small></span>${tri(r, ['ST일','ST주','ST월'], stBox)}<span>${tPct(r['등락률'])}</span><span>${tPct(r['수익률1M'])}</span></button>`;
+  const row = ({r, w}) => `<button type="button" class="th${RK(r).length ? ' rk' : ''}" data-tk="${esc(r['티커'])}"><span><b>${esc(r['종목'])}</b><small>비중 ${w}%${r['매매표시'] ? ` · <span class="${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</span>` : ''}</small></span>${tri(r, ['ST일','ST주','ST월'], stBox)}<span>${tPct(r['등락률'])}</span><span>${tPct(r['수익률1M'])}</span></button>`;
   const etf = [[x.e, x.en, x.cap], ...x.x].map(([t, nm, cap], i) => { const r = krRow(t), s = `<span><b>${esc(nm)}</b><small>${i ? '' : '대표 ETF · '}시총 ${Math.round(cap).toLocaleString('ko-KR')}억</small></span>`;
     return r ? `<button type="button" class="th" data-tk="${esc(t)}">${s}<span></span><span>${tPct(r['등락률'])}</span><span>${tPct(r['수익률1M'])}</span></button>`
       : `<a class="th" style="color:inherit;text-decoration:none" href="https://m.stock.naver.com/domestic/stock/${esc(t)}/total" target="_blank" rel="noopener">${s}<span></span><span></span><span class="rel">보기 ↗</span></a>`; }).join('');
@@ -841,6 +845,10 @@ function board(r) {
 const px_ = (v, m = S.m) => esc(fmt(v, M[m].price));
 const pc = v => `${v > 0 ? '+' : ''}${v.toFixed(Math.abs(v) >= 100 ? 0 : 1)}%`;
 // 한 줄 판단 + 이유 + 판단이 바뀌는 조건
+// 위험 종목: meta.json의 risk. x = 회색으로 빼는 사유, w = 주의할 점
+const RK = (r, k = 'x') => (META.risk?.[S.m]?.[k]?.[r['티커']] || []).map(i => META.risk.t[i]);
+const riskBox = r => { const x = RK(r), w = RK(r, 'w'), li = a => `<ul>${a.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`;
+  return x.length || w.length ? `<div class="rkb${x.length ? ' on' : ''}"><b>${x.length ? '투자 제외: 위험 사유가 있어요' : '주의할 점'}</b>${li(x)}${x.length && w.length ? `<b>주의할 점</b>` : ''}${li(w)}<p class="hint">거래소·재무 자료 ${esc(META.risk.at || '')} 확인${S.m === 'kr' ? '. 감사의견은 거래소가 관리종목이나 환기종목으로 올린 것만, 유상증자·전환사채·최대주주 변경은 아직 확인하지 않아요' : ''}.</p></div>` : ''; };
 function verdict(r) {
   const p = r[M[S.m].price], b = r['매수가'], act = r['매매표시'], base = r['기본신호'], far = r['신호후등락'], mk = r['시장상승'] === 1, wt = r['웨이브트렌드'];
   let t, c = '', why, nx = '';
@@ -859,6 +867,7 @@ function verdict(r) {
   else if (base === 2 && far > 20) { t = '추격매수 주의'; c = 'red'; why = `신호가 난 ${px_(r['기본가'])}보다 이미 ${pc(far).slice(1)} 올랐어요.`; nx = '새 신호가 다시 뜨고 5일선까지 눌릴 때를 기다리는 편이 규칙에 맞아요.'; }
   else if (act < 0) { t = '관망'; why = '마감된 주봉 슈퍼트렌드가 매도예요.'; nx = '주봉 슈퍼트렌드가 매수로 바뀌면 다시 봐요.'; }
   else { t = '관망'; why = base === 2 ? `상승 추세지만 매수 신호가 새로 뜬 자리는 아니에요.` : '주봉은 매수지만 매수 신호가 다 모이지 않았어요.'; nx = '일·주·월봉 SQZMOM이 모두 연초록이 되면 눌림을 기다려요.'; }
+  if (!b && RK(r).length) { t = '매수 제외'; c = ''; why = '위험 사유가 있어서 매수 신호가 떠도 사지 않는 편이 안전해요.'; nx = ''; }
   let s = '';
   if (base && r['기본시각']) s = `<p class="nx">기본형 신호: ${when(r['기본시각'])} 마감 봉(${px_(r['기본가'])})에서 확정, 지금 ${pc(far)}${r['기본경과'] === 0 ? ' · <b class="lime">새로 확정</b>' : ''}${r['기본발견'] ? ` · 스캐너가 처음 찾은 시각 ${when(r['기본발견'])}` : ''}</p>`;
   else if (base === 1) s = '<p class="nx">기본형 신호: <b class="rel">잠정</b>. 아직 마감되지 않은 봉까지 봐야 조건이 맞아요.</p>';
@@ -1018,6 +1027,7 @@ function openSheet(r) {
     <div class="hd"><div class="sym">${avatar(cfg.main(r))}<div><h2>${esc(cfg.main(r))}</h2><div class="sub">${esc(cfg.sub(r))}</div></div></div><div style="display:flex;flex:none"><button class="fav ${S.fav[S.m][r['티커']] ? 'on' : ''}" data-fav aria-pressed="${!!S.fav[S.m][r['티커']]}" aria-label="즐겨찾기">${S.fav[S.m][r['티커']] ? '★' : '☆'}</button><button class="del" data-close style="font-size:22px;width:44px;height:44px" aria-label="닫기">✕</button></div></div>
     <div class="px">${esc(fmt(r[cfg.price], cfg.price))} <small style="font-size:13px;color:var(--mute)">${cfg.cur}</small>
       <span class="${tone(r[cfg.chg], cfg.chg)}" style="font-size:15px;margin-left:6px">${esc(fmt(r[cfg.chg], cfg.chg))}%</span></div>
+    ${riskBox(r)}
     ${scoreBox(r, S.m)}
     ${verdict(r)}
     ${sellPlan(r, r[cfg.price], S.m)}

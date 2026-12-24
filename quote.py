@@ -103,6 +103,8 @@ except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴
     print("테마 실패", repr(e)[:300], flush=True)
     if meta.get("themes"):
         res["themes"] = meta["themes"]
+if meta.get("risk"):  # 회색으로 표시할 위험 종목
+    res["risk"] = meta["risk"]
 for k in ("kr", "us", "crypto"):  # 보유 탭용 고점 기록은 그대로 전달
     f = SRC / f"peaks_{k}.json"
     if f.exists():

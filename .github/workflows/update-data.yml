@@ -55,6 +55,12 @@ jobs:
           echo "대상: $T"
           python collector.py $T
 
+      - name: 위험 종목 확인 (하루 한 번)
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 12
+        run: python risk.py
+
       - name: 저장
         if: always()
         run: |
