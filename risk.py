@@ -1,5 +1,5 @@
 """투자에서 빼는 게 나은 종목 표시: 거래소 공시(KIND)·네이버 재무·나스닥 상태·바이낸스·업비트에서 하루 한 번 모아 data/risk.json에 저장.
-x = 회색으로 표시하는 사유, w = 회색은 아니지만 주의할 점"""
+x = 회색으로 표시하는 사유, w = 회색은 아니지만 주의할 점, g = 황금색으로 표시하는 우량 조건(국내만)"""
 import html
 import json
 import re
@@ -15,6 +15,7 @@ from collector import BINANCE, DATA, KST, UA, get, log
 
 KIND = "https://kind.krx.co.kr/investwarn/"
 KH = {**UA, "Referer": "https://kind.krx.co.kr/", "X-Requested-With": "XMLHttpRequest"}
+VER = 2  # 기준을 바꾸면 올려서 그날 다시 확인하게 한다
 norm = lambda s: re.sub(r"\s|\(주\)|㈜", "", html.unescape(str(s))).upper()
 
 
@@ -61,7 +62,7 @@ def kr():
     D = [dict(zip(J["columns"], r)) for r in J["data"]]
     D = [d for d in D if d["시장"] != "ETF"]
     byname = {norm(d["종목"]): d["티커"] for d in D}
-    X, W, src = {}, {}, {}
+    X, W, G, src = {}, {}, {}, {}
     add = lambda t, c, s: (lambda L: s in L or L.append(s))(t.setdefault(c, []))
     today = datetime.now(KST)
     year = {"fromDate": f"{today - timedelta(days=365):%Y-%m-%d}", "toDate": f"{today:%Y-%m-%d}"}
@@ -103,7 +104,7 @@ def kr():
         elif p >= 5:
             add(W, c, f"공시위반 벌점 {p:g}점 (1년)")
 
-    halted = set()
+    halted, cnt = set(), Counter()
     for m in ("KOSPI", "KOSDAQ"):
         pg = 1
         while True:
@@ -121,7 +122,9 @@ def kr():
         try:
             f = get(f"https://m.stock.naver.com/api/stock/{c}/finance/annual", retries=2, timeout=12).json()["financeInfo"]
             ks = sorted(t["key"] for t in f["trTitleList"] if t["isConsensus"] == "N")
-            return c, (ks, {r["title"]: [num((r["columns"].get(k) or {}).get("value")) for k in ks] for r in f["rowList"]})
+            es = sorted(t["key"] for t in f["trTitleList"] if t["isConsensus"] == "Y")[:1]  # 올해 증권사 예상
+            est = {r["title"]: num((r["columns"].get(es[0]) or {}).get("value")) for r in f["rowList"]} if es else {}
+            return c, (ks, est, {r["title"]: [num((r["columns"].get(k) or {}).get("value")) for k in ks] for r in f["rowList"]})
         except Exception:
             return c, None
 
@@ -134,7 +137,7 @@ def kr():
             add(X, c, "거래정지 중")
         if not F.get(c):
             continue
-        ks, f = F[c]
+        ks, est, f = F[c]
         last = lambda k: (f.get(k) or [None])[-1]
         ni, op, sales, mg = (f.get(k) or [] for k in ("당기순이익", "영업이익", "매출액", "영업이익률"))
         # 자본잠식 50%는 거래소 공시(위 관리·환기종목)로 확인. 여기서는 마지막 사업연도 자기자본이 마이너스인 경우만.
@@ -159,7 +162,24 @@ def kr():
             add(X, c, f"시가총액 {lim}억 원 미만")
         if p is not None and p < 1000 and "1,000원" not in have:
             add(X, c, "주가 1,000원 미만")
-    return X, W, src
+        # 우량: ①매출·영업이익 3개년 계속 증가 ②영업이익률이 3개년 전보다 낮지 않음 ③ROE 3년 모두 10% 이상 ④부채비율 100% 이하(금융회사 제외)
+        roe, debt = (f.get("ROE") or [])[-3:], last("부채비율")
+        up = lambda v: len(v) >= 3 and all(x is not None for x in v[-3:]) and 0 < v[-3] < v[-2] < v[-1]
+        bank = bool(re.search("은행|보험|금융 지원|신탁", str(d.get("업종"))) or re.search("금융지주|금융$|증권|은행|보험|생명$|화재|캐피탈|카드$", d["종목"]))
+        ok3 = len(ks) >= 3 and int(ks[-1][:4]) - int(ks[-3][:4]) == 2 and ks[-1] >= f"{today.year - 2}12"
+        q = [ok3 and up(sales) and up(op), ok3 and len(mg) >= 3 and None not in mg[-3:] and mg[-1] >= mg[-3],
+             ok3 and len(roe) == 3 and None not in roe and min(roe) >= 10, bank or (debt is not None and 0 <= debt <= 100)]
+        cnt.update([i for i, v in enumerate(q, 1) if v])
+        if all(q) and c not in X:
+            y = f"{ks[-3][2:4]}~{ks[-1][2:4]}년"
+            G[c] = [f"매출 {sales[-3]:,.0f}→{sales[-2]:,.0f}→{sales[-1]:,.0f}억 원 ({y})", f"영업이익 {op[-3]:,.0f}→{op[-2]:,.0f}→{op[-1]:,.0f}억 원",
+                    f"영업이익률 {mg[-3]:.1f}→{mg[-2]:.1f}→{mg[-1]:.1f}%", f"ROE {roe[0]:.1f}→{roe[1]:.1f}→{roe[2]:.1f}%",
+                    "부채비율 기준 제외 (금융회사)" if bank else f"부채비율 {debt:.0f}%"]
+            e = est.get("영업이익")
+            if e is not None and e < op[-1]:
+                add(W, c, f"올해 영업이익은 {op[-1]:,.0f}→{e:,.0f}억 원으로 줄어들 전망 (증권사 예상)")
+    log("  우량", len(G), "조건별", dict(cnt), [n["종목"] for n in D if n["티커"] in G][:60])
+    return X, W, G, src
 
 
 def us():
@@ -185,7 +205,7 @@ def us():
             X[c] = w
         if d.get("PBR") is not None and d["PBR"] < 0:
             W[c] = ["자기자본이 마이너스 (자사주 매입 때문일 수도 있음)"]
-    return X, W, src
+    return X, W, {}, src
 
 
 def crypto():
@@ -208,14 +228,14 @@ def crypto():
         w = ["바이낸스 모니터링 태그 (상장폐지 위험 관찰)"] * (base(t) in mon) + ["업비트 거래유의종목"] * (base(t) in up)
         if w:
             X[t] = w
-    return X, {}, src
+    return X, {}, {}, src
 
 
 def pack(o):
     """카드용으로 줄이기: 사유 글자는 한 번만 저장하고 종목마다 번호로 적는다"""
     t = {}
     ix = lambda L: [t.setdefault(s, len(t)) for s in L]
-    z = {k: {a: {c: ix(v) for c, v in o[k][a].items()} for a in ("x", "w")} for k in ("kr", "us", "crypto") if o.get(k)}
+    z = {k: {a: {c: ix(v) for c, v in o[k][a].items()} for a in ("x", "w", "g") if o[k].get(a)} for k in ("kr", "us", "crypto") if o.get(k)}
     return {"at": o.get("at"), "t": list(t), **z}
 
 
@@ -226,13 +246,13 @@ def main(force=False):
     except Exception:
         old = {}
     now = datetime.now(KST)
-    if not force and old.get("day") == f"{now:%Y-%m-%d}" and not old.get("retry"):
+    if not force and old.get("day") == f"{now:%Y-%m-%d}" and old.get("v") == VER and not old.get("retry"):
         log("위험 종목: 오늘 이미 확인함")
         return
-    out = {"day": f"{now:%Y-%m-%d}", "at": f"{now:%m-%d %H:%M}", "retry": False}
+    out = {"v": VER, "day": f"{now:%Y-%m-%d}", "at": f"{now:%m-%d %H:%M}", "retry": False}
     for k, f in (("kr", kr), ("us", us), ("crypto", crypto)):
         try:
-            x, w, src = f()
+            x, w, g, src = f()
             log("위험 종목", k, len(x), "주의", len(w), src, Counter(re.split(r"[:(\d]", s)[0].strip() for v in x.values() for s in v).most_common(16))
             if any(v is None or v == 0 for v in src.values()) and old.get(k) and k in old:  # 출처 하나라도 비면 이전 결과를 쓰고 다음 수집 때 다시
                 bad = [n for n, v in src.items() if not v]
@@ -241,7 +261,7 @@ def main(force=False):
                     out[k] = old[k]
                     out["retry"] = True
                     continue
-            out[k] = {"x": x, "w": {c: v for c, v in w.items()}}
+            out[k] = {"x": x, "w": w, "g": g}
         except Exception as e:
             log("위험 종목 실패", k, repr(e)[:200])
             out["retry"] = True

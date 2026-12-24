@@ -88,6 +88,8 @@ tbody tr:hover td{background:var(--hov)}
 .st{color:light-dark(#c98a00,#f2b632);margin-right:3px}.fav{border:0;background:none;font-size:26px;line-height:1;width:44px;height:44px;color:var(--mute)}.fav.on{color:light-dark(#c98a00,#f2b632)}
 .vd{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.vd h3{margin:0 0 4px;font-size:17px}.vd p{margin:3px 0 0;font-size:13.5px}.vd .nx{color:var(--mute)}
 .rk td,.th.rk{filter:grayscale(1)}.rk td,.rk td *,.th.rk,.th.rk *{color:var(--mute)!important}.rkt{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 5px;margin-left:5px;border-radius:5px;background:var(--line);vertical-align:1px}
+:root{--gd:light-dark(#8a5a00,#f2c94c);--gdb:light-dark(#fbeec6,#33290d);--gdl:light-dark(#d9a514,#d9a514)}
+.gd td:first-child{box-shadow:inset 3px 0 0 var(--gdl)}.gd td{background:color-mix(in srgb,var(--gdl) 13%,var(--bg))}.gd .nm,.th.gd b{color:var(--gd)}.th.gd{background:color-mix(in srgb,var(--gdl) 13%,var(--bg))}.gdt{background:var(--gdl)!important;color:#2b1d00!important}.rkb.gdb{background:var(--gdb);border-color:var(--gdl)}.rkb.gdb>b{color:var(--gd)}
 .rkb{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0 12px;font-size:13.5px}.rkb.on{background:var(--line)}.rkb ul{margin:4px 0 6px;padding-left:18px}.rkb li{margin:2px 0}.rkb .hint{margin:4px 0 0}
 .sbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sbx{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.sbx>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600}.sbx b{font-size:24px;font-variant-numeric:tabular-nums}.sbx b small{font-size:12px;margin-left:1px}.sbx s{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 6px}.sbx u{display:block;height:100%;border-radius:3px}.sbx p{margin:0;font-size:12px;color:var(--mute)}
 .wv text{paint-order:stroke;stroke:var(--bg2);stroke-width:4px;stroke-linejoin:round}
@@ -248,6 +250,7 @@ const OPL = {'>=': '≥', '<=': '≤', '>': '>', '<': '<', '=': '='};
 
 // ---------- 지표 설명 (AI 검색과 상세 화면이 함께 씀) ----------
 const DESC = {
+  '우량':'1=매출·영업이익 3개년 증가, 영업이익률 유지, ROE 3년 모두 10% 이상, 부채비율 100% 이하를 모두 채운 국내 종목',
   '매수점수':'매수 점수 0~100. 일·주·월 추세가 모두 매수이고, 신호가 뜬 지 얼마 안 됐고, 과열이 없을수록 높음','매도점수':'매도 점수 0~100. 과열 지표(일봉1:주봉2:월봉3 비중), 20일선과의 거리, 신호 뒤 상승폭이 클수록 높음. 90 = 과거의 90%보다 높음',
   '과열일':'일봉 과열 지표 6개 중 켜진 수','과열주':'주봉 과열 지표 6개 중 켜진 수','과열월':'월봉 과열 지표 6개 중 켜진 수','RSI주':'주봉 RSI 14','RSI월':'월봉 RSI 14','추세경과':'일·주·월 슈퍼트렌드가 모두 매수가 된 뒤 봉 수','추세시작':'일·주·월이 모두 매수가 된 날','추세가':'그날 종가',
   '파동':'엘리어트 파동 1~5=상승 파동 6=연장 11=하락 A파 12=하락 B파(반등) 13=하락 C파 0=셀 수 없음','파동목표1':'파동 1차 목표가. A·C파에서는 1차 바닥 후보','파동목표2':'파동 2차 목표가. A·C파에서는 2차 바닥 후보','파동무효':'이 가격이 깨지면 파동 계산이 틀린 것','신호파동':'일·주·월이 모두 매수가 된 날의 파동','신호목표1':'그날 계산한 1차 목표가','신호목표2':'그날 계산한 2차 목표가',
@@ -346,7 +349,7 @@ const M = {
     },
     link: r => `https://m.stock.naver.com/domestic/stock/${r['티커']}/total`,
     presets: {
-      ...STRAT, ...TA('등락률', ['시총_억','>=',1000]),
+      '우량 (황금색)': [['우량','=',1]], ...STRAT, ...TA('등락률', ['시총_억','>=',1000]),
       '가치주': [['PER','<=',10],['PBR','<=',1],['ROE','>=',8]],
       '퀄리티': [['ROE','>=',15],['PER','<=',25],['시총_억','>=',1000]],
       '고배당': [['배당률','>=',4],['시총_억','>=',1000]],
@@ -425,7 +428,8 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns.filter(c => c !== '파동점'), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호', ...(m === 'kr' ? ['ETF'] : [])].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns.filter(c => c !== '파동점'), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호', ...(m === 'kr' ? ['ETF','우량'] : [])].filter(c => !j.columns.includes(c))], rows};
+  if (m === 'kr') rows.forEach(r => { const t = r['티커']; r['우량'] = META.risk?.kr?.g?.[t] && !META.risk.kr.x?.[t] ? 1 : 0; });
   await needPeaks(m);
   applyHold(m);
   return D[m];
@@ -575,10 +579,10 @@ function render(keepLimit) {
   const show = showCols();
   const th = `<th data-k="__name">종목</th>` + show.map(k => `<th data-k="${esc(k)}" title="${esc(DESC[k] || k)}" class="${st.sort.key === k ? 'on' : ''}">${esc({'매수점수': '매수', '매도점수': '매도'}[k] || lab(k))}${st.sort.key === k ? (st.sort.dir < 0 ? ' ↓' : ' ↑') : ''}</th>`).join('');
   const body = view.slice(0, limit).map((r, i) =>
-    `<tr data-i="${i}"${RK(r).length ? ' class="rk"' : ''}><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${S.fav[S.m][r['티커']] ? '<span class="st">★</span>' : ''}${esc(cfg.main(r))}${RK(r).length ? '<span class="rkt">제외</span>' : ''}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
+    `<tr data-i="${i}"${RK(r).length ? ' class="rk"' : GD(r).length ? ' class="gd"' : ''}><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${S.fav[S.m][r['티커']] ? '<span class="st">★</span>' : ''}${esc(cfg.main(r))}${RK(r).length ? '<span class="rkt">제외</span>' : GD(r).length ? '<span class="rkt gdt">우량</span>' : ''}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
     show.map(k => cell(r, k)).join('') + '</tr>').join('');
-  $('rkHint').textContent = `회색 ‘제외’ 표시는 ${{kr: '관리종목, 자본잠식, 3년 연속 영업적자', us: '상장 유지 요건 미달, 보고서 제출 지연, 주가 1달러 미만', crypto: '바이낸스 모니터링 태그, 업비트 거래유의'}[S.m]} 같은 위험 사유가 있는 ${S.m === 'crypto' ? '코인' : '종목'}이에요. 누르면 이유가 나와요.`;
-  $('rkHint').hidden = !view.slice(0, limit).some(r => RK(r).length);
+  $('rkHint').textContent = `${S.m === 'kr' ? '황금색 ‘우량’은 3년 동안 실적이 계속 늘고 ROE가 높으며 빚이 적은 종목이에요. ' : ''}회색 ‘제외’ 표시는 ${{kr: '관리종목, 자본잠식, 3년 연속 영업적자', us: '상장 유지 요건 미달, 보고서 제출 지연, 주가 1달러 미만', crypto: '바이낸스 모니터링 태그, 업비트 거래유의'}[S.m]} 같은 위험 사유가 있는 ${S.m === 'crypto' ? '코인' : '종목'}이에요. 누르면 이유가 나와요.`;
+  $('rkHint').hidden = !view.slice(0, limit).some(r => RK(r).length || GD(r).length);
   $('tw').classList.toggle('nost', limit > 300); $('tw').classList.toggle('vs', st.view === '신호');
   $('tbl').innerHTML = body ? `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>` : `<tbody><tr><td class="empty" style="position:static;max-width:none;white-space:normal;line-height:1.7">${emptyMsg(st)}</td></tr></tbody>`;
   $('more').hidden = view.length <= limit;
@@ -772,7 +776,7 @@ function openTheme(x) {
   sheetRow = null; thBack = null;
   const k0 = x.c.findIndex(v => v != null), c = x.c.slice(k0), b = T.base.c.slice(k0), d = T.d.slice(k0), n = c.length, p1 = c.map(v => (v / c[0] - 1) * 100), p2 = b.map(v => (v / b[0] - 1) * 100);
   const W = 560, H = 250, p = {l: 4, r: 62, t: 12, b: 26}, all = [...p1, ...p2], lo = Math.min(...all), hi = Math.max(...all), X = i => p.l + i / (n - 1) * (W - p.l - p.r), Y = v => p.t + (hi - v) / (hi - lo || 1) * (H - p.t - p.b);
-  const row = ({r, w}) => `<button type="button" class="th${RK(r).length ? ' rk' : ''}" data-tk="${esc(r['티커'])}"><span><b>${esc(r['종목'])}</b><small>비중 ${w}%${r['매매표시'] ? ` · <span class="${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</span>` : ''}</small></span>${tri(r, ['ST일','ST주','ST월'], stBox)}<span>${tPct(r['등락률'])}</span><span>${tPct(r['수익률1M'])}</span></button>`;
+  const row = ({r, w}) => `<button type="button" class="th${RK(r).length ? ' rk' : GD(r).length ? ' gd' : ''}" data-tk="${esc(r['티커'])}"><span><b>${esc(r['종목'])}</b><small>비중 ${w}%${r['매매표시'] ? ` · <span class="${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</span>` : ''}</small></span>${tri(r, ['ST일','ST주','ST월'], stBox)}<span>${tPct(r['등락률'])}</span><span>${tPct(r['수익률1M'])}</span></button>`;
   const etf = [[x.e, x.en, x.cap], ...x.x].map(([t, nm, cap], i) => { const r = krRow(t), s = `<span><b>${esc(nm)}</b><small>${i ? '' : '대표 ETF · '}시총 ${Math.round(cap).toLocaleString('ko-KR')}억</small></span>`;
     return r ? `<button type="button" class="th" data-tk="${esc(t)}">${s}<span></span><span>${tPct(r['등락률'])}</span><span>${tPct(r['수익률1M'])}</span></button>`
       : `<a class="th" style="color:inherit;text-decoration:none" href="https://m.stock.naver.com/domestic/stock/${esc(t)}/total" target="_blank" rel="noopener">${s}<span></span><span></span><span class="rel">보기 ↗</span></a>`; }).join('');
@@ -848,6 +852,9 @@ const pc = v => `${v > 0 ? '+' : ''}${v.toFixed(Math.abs(v) >= 100 ? 0 : 1)}%`;
 // 한 줄 판단 + 이유 + 판단이 바뀌는 조건
 // 위험 종목: meta.json의 risk. x = 회색으로 빼는 사유, w = 주의할 점
 const RK = (r, k = 'x') => (META.risk?.[S.m]?.[k]?.[r['티커']] || []).map(i => META.risk.t[i]);
+// 우량(황금색): 국내만. 회색이면 우량으로 보지 않는다
+const GD = r => RK(r).length ? [] : RK(r, 'g');
+const goldBox = r => { const g = GD(r); return g.length ? `<div class="rkb gdb"><b>우량: 네 가지 조건을 모두 채웠어요</b><ul>${g.map(s => `<li>${esc(s)}</li>`).join('')}</ul><p class="hint">조건은 매출·영업이익 3개년 계속 증가, 영업이익률 유지, ROE 3년 모두 10% 이상, 부채비율 100% 이하예요. 지난 사업보고서 숫자라 좋은 회사인지만 보여주고, 지금 살 자리인지는 아래 판정을 보세요.</p></div>` : ''; };
 const riskBox = r => { const x = RK(r), w = RK(r, 'w'), li = a => `<ul>${a.map(s => `<li>${esc(s)}</li>`).join('')}</ul>`;
   return x.length || w.length ? `<div class="rkb${x.length ? ' on' : ''}"><b>${x.length ? '투자 제외: 위험 사유가 있어요' : '주의할 점'}</b>${li(x)}${x.length && w.length ? `<b>주의할 점</b>` : ''}${li(w)}<p class="hint">거래소·재무 자료 ${esc(META.risk.at || '')} 확인${S.m === 'kr' ? '. 감사의견은 거래소가 관리종목이나 환기종목으로 올린 것만, 유상증자·전환사채·최대주주 변경은 아직 확인하지 않아요' : ''}.</p></div>` : ''; };
 function verdict(r) {
@@ -1028,7 +1035,7 @@ function openSheet(r) {
     <div class="hd"><div class="sym">${avatar(cfg.main(r))}<div><h2>${esc(cfg.main(r))}</h2><div class="sub">${esc(cfg.sub(r))}</div></div></div><div style="display:flex;flex:none"><button class="fav ${S.fav[S.m][r['티커']] ? 'on' : ''}" data-fav aria-pressed="${!!S.fav[S.m][r['티커']]}" aria-label="즐겨찾기">${S.fav[S.m][r['티커']] ? '★' : '☆'}</button><button class="del" data-close style="font-size:22px;width:44px;height:44px" aria-label="닫기">✕</button></div></div>
     <div class="px">${esc(fmt(r[cfg.price], cfg.price))} <small style="font-size:13px;color:var(--mute)">${cfg.cur}</small>
       <span class="${tone(r[cfg.chg], cfg.chg)}" style="font-size:15px;margin-left:6px">${esc(fmt(r[cfg.chg], cfg.chg))}%</span></div>
-    ${riskBox(r)}
+    ${goldBox(r)}${riskBox(r)}
     ${scoreBox(r, S.m)}
     ${verdict(r)}
     ${sellPlan(r, r[cfg.price], S.m)}
