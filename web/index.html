@@ -230,7 +230,7 @@ button.th:hover{background:var(--hov)}.th>span:nth-child(n+3){text-align:right;f
   </div>
 
   <p class="hint" id="vHint" style="margin:0 0 8px" hidden></p>
-  <p class="hint" id="rkHint" style="margin:0 0 8px" hidden>회색 ‘제외’ 종목은 관리종목, 자본잠식, 3년 연속 적자처럼 투자에서 빼는 게 나은 사유가 있어요. 누르면 이유가 나와요.</p>
+  <p class="hint" id="rkHint" style="margin:0 0 8px" hidden></p>
   <div class="bar"><span><b id="cnt">-</b> <span id="tot"></span></span><span id="sortInfo"></span></div>
   <div class="tw" id="tw"><table id="tbl"></table></div>
   <button class="more" id="more" hidden>더 보기</button>
@@ -577,6 +577,7 @@ function render(keepLimit) {
   const body = view.slice(0, limit).map((r, i) =>
     `<tr data-i="${i}"${RK(r).length ? ' class="rk"' : ''}><td><div class="sym">${avatar(cfg.main(r))}<div style="min-width:0"><div class="nm">${S.fav[S.m][r['티커']] ? '<span class="st">★</span>' : ''}${esc(cfg.main(r))}${RK(r).length ? '<span class="rkt">제외</span>' : ''}</div><div class="sb">${esc(cfg.sub(r))}</div>${r['매매표시'] ? `<div class="act ${tone(r['매매표시'], '매매표시')}">${esc(fmt(r['매매표시'], '매매표시'))}</div>` : ''}</div></div></td>` +
     show.map(k => cell(r, k)).join('') + '</tr>').join('');
+  $('rkHint').textContent = `회색 ‘제외’ 표시는 ${{kr: '관리종목, 자본잠식, 3년 연속 영업적자', us: '상장 유지 요건 미달, 보고서 제출 지연, 주가 1달러 미만', crypto: '바이낸스 모니터링 태그, 업비트 거래유의'}[S.m]} 같은 위험 사유가 있는 ${S.m === 'crypto' ? '코인' : '종목'}이에요. 누르면 이유가 나와요.`;
   $('rkHint').hidden = !view.slice(0, limit).some(r => RK(r).length);
   $('tw').classList.toggle('nost', limit > 300); $('tw').classList.toggle('vs', st.view === '신호');
   $('tbl').innerHTML = body ? `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>` : `<tbody><tr><td class="empty" style="position:static;max-width:none;white-space:normal;line-height:1.7">${emptyMsg(st)}</td></tr></tbody>`;
@@ -951,7 +952,7 @@ function sellPlan(r, p, m) {
   const all = [...up.map((v, i) => [nm(i), v]), ...(g && !broke ? [['방어선', g]] : [])].map(([n, v]) => `<div class="${v === main[1] ? 'on' : ''}"><span>${n}</span><b>${d(v)}</b></div>`).join('');
   return `<div class="aibox"><div style="font-weight:600">매도 목표가 <span style="font-weight:400;color:var(--mute);font-size:12.5px">매도 점수 ${Math.round(q)} · ${broke ? '추세 꺾임' : ['기다리는 구간', '나눠 파는 구간', '지키는 구간'][z]}</span></div>
     <div class="tgt">${P(main[1])} <small>${main[0]}${broke ? '' : ` · ${pc((main[1] / p - 1) * 100)}`}</small></div><p style="margin:2px 0 8px;font-size:13px">${main[2]}</p><div class="tgs">${all}</div>
-    <p class="hint">매도 점수가 ${S1}을 넘으면 가까운 목표가로, ${S2}을 넘으면 방어선으로 바뀌어요. 과거 시험에서 목표가나 방어선에서 일찍 팔면 이긴 횟수는 늘었지만 거래당 평균 수익은 줄었어요. 수익보다 안정이 중요할 때 쓰는 기준이에요.</p></div>`;
+    <p class="hint">매도 점수가 ${S1}을 넘으면 가까운 목표가로, ${S2}를 넘으면 방어선으로 바뀌어요. 과거 시험에서 목표가나 방어선에서 일찍 팔면 이긴 횟수는 늘었지만 거래당 평균 수익은 줄었어요. 수익보다 안정이 중요할 때 쓰는 기준이에요.</p></div>`;
 }
 function waveBox(r, p, m) {
   const c = r['파동'], pts = String(r['파동점'] || '').split(',').filter(Boolean).map(x => { const [d, v] = x.split(':'); return {t: Date.UTC(2000 + +d.slice(0, 2), +d.slice(2, 4) - 1, +d.slice(4)) / 864e5, v: +v}; });
