@@ -3,7 +3,11 @@ on: {push: {branches: [lab]}}
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q requests && python -u probe.py
+      - run: mkdir -p data && git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C data
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11", cache: pip, cache-dependency-path: requirements-collector.txt}
+      - run: pip install -q -r requirements-collector.txt
+      - run: python -u probe.py
