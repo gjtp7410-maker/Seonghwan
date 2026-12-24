@@ -1,14 +1,9 @@
-import json,collections,re,requests,risk
-B="https://kind.krx.co.kr/investwarn/"
-for p in("hwangiissue.do?method=searchHwangiIssueMain","investattentEmbezzlement.do?method=searchInvestAttentEmbezzlementMain"):
-    t=requests.get(B+p,headers=risk.KH).text
-    print(p,[x for x in re.findall(r"[\"']((?:search|invest|hwangi)\w*?(?:Sub|sub|List))[\"']",t)][:12]);[print("  ",re.sub(r"\s+"," ",x)[:500]) for x in re.findall(r"function fnPageGo.*?\n\t?\}|function fnOrder.*?\n\t?\}|function fnSearch\(\).*?\n\t?\}",t,flags=re.S)[:3]]
-for a in(("hwangiissue.do","searchHwangiIssueSub","hwangiissue_sub",{}),("investattentEmbezzlement.do","searchInvestAttentEmbezzlementSub","investattentEmbezzlement_sub",dict(tabType="2",fromDate="2025-12-24",toDate="2026-12-24"))):
-    z=risk.kind(*a[:3],**a[3]);print(a[1],len(z),z[:4])
+import json,risk,requests
 risk.main(True)
 j=json.load(open("data/risk.json"));k=json.load(open("data/kr.json"));c=k["columns"];D={r[c.index("티커")]:dict(zip(c,r)) for r in k["data"]}
-x=j["kr"]["x"];big=sorted(x,key=lambda t:-(D[t]["시총_억"] or 0))
-print("큰 회사",[(D[t]["종목"],round(D[t]["시총_억"]),x[t]) for t in big[:45]])
-import random;random.seed(2);print("무작위",[(D[t]["종목"],x[t]) for t in random.sample(big,25)])
-print("주의",[(D[t]["종목"],v) for t,v in sorted(j["kr"]["w"].items(),key=lambda q:-(D[q[0]]["시총_억"] or 0))[:12]])
-print(list(j["us"]["x"].items())[:15],list(j["us"]["w"])[:10]);print(j["crypto"]["x"])
+x=j["kr"]["x"];q=[t for t,v in x.items() if any("잠식" in s and "관리" not in s and "환기" not in s for s in v)];print("재무로만 잠식",len(q),"관리·환기에 잠식",sum(any("잠식" in s and("관리" in s or "환기" in s) for s in v) for v in x.values()))
+for t in sorted(q,key=lambda t:-(D[t]["시총_억"] or 0))[:40]:
+    f=requests.get(f"https://m.stock.naver.com/api/stock/{t}/finance/annual",headers=risk.UA).json()["financeInfo"];ks=sorted(a["key"] for a in f["trTitleList"] if a["isConsensus"]=="N");R={r["title"]:[(r["columns"].get(z) or {}).get("value") for z in ks] for r in f["rowList"]}
+    print(D[t]["종목"],D[t]["PBR"],ks,"유보",R["유보율"],"BPS",R["BPS"],"부채",R["부채비율"],x[t])
+print("잠식 아닌데 관리 잠식",[(D[t]["종목"],v) for t,v in x.items() if any("관리" in s and "잠식" in s for s in v)][:12])
+print("짐",len(json.dumps(risk.pack(j),ensure_ascii=False,separators=(",",":"))),len(x),sum(any("3년 연속" in s for s in v) and len(v)==1 for v in x.values()))

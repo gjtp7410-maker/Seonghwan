@@ -1,5 +1,6 @@
 """투자에서 빼는 게 나은 종목 표시: 거래소 공시(KIND)·네이버 재무·나스닥 상태·바이낸스·업비트에서 하루 한 번 모아 data/risk.json에 저장.
 x = 회색으로 표시하는 사유, w = 회색은 아니지만 주의할 점"""
+import html
 import json
 import re
 import sys
@@ -14,7 +15,7 @@ from collector import BINANCE, DATA, KST, UA, get, log
 
 KIND = "https://kind.krx.co.kr/investwarn/"
 KH = {**UA, "Referer": "https://kind.krx.co.kr/", "X-Requested-With": "XMLHttpRequest"}
-norm = lambda s: re.sub(r"\s|\(주\)|㈜", "", str(s)).upper()
+norm = lambda s: re.sub(r"\s|\(주\)|㈜", "", html.unescape(str(s))).upper()
 
 
 def num(v):
@@ -90,7 +91,7 @@ def kr():
     for td in rows("횡령배임", "investattentEmbezzlement.do", "searchInvestAttentEmbezzlementSub", "investattentEmbezzlement_sub", tabType="2", searchType="", **year):
         c = next((byname[norm(t)] for t in td if norm(t) in byname), None)
         if c:
-            add(X, c, "최근 1년 안 횡령·배임 공시")
+            add(W, c, "최근 1년 안 횡령·배임 공시")  # 큰 회사 직원의 작은 사건도 섞여 있어 주의만
     pts = Counter()
     for td in rows("불성실공시", "undisclosure.do", "searchUnfaithfulDisclosureCorpSub", "undisclosure_sub", **year):
         c = byname.get(norm(td[1]))
@@ -144,8 +145,9 @@ def kr():
             "자본잠식" in have or add(X, c, f"자본잠식 {-res:.0f}%")
         elif res is not None and res < 0:
             add(W, c, f"부분 자본잠식 {-res:.0f}%")
-        big = sum(1 for n, e, b in zip(ni, f.get("EPS") or [], f.get("BPS") or []) if n is not None and n <= -10 and e is not None and b is not None and (b <= 0 or -e / b > .5))
-        if big >= 2 and "큰 적자" not in have:
+        big = [n is not None and n <= -10 and e is not None and b is not None and (b <= 0 or -e / b > .5)
+               for n, e, b in zip(ni, f.get("EPS") or [], f.get("BPS") or [])]
+        if sum(big) >= 2 and big[-1] and "큰 적자" not in have:  # 상장 전 숫자만 나빴던 회사가 걸리지 않게 마지막 해도 나쁠 때만
             add(X, c, "자기자본 절반 넘는 순손실 3년 중 2번 이상")
         if sales and sales[-1] is not None and sales[-1] < (50 if ks[-1] >= "2026" else 30) and "매출" not in have:
             add(X, c, f"연 매출 {sales[-1]:g}억 원")
@@ -184,7 +186,7 @@ def us():
         if w:
             X[c] = w
         if d.get("PBR") is not None and d["PBR"] < 0:
-            W[c] = ["자기자본 마이너스 (자사주 매입 때문일 수도 있음)"]
+            W[c] = ["자기자본이 마이너스 (자사주 매입 때문일 수도 있음)"]
     return X, W, src
 
 
@@ -209,6 +211,14 @@ def crypto():
         if w:
             X[t] = w
     return X, {}, src
+
+
+def pack(o):
+    """카드용으로 줄이기: 사유 글자는 한 번만 저장하고 종목마다 번호로 적는다"""
+    t = {}
+    ix = lambda L: [t.setdefault(s, len(t)) for s in L]
+    z = {k: {a: {c: ix(v) for c, v in o[k][a].items()} for a in ("x", "w")} for k in ("kr", "us", "crypto") if o.get(k)}
+    return {"at": o.get("at"), "t": list(t), **z}
 
 
 def main(force=False):
