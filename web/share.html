@@ -1046,7 +1046,7 @@ function openSheet(r) {
     ${ten(r)}
     
     <details class="all"><summary>모든 숫자 보기</summary>
-    ${groups.filter(([, ks]) => ks.length).map(([g, ks]) => `<div class="grp">${esc(g)}</div>${kv(ks)}`).join('')}
+    ${groups.filter(([, ks]) => ks.length).map(([g, ks]) => `<div class="grp">${esc(g === '보유' ? '주봉 기준' : g)}</div>${kv(ks)}`).join('')}
     </details>
     <p class="hint" style="margin-top:10px">ST·SQZ: 슈퍼트렌드(20, hl2, 3)·SQZMOM(12, 2, 12, 1.5). 주·월봉은 진행 중인 봉 포함. 보조지표: ATR·ADX 14, MACD 12·26·9, 볼린저 20·2, RS = 3개월 수익률 2배 가중 + 6·9·12개월(코인은 30·90·180·365일).</p>
     <a class="lnk" href="${esc(cfg.link(r))}" target="_blank" rel="noopener">차트·상세 보기 ↗</a></div>`;
