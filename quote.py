@@ -100,9 +100,16 @@ def indices():
 
     from collector import BINANCE, fchart, get
 
-    def kr(k):
-        x = fchart(k, "day", 400)
-        return pd.Series(x["close"].to_numpy(float), index=pd.to_datetime(x["date"].astype(int).astype(str)))
+    def kr(name, k):
+        """실제 지수의 일·주·월봉(장중 고가·저가 포함)으로 요약과 카드 지표를 만든다"""
+        d, w, m = (x.set_index(pd.to_datetime(x["date"].astype(int).astype(str)))[["high", "low", "close", "volume"]].astype(float)
+                   for x in (fchart(k, "day", 500), fchart(k, "week", 200), fchart(k, "month", 120)))
+        out = index_info(name, "kr", d["close"])
+        try:
+            out["card"] = full_card("kr", d, w, m)
+        except Exception as e:
+            print("지수 카드 실패", name, repr(e)[:200], flush=True)
+        return out
 
     def btc():
         for b in BINANCE:
@@ -115,7 +122,7 @@ def indices():
         raise RuntimeError("BTC 실패")
 
     out = []
-    for name, f in (("코스피", lambda: index_info("코스피", "kr", kr("KOSPI"))), ("코스닥", lambda: index_info("코스닥", "kr", kr("KOSDAQ"))),
+    for name, f in (("코스피", lambda: kr("코스피", "KOSPI")), ("코스닥", lambda: kr("코스닥", "KOSDAQ")),
                     ("S&P500", lambda: us_index("S&P500", "SPY")), ("비트코인", lambda: index_info("비트코인", "crypto", btc()))):
         try:
             out.append(f())
