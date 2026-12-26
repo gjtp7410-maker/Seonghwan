@@ -207,7 +207,7 @@ def at(Z, i, start=0):
 
 def check(r, h, l, i):
     """규칙 검사: 센 결과가 실제 가격과 어긋나면 이유를 돌려준다(없으면 빈 목록)"""
-    e = []; c, P = r["c"], r["pts"]; v = [p for _, p in P]; k = [j for j, _ in P]; n = len(P); H = lambda a, b=i: h[a:b + 1].max(); L = lambda a, b=i: l[a:b + 1].min()
+    e = []; c, P = r["c"], r["pts"]; v = [p for _, p in P]; k = [j for j, _ in P]; n = len(P); H = lambda a, b=i: h[min(a, b):b + 1].max(); L = lambda a, b=i: l[min(a, b):b + 1].min(); f = min(k[-1] + 1, r["ex"][0])
     if any(b < a for a, b in zip(k, k[1:])):
         e.append("순서")
     if any((y > x) == (z > y) for x, y, z in zip(v, v[1:], v[2:])):
@@ -219,9 +219,9 @@ def check(r, h, l, i):
         e.append("고점넘음")
     if c in (2, 3, 4, 5, 6) and L(k[0]) < v[0]:
         e.append("시작깨짐")
-    if c in (2, 4, 11, 13) and abs(L(k[-1] + 1) - r["ex"][1]) > 1e-9 * v[-1]:
+    if c in (2, 4, 11, 13) and abs(L(f) - r["ex"][1]) > 1e-9 * v[-1]:
         e.append("저점다름")
-    if c in (1, 3, 5, 12) and abs(H(k[-1] + 1) - r["ex"][1]) > 1e-9 * v[-1]:
+    if c in (1, 3, 5, 12) and abs(H(f) - r["ex"][1]) > 1e-9 * v[-1]:
         e.append("고점다름")
     if c == 3 and v[2] <= v[0] or c in (4, 5) and (n != (4 if c == 4 else 5) or min(v[4] if c == 5 else r["ex"][1], v[2]) <= (v[1] if 0 else v[0])):
         e.append("2·4파")
