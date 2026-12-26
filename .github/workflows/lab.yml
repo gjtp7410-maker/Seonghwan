@@ -3,11 +3,12 @@ on: {push: {branches: [lab]}}
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
+    strategy: {fail-fast: false, matrix: {m: [kr, us, crypto]}}
     steps:
       - uses: actions/checkout@v4
       - run: mkdir -p data && git fetch --depth 1 origin data && git archive FETCH_HEAD | tar -x -C data
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip, cache-dependency-path: requirements-collector.txt}
-      - run: pip install -q -r requirements-collector.txt
-      - run: python -u probe.py
+      - run: pip install -q -r requirements-collector.txt numba
+      - run: python -u wave_prob.py ${{ matrix.m }}

@@ -13,7 +13,9 @@ from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 
-from collector import fchart, get
+from collector import closed_flags, fchart, get
+from indicators import chandelier
+from score import scorecard
 
 KST = timezone(timedelta(hours=9))
 SKIP = re.compile(r"레버리지|인버스|커버드콜|단일종목|고정|채권|선물|2X|미국|글로벌|K-글로벌")
@@ -73,6 +75,20 @@ def closes(code):
     return pd.Series(x["close"].to_numpy(float), index=x["date"].astype(int))
 
 
+def card(code):
+    """대표 ETF의 매수·매도 점수와 파동. 종목 카드와 같은 계산"""
+    try:
+        d, w, m = (x.set_index(pd.to_datetime(x["date"].astype(int).astype(str))) for x in (fchart(code, "day", 500), fchart(code, "week", 200), fchart(code, "month", 120)))
+        _, wc, mc = closed_flags("kr", d.index[-1])
+        x = scorecard(d, w, m, "kr", wc, mc)
+        keys = {"매수점수": "b", "매도점수": "q", "파동": "w", "파동목표1": "t1", "파동목표2": "t2", "파동무효": "iv", "파동점": "wp", "과열일": "hd", "과열주": "hw", "과열월": "hm", "추세경과": "ag", "샹들리에": "gd"}
+        x["샹들리에"] = round(chandelier(*(d[k].to_numpy(float) for k in ("high", "low", "close"))))
+        return {v: x[k] for k, v in keys.items() if k in x} | {"px": float(d["close"].iloc[-1])}
+    except Exception as e:
+        print("테마 점수 실패", code, repr(e)[:120], flush=True)
+        return {}
+
+
 def holdings(code):
     j = get(f"https://stock.naver.com/api/domestic/detail/{code}/ETFComponent", retries=2, timeout=10,
             params={"startIdx": 0, "pageSize": 30}).json()
@@ -98,7 +114,7 @@ def one(theme, L):
             print("테마", name, x["itemname"], repr(e)[:120], flush=True)
             continue
         more = [[y["itemcode"], y["itemname"], round(y["marketSum"])] for y in c if y is not x][:4]
-        return {"n": name, "e": x["itemcode"], "en": x["itemname"], "cap": round(x["marketSum"]), "h": h, "x": more, "s": s}
+        return {"n": name, "e": x["itemcode"], "en": x["itemname"], "cap": round(x["marketSum"]), "h": h, "x": more, "s": s, "sc": card(x["itemcode"])}
     print("테마 제외", name, [x["itemname"] for x in c[:4]], flush=True)
 
 
@@ -128,7 +144,7 @@ def build():
         c = P[t["n"]].tail(DAYS)
         out.append({"n": t["n"], "e": t["e"], "en": t["en"], "cap": t["cap"], "r": ret(s), "s": round(float(now[t["n"]]), 1),
                     "k": int(rk[t["n"]]), "p": int(ro[t["n"]]), "st": 2 if a and b else 1 if a else -1 if b else -2,
-                    "c": [None if pd.isna(v) else int(v) for v in c], "h": t["h"], "x": t["x"]})
+                    "c": [None if pd.isna(v) else int(v) for v in c], "h": t["h"], "x": t["x"], **({"sc": t["sc"]} if t["sc"] else {})})
     out.sort(key=lambda x: x["k"])
     print("테마", [(x["k"], x["n"], x["st"]) for x in out], flush=True)
     return {"at": f"{datetime.now(KST):%m-%d %H:%M}", "d": [int(x) for x in base.index[-DAYS:]],
