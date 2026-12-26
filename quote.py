@@ -8,7 +8,8 @@ import pandas as pd
 
 import live
 import themes
-from collector import fill_sector, tidy
+from collector import fill_sector, rsi, stock_rule, tidy, week_closed
+from indicators import extras, ichi_extras, signals
 
 KST = timezone(timedelta(hours=9))
 SRC, OUT = Path("data"), Path("out")
@@ -55,19 +56,53 @@ def index_info(name, tab, s: pd.Series):
             "m": [None if pd.isna(x) else round(x, dg) for x in ma.tail(250).tolist()]}
 
 
-def indices():
+def full_card(mkt, d, w, m) -> dict:
+    """지수 카드에 쓸 지표: 종목과 같은 함수로 일·주·월봉 신호, 점수, 파동을 계산한다"""
+    c = d["close"].to_numpy(float)
+    out = {"RSI14": rsi(c)}
+    out.update({f"MA{n}이격": (c[-1] / c[-n:].mean() - 1) * 100 for n in (20, 50, 120, 200) if len(c) >= n})
+    wc = week_closed(mkt, d.index[-1])
+    for f in (lambda: extras(d), lambda: signals(d, w, m, wc), lambda: ichi_extras(d, w, wc), lambda: stock_rule(mkt, d, w, m)):
+        try:
+            out.update(f())
+        except Exception as e:
+            print("지수 지표 실패", repr(e)[:150], flush=True)
+    res = {}
+    for k, v in out.items():
+        if k.startswith("_"):
+            continue
+        if isinstance(v, str):
+            res[k] = v
+        elif v is not None and pd.notna(v) and abs(float(v)) != float("inf"):
+            res[k] = float(f"{float(v):.7g}")
+    return res
+
+
+def us_index(name, sym):
+    """미국 지수: 1년 종가 요약에 종목 카드용 지표(card)를 붙인다. card가 실패해도 요약은 남긴다"""
     import yfinance as yf
+
+    def bars(period, iv):
+        x = yf.Ticker(sym).history(period=period, interval=iv)[["High", "Low", "Close", "Volume"]]
+        x.index = x.index.tz_localize(None).normalize()
+        return x.rename(columns=str.lower).dropna(subset=["high", "low", "close"])
+
+    d = bars("2y", "1d")
+    out = index_info(name, "us", d["close"])
+    try:
+        out["card"] = full_card("us", d, bars("5y", "1wk"), bars("10y", "1mo"))
+    except Exception as e:
+        print("지수 카드 실패", name, repr(e)[:200], flush=True)
+    return out
+
+
+def indices():
 
     from collector import BINANCE, fchart, get
 
     def kr(k):
         x = fchart(k, "day", 400)
         return pd.Series(x["close"].to_numpy(float), index=pd.to_datetime(x["date"].astype(int).astype(str)))
-
-    def spy():
-        x = yf.Ticker("SPY").history(period="2y")["Close"]
-        x.index = x.index.tz_localize(None).normalize()
-        return x
 
     def btc():
         for b in BINANCE:
@@ -80,23 +115,27 @@ def indices():
         raise RuntimeError("BTC 실패")
 
     out = []
-    for name, tab, f in (("코스피", "kr", lambda: kr("KOSPI")), ("코스닥", "kr", lambda: kr("KOSDAQ")),
-                         ("S&P500", "us", spy), ("비트코인", "crypto", btc)):
+    for name, f in (("코스피", lambda: index_info("코스피", "kr", kr("KOSPI"))), ("코스닥", lambda: index_info("코스닥", "kr", kr("KOSDAQ"))),
+                    ("S&P500", lambda: us_index("S&P500", "SPY")), ("비트코인", lambda: index_info("비트코인", "crypto", btc()))):
         try:
-            out.append(index_info(name, tab, f()))
+            out.append(f())
         except Exception as e:
             print("지수 실패", name, repr(e)[:200], flush=True)
     return out
 
 
-with ThreadPoolExecutor(max_workers=5) as ex:
-    idx, thm = ex.submit(indices), ex.submit(themes.build)
+with ThreadPoolExecutor(max_workers=6) as ex:
+    idx, ndq, thm = ex.submit(indices), ex.submit(us_index, "나스닥", "^IXIC"), ex.submit(themes.build)
     res = dict(ex.map(one, ("kr", "us", "crypto")))
 try:
     res["index"] = idx.result()
     print("지수", [(x["name"], x["d"][-1], x["now"], x["ma"], x["flat"]) for x in res["index"]], flush=True)
 except Exception as e:
     print("지수 전체 실패", repr(e), flush=True)
+try:  # 나스닥은 매수 규칙의 시장 조건(S&P500)이 아니라 참고용이라 따로 둔다
+    res["index2"] = [ndq.result()]
+except Exception as e:
+    print("나스닥 실패", repr(e)[:200], flush=True)
 try:
     res["themes"] = thm.result()
 except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴다
