@@ -81,7 +81,7 @@ def card(code):
         d, w, m = (x.set_index(pd.to_datetime(x["date"].astype(int).astype(str))) for x in (fchart(code, "day", 500), fchart(code, "week", 200), fchart(code, "month", 120)))
         _, wc, mc = closed_flags("kr", d.index[-1])
         x = scorecard(d, w, m, "kr", wc, mc)
-        keys = {"매수점수": "b", "매도점수": "q", "파동": "w", "파동목표1": "t1", "파동목표2": "t2", "파동무효": "iv", "파동점": "wp", "과열일": "hd", "과열주": "hw", "과열월": "hm", "추세경과": "ag", "샹들리에": "gd"}
+        keys = {"매수점수": "b", "매도점수": "q", "파동": "w", "파동목표1": "t1", "파동목표2": "t2", "파동무효": "iv", "파동점": "wp", "파동극값": "wx", "큰파동": "wu", "큰파동점": "wv", "파동정점": "wz", "과열일": "hd", "과열주": "hw", "과열월": "hm", "추세경과": "ag", "샹들리에": "gd"}
         x["샹들리에"] = round(chandelier(*(d[k].to_numpy(float) for k in ("high", "low", "close"))))
         return {v: x[k] for k, v in keys.items() if k in x} | {"px": float(d["close"].iloc[-1])}
     except Exception as e:

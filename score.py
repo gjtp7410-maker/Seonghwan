@@ -3,11 +3,12 @@
 
 - ind40(d)   매수 20개·매도 20개 지표의 켜짐/꺼짐 (일봉 전체 기간)
 - parts(d,…) 점수 재료: 지표 묶음 비율, 20일선 이격, 신호 뒤 경과·상승폭
-- waves(d)   날짜마다 '그날까지 확정된 고점·저점'만으로 센 파동 번호와 목표가 (나중에 바뀌지 않음)
+- 파동       ewave.py: 큰 고점·저점부터 세는 엘리어트 파동
 """
 import numpy as np
 import pandas as pd
 
+import ewave
 from indicators import _done_state, rma, sqzmom, supertrend, true_range
 
 try:
@@ -293,111 +294,7 @@ def raw_scores(g, on, age, gain, dev):
     return float(buy), float(sell)
 
 
-# ---------------- 엘리어트 파동 ----------------
-# 번호: 1~5 = 진행 중인 상승 파동, 6 = 5파를 넘어 연장, 11·12·13 = 하락 A·B·C파, 0 = 규칙에 안 맞아 셀 수 없음
-# 목표·무효: 1~5파와 B파는 위쪽 목표·아래쪽 무효선, A·C파는 아래쪽 목표(바닥 후보)·위쪽 무효선
-@njit
-def _wave(h, l, c, thr):
-    n = len(c); code = np.zeros(n, np.int64); T1 = np.full(n, np.nan); T2 = np.full(n, np.nan); IV = np.full(n, np.nan); NP = np.zeros(n, np.int64)
-    PI = np.zeros(n + 1, np.int64); PV = np.zeros(n + 1); PT = np.zeros(n + 1, np.int64); m = 0  # 확정된 고점(1)·저점(-1)
-    d = 0; hi = h[0]; lo = l[0]; ih = 0; il = 0
-    for i in range(1, n):
-        if np.isnan(thr[i]):
-            hi = h[i]; lo = l[i]; ih = il = i
-            continue
-        if h[i] > hi:
-            hi = h[i]; ih = i
-        if l[i] < lo:
-            lo = l[i]; il = i
-        if d >= 0 and c[i] <= hi - thr[i] and ih < i:  # 고점에서 충분히 내려오면 고점 확정
-            PI[m] = ih; PV[m] = hi; PT[m] = 1; m += 1; d = -1; lo = l[i]; il = i
-            for j in range(ih + 1, i + 1):
-                if l[j] < lo:
-                    lo = l[j]; il = j
-        elif d <= 0 and c[i] >= lo + thr[i] and il < i:
-            PI[m] = il; PV[m] = lo; PT[m] = -1; m += 1; d = 1; hi = h[i]; ih = i
-            for j in range(il + 1, i + 1):
-                if h[j] > hi:
-                    hi = h[j]; ih = j
-        if m < 3:
-            continue
-        # 시작 저점: 저점이 차례로 높아지기 시작한 곳까지 되짚는다
-        k = m - 1 if PT[m - 1] == -1 else m - 2
-        while k >= 2 and PV[k] > PV[k - 2] and (k == m - 1 or PV[k + 1] > PV[k - 1]):
-            k -= 2
-        s = k; w = m - 1 - s  # 시작 저점 뒤 확정된 꺾임 수
-        L0 = PV[s]
-        run_lo = lo if d == -1 else 0.0
-        # 하락 A·B·C: 시작 저점이 깨졌거나, 직전 고점을 못 넘은 반등이거나, 5파가 끝난 뒤
-        t = -1
-        if (d == -1 and lo < L0) or (w == 0 and hi <= PV[s - 1]):
-            t = m - 1 if PT[m - 1] == 1 else m - 2; low = lo if PT[m - 1] == 1 else PV[m - 1]
-            while t >= 2 and PV[t] < PV[t - 2] and low < PV[t - 1]:  # 고점과 저점이 함께 낮아지기 시작한 곳
-                low = PV[t - 1]; t -= 2
-        elif w >= 5:
-            t = s + 1
-            for j in range(s + 3, m, 2):
-                if PV[j] > PV[t]:
-                    t = j
-            if d == 1 and hi > PV[t]:
-                t = -1
-        if t >= 0:
-            q = m - 1 - t; full = w >= 5 and PV[t] > L0 and t > s
-            NP[i] = (w + 1 if w <= 8 else 8) if full else min(q + 2, 9)
-            if not full:  # 꼭대기까지 1~5파로 셀 수 있으면 그림에 함께 보여 준다
-                k = t - 1
-                while k >= 2 and PV[k] > PV[k - 2] and PV[k + 1] > PV[k - 1]:
-                    k -= 2
-                if t - k == 5 and q <= 3:
-                    NP[i] = q + 6
-            if q == 0:
-                base = L0 if full else (PV[t - 1] if t >= 1 else np.nan); code[i] = 11; IV[i] = PV[t]
-                for j in range(t - 1, max(t - 8, -1), -2):  # 이미 많이 되돌렸으면 더 큰 상승을 기준으로
-                    if lo > PV[t] - .618 * (PV[t] - base):
-                        break
-                    if PV[j] < base:
-                        base = PV[j]
-                if lo > PV[t] - .618 * (PV[t] - base):
-                    T1[i] = PV[t] - .382 * (PV[t] - base); T2[i] = PV[t] - .618 * (PV[t] - base)
-            elif q == 1:
-                A = PV[t] - PV[t + 1]; code[i] = 12; T1[i] = PV[t + 1] + .5 * A; T2[i] = PV[t + 1] + .618 * A; IV[i] = PV[t + 1]
-            elif q % 2 == 0:
-                A = PV[t] - PV[t + 1]; code[i] = 13; IV[i] = PV[m - 1]
-                if PV[m - 1] > A:
-                    T1[i] = PV[m - 1] - A
-                if PV[m - 1] > 1.618 * A:
-                    T2[i] = PV[m - 1] - 1.618 * A
-            else:  # A·B·C가 끝난 뒤의 반등
-                H_ = PV[m - 2]; L0 = PV[m - 1]; code[i] = 1; T1[i] = L0 + .382 * (H_ - L0); T2[i] = L0 + .618 * (H_ - L0); IV[i] = L0
-            continue
-        if w == 0:
-            H_ = PV[s - 1]
-            code[i] = 1; T1[i] = L0 + .382 * (H_ - L0); T2[i] = L0 + .618 * (H_ - L0); IV[i] = L0; NP[i] = 3
-            continue
-        if w == 1:
-            A = PV[s + 1] - L0; code[i] = 2; T1[i] = run_lo + A; T2[i] = run_lo + 1.618 * A; IV[i] = L0
-        elif w == 2:
-            A = PV[s + 1] - L0; code[i] = 3; T1[i] = PV[s + 2] + A; T2[i] = PV[s + 2] + 1.618 * A; IV[i] = PV[s + 2]
-        elif w == 3 or w == 4:
-            A = PV[s + 1] - L0; B = PV[s + 3] - PV[s + 2]
-            low4 = run_lo if w == 3 else PV[s + 4]
-            if low4 <= PV[s + 1] or B < .8 * A:  # 4파가 1파 고점과 겹치거나 3파가 짧으면 정석 파동이 아님
-                code[i] = 0
-            else:
-                x = low4 + A; y = low4 + .618 * (PV[s + 3] - L0)
-                code[i] = 4 if w == 3 else 5; T1[i] = min(x, y); T2[i] = max(x, y); IV[i] = PV[s + 1] if w == 3 else low4
-        else:
-            code[i] = 6
-        NP[i] = min(w + 1, 8)
-    return code, T1, T2, IV, NP, PI[:m], PV[:m], PT[:m], d, hi, ih, lo, il
-
-
-def waves(d, k=4.0):
-    """k: 꺾임으로 인정하는 폭 = ATR(14)의 k배"""
-    h, l, c = (d[x].to_numpy(float) for x in ("high", "low", "close"))
-    return _wave(h, l, c, rma(true_range(h, l, c), 14) * k)
-
-
+# 엘리어트 파동은 ewave.py에서 센다
 def _price(v):
     return float(f"{v:.6g}")
 
@@ -434,21 +331,17 @@ def scorecard(d, w, m, mkt, week_closed=False, month_closed=False) -> dict:
             q = np.diff(x["close"].to_numpy(float), prepend=float(x["close"].iloc[0]))
             u, v = rma(np.clip(q, 0, None), 14)[-1], rma(np.clip(-q, 0, None), 14)[-1]
             out[k] = 100 - 100 / (1 + u / max(v, 1e-12))
-    code, t1, t2, iv, npv, PI, PV, PT, *_ = waves(d)
-    out["파동"] = int(code[-1])
-    for k, x in (("파동목표1", t1), ("파동목표2", t2), ("파동무효", iv)):
-        if np.isfinite(x[-1]) and x[-1] > 0:
-            out[k] = _price(x[-1])
-    n = min(max(int(npv[-1]), 2), len(PI), 9)
-    if n:
-        out["파동점"] = ",".join(f"{d.index[PI[j]]:%y%m%d}:{PV[j]:.5g}" for j in range(len(PI) - n, len(PI)))
+    wv, wave_at = ewave.fields(d)
+    out.update(wv)
     if on[-1]:
         i = int(st[-1])
         if i > 0:
             out.update({"추세경과": int(age[-1]), "추세시작": int(f"{d.index[i]:%y%m%d}"), "추세가": _price(c[i])})
             if i > 30:
-                out["신호파동"] = int(code[i])
-                for k, x in (("신호목표1", t1), ("신호목표2", t2)):
-                    if np.isfinite(x[i]) and x[i] > 0:
-                        out[k] = _price(x[i])
+                r = wave_at(i)
+                if r:
+                    out["신호파동"] = r["c"]
+                    for k, x in (("신호목표1", r["T1"]), ("신호목표2", r["T2"])):
+                        if x == x:
+                            out[k] = _price(x)
     return out
