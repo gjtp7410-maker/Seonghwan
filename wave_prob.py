@@ -78,6 +78,10 @@ def table(E):
     return R
 
 
+KEY = {'kr': ['005930', '000660', '003350', '035720', '053800', '226490', '069500', '229200', '018260', '329180', '035420', '005380', '373220', '207940', '068270'],
+       'us': ['NVDA', 'AAPL', 'MSFT', 'TSLA', 'GOOGL', 'AMZN', 'META', 'AMD', 'PLTR', 'PG'], 'crypto': ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'LINKUSDT', 'DOGEUSDT', 'ADAUSDT', 'BNBUSDT', 'VVVUSDT']}
+
+
 def main(m):
     import lab
     H = lab.load(m); J = [(s, *(d[k].to_numpy(float) for k in ("high", "low", "close"))) for s, d in H.items()]
@@ -88,6 +92,11 @@ def main(m):
             for x in R: B.update(x[2])
             print(name, m, "검사", sum(x[1] for x in R), "위반", dict(B), flush=True)
             if not sh:
+                import pandas as pd
+                for t in KEY[m]:
+                    if t in H: print('KEY', t, round(float(H[t]['close'].iloc[-1]), 4), json.dumps(W.fields(H[t].iloc[-500:])[0], ensure_ascii=False), flush=True)
+                bad = [t for t in H if (lambda r: r and r.get('bad'))(W.read(*(H[t].iloc[-500:][k].to_numpy(float) for k in ('high', 'low')), W.zig(*(H[t].iloc[-500:][k].to_numpy(float) for k in ('high', 'low', 'close'))), min(500, len(H[t])) - 1))]
+                print('BADNOW', m, len(bad), bad[:20], flush=True)
                 print("LAST", m, dict(collections.Counter(str(x[3]) for x in R)), flush=True)
                 for z in (0, 1): print("HALF", z, m, json.dumps(table([y for i, x in enumerate(R) if i % 2 == z for y in x[0]])), flush=True)
             print("RESULT", name, m, json.dumps(table([y for x in R for y in x[0]])), flush=True)

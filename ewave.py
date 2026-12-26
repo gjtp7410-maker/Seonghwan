@@ -35,18 +35,19 @@ def _zig(h, l, c, thr):
             lo = l[i]; il = i
         if not np.isnan(thr[i]) and i > 0:
             # 직전 고점·저점을 장중에 넘으면 그 순간 방향이 바뀐 것으로 본다
-            if ih < i and ((d >= 0 and c[i] <= hi - thr[i]) or (d == 1 and l[i] < PV[m - 1])):
+            brk = m > 0 and ((d == 1 and lo < PV[m - 1]) or (d == -1 and hi > PV[m - 1]))
+            if (ih < i and d >= 0 and c[i] <= hi - thr[i]) or (d == 1 and brk):
                 if d == 0 and il < ih:
                     PI[m] = il; PV[m] = lo; PT[m] = -1; m += 1
-                PI[m] = ih; PV[m] = hi; PT[m] = 1; m += 1; d = -1; il = ih + 1; lo = l[il]
-                for j in range(ih + 1, i + 1):
+                PI[m] = ih; PV[m] = hi; PT[m] = 1; m += 1; d = -1; il = ih if brk else ih + 1; lo = l[il]  # 하루에 양쪽을 다 깬 날은 같은 날을 쓴다
+                for j in range(il, i + 1):
                     if l[j] < lo:
                         lo = l[j]; il = j
-            elif il < i and ((d <= 0 and c[i] >= lo + thr[i]) or (d == -1 and h[i] > PV[m - 1])):
+            elif (il < i and d <= 0 and c[i] >= lo + thr[i]) or (d == -1 and brk):
                 if d == 0 and ih < il:
                     PI[m] = ih; PV[m] = hi; PT[m] = 1; m += 1
-                PI[m] = il; PV[m] = lo; PT[m] = -1; m += 1; d = 1; ih = il + 1; hi = h[ih]
-                for j in range(il + 1, i + 1):
+                PI[m] = il; PV[m] = lo; PT[m] = -1; m += 1; d = 1; ih = il if brk else il + 1; hi = h[ih]
+                for j in range(ih, i + 1):
                     if h[j] > hi:
                         hi = h[j]; ih = j
         M[i] = m; D[i] = d; X[i] = hi if d == 1 else lo; XI[i] = ih if d == 1 else il
@@ -54,7 +55,7 @@ def _zig(h, l, c, thr):
 
 
 def zig(h, l, c, k=K):
-    return _zig(h, l, c, rma(true_range(h, l, c), 14) * k)
+    return _zig(h, l, c, np.maximum(rma(true_range(h, l, c), 14) * k, .01 * c))  # 거의 안 움직이는 종목도 1%는 꺾여야 센다
 
 
 # ---------- 구간 안의 파동 수 ----------
@@ -99,7 +100,7 @@ def legs(q, a, b):
 # ---------- 위에서 아래로 세기 ----------
 def _up(q, b, ctx=()):
     """저점 b에서 시작해 b를 깨지 않은 구간"""
-    n = len(q) - 1; y = max(range(b + 1, n + 1), key=lambda j: q[j][1]); s = legs(q, b, y); w = len(s) - 1
+    n = len(q) - 1; y = max(range(b + 1, n + 1), key=lambda j: (q[j][1], j)); s = legs(q, b, y); w = len(s) - 1
     if y == n:  # 오르는 중
         if w == 1:
             h = _before(q, b)
@@ -107,8 +108,8 @@ def _up(q, b, ctx=()):
         return {"c": {3: 3, 5: 5}.get(w, 6), "p": s[:-1]}
     if w == 7:
         return {"c": 6, "p": s}
-    z = min(range(y + 1, n + 1), key=lambda j: q[j][1]); inner = _down(q, y, b)
-    ok = w == 1 or (w == 3 and q[z][1] > q[s[1]][1])
+    z = min(range(y + 1, n + 1), key=lambda j: (q[j][1], -j)); inner = _down(q, y, b)
+    ok = q[z][1] > q[b][1] and (w == 1 or (w == 3 and q[z][1] > q[s[1]][1]))
     if not ok:
         inner["over"] = w == 3  # 세 개짜리 상승이 겹쳤다 = 조정 반등이었을 수 있다
         inner["top"] = y
@@ -128,11 +129,11 @@ def _before(q, b):
 
 def _down(q, t, b=None):
     """고점 t에서 시작해 t를 넘지 않은 구간. b: 앞선 상승의 시작 저점"""
-    n = len(q) - 1; x = min(range(t + 1, n + 1), key=lambda j: q[j][1]); s = legs(q, t, x); w = len(s) - 1
+    n = len(q) - 1; x = min(range(t + 1, n + 1), key=lambda j: (q[j][1], -j)); s = legs(q, t, x); w = len(s) - 1
     pre = [] if b is None or q[x][1] <= q[b][1] else [b]  # 시작 저점까지 깨졌으면 그 상승은 기준이 아니다
     if x == n:  # 내리는 중
         return {"c": 11 if w == 1 else 13, "p": pre + s[:-1]}
-    y = max(range(x + 1, n + 1), key=lambda j: q[j][1])
+    y = max(range(x + 1, n + 1), key=lambda j: (q[j][1], j))
     if w == 1:
         if y == n:
             return {"c": 12, "p": pre + [t, x]}
@@ -148,11 +149,11 @@ def count(q):
     n = len(q) - 1
     if n < 1:
         return None
-    t = max((j for j in range(n + 1) if q[j][2] == 1), key=lambda j: q[j][1])
-    lows = [j for j in range(t) if q[j][2] == -1]; b = min(lows, key=lambda j: q[j][1]) if lows else None
+    t = max((j for j in range(n + 1) if q[j][2] == 1), key=lambda j: (q[j][1], j))
+    lows = [j for j in range(t) if q[j][2] == -1]; b = min(lows, key=lambda j: (q[j][1], -j)) if lows else None
     if t == n:
         return None if b is None else {**_up(q, b), "big": t}
-    x = min(range(t + 1, n + 1), key=lambda j: q[j][1])
+    x = min(range(t + 1, n + 1), key=lambda j: (q[j][1], -j))
     r = _up(q, b) if b is not None and q[x][1] > q[b][1] else _down(q, t, b)
     r.pop("over", None); r.pop("top", None); r["big"] = t
     return r
@@ -207,7 +208,7 @@ def at(Z, i, start=0):
 def check(r, h, l, i):
     """규칙 검사: 센 결과가 실제 가격과 어긋나면 이유를 돌려준다(없으면 빈 목록)"""
     e = []; c, P = r["c"], r["pts"]; v = [p for _, p in P]; k = [j for j, _ in P]; n = len(P); H = lambda a, b=i: h[a:b + 1].max(); L = lambda a, b=i: l[a:b + 1].min()
-    if any(b <= a for a, b in zip(k, k[1:])):
+    if any(b < a for a, b in zip(k, k[1:])):
         e.append("순서")
     if any((y > x) == (z > y) for x, y, z in zip(v, v[1:], v[2:])):
         e.append("꺾임")
@@ -234,7 +235,7 @@ def check(r, h, l, i):
             e.append("꼭대기아님")
         if t > 1 or (t == 1 and r["ex"][1] <= v[0]):
             e.append("시작점")
-        if c == 13 and L(k[t] + 1, k[-1] - 1) < min(v[t + 1:-1]):
+        if c == 13 and k[-1] - 1 > k[t] and L(k[t] + 1, k[-1] - 1) < min(v[t + 1:-1]):
             e.append("A저점")
         if c == 11 and t != n - 1 or c == 12 and t != n - 2 or c == 13 and (n - t) % 2 == 0:
             e.append("개수")
