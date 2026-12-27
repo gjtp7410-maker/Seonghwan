@@ -26,48 +26,14 @@ def fin(m,D,R,b,s,Q):
     return c(R[b],Q[b])*np.where(D.on,.6+.4*np.exp(-D.age.fillna(0)/15),.5)*(1-.7*np.clip((se-70)/30,0,1)),se
 for m,D in A.groupby("m"):
     D=D.copy();g=D.groupby("dt");D["rp"]=g.rs.rank(pct=True)*98+1;cut=pd.Timestamp("2024-06-01" if m=="crypto" else "2023-01-01")
-    R=raw(D);sm=D.smp&D.s2.notna();Q={k:[round(float(x),1) for x in np.quantile(R[k][sm],np.linspace(0,1,101))] for k in R};Q["by0"],Q["se0"]=OLD_QT[m]["buy"],OLD_QT[m]["sell"]
-    for k in("by1","by2","by3","by4","se1","se2","se3","se4"): print("QT",m,k,Q[k])
-    for b,s,n in(("by0","se0",0),("by1","se1",1),("by2","se1",2),("by1","se2",3),("by3","se3",5),("by4","se4",6)): D[f"B{n}"],D[f"S{n}"]=fin(m,D,R,b,s,Q)
-    U=g[["f20","f60","dd"]].mean();U["risk"]=D.assign(z=D.dd<=-.1).groupby("dt").z.mean()
-    # 매도 점수 구간별 위험(표본 = 전체 종목)
-    s_=D[sm&D.dd.notna()]
-    for n in(0,1,3,5,6):
-        print(f"RISK {m}|S{n}| 평균{(s_.dd<=-.1).mean()*100:.0f} |"+" ".join(f"{a}~{b}:{(z.dd<=-.1).mean()*100:.0f}/{(z.f20-z.dt.map(U.f20)).mean()*100:+.1f}(n{len(z)})" for a,b in((0,20),(20,50),(50,80),(80,90),(90,95),(95,101)) for z in[s_[(s_[f"S{n}"]>=a)&(s_[f"S{n}"]<b)]]))
-    # 매수 점수 구간별 성적(추세 모두 매수)
-    e_=D[D.st&D.f60.notna()]
-    for n in(0,1,2,5,6):
-        print(f"BUY {m}|B{n}|"+" ".join(f"{a}~{b}:{(z.f20-z.dt.map(U.f20)).mean()*100:+.1f}/{(z.f60-z.dt.map(U.f60)).mean()*100:+.1f}/규칙{z.rr.mean()*100:+.1f}/위험{(z.dd<=-.1).mean()*100:.0f}(n{len(z)})" for a,b in((0,20),(20,40),(40,60),(60,80),(80,90),(90,101)) for z in[e_[(e_[f"B{n}"]>=a)&(e_[f"B{n}"]<b)]]))
-    for c in(1,2,3,4,5,6,11,12,13,0):
-        z=e_[e_.wv.fillna(0)==c];y=s_[s_.wv.fillna(0)==c]
-        if len(z)>150: print(f"WV {m}|{c}|신호종목 초과60 앞{(z.f60-z.dt.map(U.f60))[z.dt<cut].mean()*100:+.2f} 뒤{(z.f60-z.dt.map(U.f60))[z.dt>=cut].mean()*100:+.2f} 규칙{z.rr.mean()*100:+.1f} 위험{(z.dd<=-.1).mean()*100:.0f} n{len(z)}|전체종목 초과60 {(y.f60-y.dt.map(U.f60)).mean()*100:+.2f} 위험{(y.dd<=-.1).mean()*100:.0f} n{len(y)}")
-    for k in("btg","stg"):
-        for X,nm in((e_,"신호"),(s_,"전체")):
-            q=R[k][X.index];print(f"TG {m}|{k}|{nm}|"+" ".join(f"{a}:{(X.f60-X.dt.map(U.f60))[j].mean()*100:+.2f}/위험{(X.dd[j]<=-.1).mean()*100:.0f}(n{j.sum()})" for a,j in(("0",q<=.01),("~.33",(q>.01)&(q<=.33)),("~.66",(q>.33)&(q<=.66)),("~.99",(q>.66)&(q<.99)),("1",q>=.99))))
-    # 총점(회사 빼고 90 → 100)
-    E=D[(D.sd==1)&(D.sw==1)&D.wv.notna()].copy();P={}
-    P["추세"]=5+6+9*(E.sm==1);P["SQZ"]=4*(E.cd==2)+5*(E.cw==2)+6*(E.cm==2)
-    if m=="us": P["강도"]=np.select([E.rp>=90,E.rp>=80,E.rp>=70],[15,10,5],0)
-    else: x=-(E.hi if m=="kr" else E.h9)*100;P["강도"]=np.select([x<=5,x<=10,x<=20],[15,10,5],0)
-    P["과열"]=np.select([E.S1<50,E.S1<70,E.S1<80,E.S1<90],[15,11,7,3],0);x=E.age.fillna(999);y=E.dv*100;P["시점"]=np.select([x<=10,x<=20],[6,3],0)+np.select([(y>=0)&(y<=5),(y>5)&(y<=10)],[4,2],0)
-    P["거래량"]=np.select([E.vr>=1.5,E.vr>=1],[5,3],0);E["t2"]=E.t2.where(E.wv.isin([1,2,3,4,5,12]));u=E.t2.fillna(0)*100;r=(E.t2.clip(lower=0)/E.lo.clip(upper=.1)).fillna(0);P["차액"]=np.select([u>=20,u>=10],[2,1],0)+np.select([r>=2,r>=1],[3,1],0);P["파동"]=np.select([E.wv==3,E.wv.isin([1,2,4,5])],[5,2],0)
-    P=pd.DataFrame(P,index=E.index);E["T"]=P.sum(axis=1)/90*100;E["TN"]=P.drop(columns=["차액","파동"]).sum(axis=1)/80*100;E["T"]-=E.S1/1e4;E["TN"]-=E.S1/1e4
-    E["hp"]=E.hi if m=="kr" else E.h9
-    n9=E.S1<90
-    for c in P: # 항목별 힘: 상위 vs 하위
-        z=E[n9&E.f60.notna()];hi=P[c][z.index]>=P[c][z.index].quantile(.7);lo=P[c][z.index]<=P[c][z.index].quantile(.3);x=(z.f60-z.dt.map(U.f60))*100;w=z.dt<cut;print(f"ITEM {m}|{c}| 높음{x[hi].mean():+.2f} 낮음{x[lo].mean():+.2f} | 앞 {x[hi&w].mean()-x[lo&w].mean():+.2f} 뒤 {x[hi&~w].mean()-x[lo&~w].mean():+.2f} | 위험 {(z.dd[hi]<=-.1).mean()*100:.0f}/{(z.dd[lo]<=-.1).mean()*100:.0f}")
-    z=E[n9&E.f60.notna()];x=(z.f60-z.dt.map(U.f60))*100
-    print(f"BAND {m}|"+" ".join(f"{a}~{b}:{x[k].mean():+.2f}/규칙{z.rr[k].mean()*100:+.1f}/위험{(z.dd[k]<=-.1).mean()*100:.0f}(n{k.sum()})" for a,b in((0,40),(40,50),(50,60),(60,70),(70,80),(80,101)) for k in[(z["T"]>=a)&(z["T"]<b)]))
-    st=E.st;V={"지금(옛 점수)":(E[st&(E.S0<(80 if m=="crypto" else 95))],None),"지금(새 점수)":(E[st&(E.S1<(80 if m=="crypto" else 95))],None)}
-    cur=lambda n:(E[f"B{n}"]+E.rp) if m=="us" else E.hp
-    V={k:(x,cur(0 if "옛" in k else 1)) for k,(x,_) in V.items()}
-    for n,q in((5,"파동20%"),(6,"파동30%")): V[f"지금 순위({q} 점수)"]=(E[st&(E[f"S{n}"]<(80 if m=="crypto" else 95))],cur(n));V[f"매수점수({q})"]=(E[st&(E[f"S{n}"]<95)],E[f"B{n}"])
-    V["매수점수(옛)"]=(E[st&(E.S0<95)],E.B0);V["매수점수(새)"]=(E[st&(E.S1<95)],E.B1)
-    V["지금 순위·매도90미만"]=(E[st&n9],cur(1))
-    if m=="us": V["지금(SQZ15)"]=(E[st&(E.S2<95)],cur(2))
-    V.update({"총점":(E[n9],E["T"]),"총점70↑":(E[n9&(E["T"]>=70)],E["T"]),"총점·추세3개":(E[n9&st],E["T"]),"총점70↑·추세3개":(E[n9&st&(E["T"]>=70)],E["T"]),"파동뺀총점":(E[n9],E.TN),"파동뺀총점70↑·추세3개":(E[n9&st&(E.TN>=70)],E.TN),"총점+지금순위":(E[n9&st],E["T"].groupby(E.dt).rank(pct=True)+cur(1).groupby(E.dt).rank(pct=True)),"무작위":(E[st&n9],pd.Series(np.random.default_rng(0).random(len(E)),E.index))})
-    for nm,(X,kv) in V.items():
-        Y=X.assign(q=kv.reindex(X.index)).sort_values("q",ascending=False,kind="stable").groupby("dt").head(5)
-        if len(Y)<60: print("G",m,nm,"표본부족",len(Y));continue
-        G=Y.groupby("dt")[["f20","f60","rr"]].mean().join(U,rsuffix="u");h=G.index<cut;e=lambda c:((G[c]-G[c+"u"])*100);w=e("f60").dropna();q=w.groupby(w.index.to_period("Q")).mean();t=q.mean()/(q.std()/len(q)**.5)
-        print(f"G {m}|{nm}|주{G.shape[0]} n={len(Y)}|60일={Y.f60.mean()*100:.2f} 시장={G.f60u.mean()*100:.2f} 초과={e('f60').mean():.2f} 앞={e('f60')[h].mean():.2f} 뒤={e('f60')[~h].mean():.2f} t={t:.1f}|초과20 앞{e('f20')[h].mean():.2f} 뒤{e('f20')[~h].mean():.2f}|위험={(Y.dd<=-.1).mean()*100:.0f}/{G.risk.mean()*100:.0f}|중앙={Y.f60.median()*100:.2f}|규칙={Y.rr.mean()*100:.2f}")
+    R=raw(D);k=D.nb.notna();print("CHK",m,k.sum(),"차이",(R.by3-D.nb)[k].abs().max(),(R.se3-D.ns)[k].abs().max())
+    on=D.on.to_numpy();b,s=S.final_scores(D.nb.fillna(0).to_numpy(),D.ns.fillna(0).to_numpy(),on,D.age.fillna(0).to_numpy(),m);D["B"],D["S"]=np.where(k,b,np.nan),np.where(k,s,np.nan)
+    U=g[["f20","f60","dd"]].mean();U["risk"]=D.assign(z=D.dd<=-.1).groupby("dt").z.mean();s_=D[D.smp&k&D.dd.notna()]
+    print(f"RISK {m} avg {(s_.dd<=-.1).mean()*100:.0f} "+str([[b,round(float((s_.dd[(s_.S>=a)&(s_.S<b)]<=-.1).mean()*100))] for a,b in zip((0,20,40,60,70,80,90,95),(20,40,60,70,80,90,95,101))]))
+    E=D[D.st&k]
+    for lim in(80,90,95,101):
+        for nm,q in(("고점근접",E.hi),("고점90일",E.h9),("매수",E.B),("RS",E.rp),("매수+RS",E.B+E.rp),("2매수+RS",2*E.B+E.rp),("매수+고점순위",E.B+E.hi.groupby(E.dt).rank(pct=True)*100)):
+            Y=E.assign(q=q)[E.S<lim].sort_values("q",ascending=False,kind="stable").groupby("dt").head(5);G=Y.groupby("dt")[["f20","f60"]].mean().join(U,rsuffix="u");e=(G.f60-G.f60u)*100;h=G.index<cut
+            print(f"G {m}|{nm}|{lim}|{Y.f60.mean()*100:.1f}|초과 {e.mean():.2f} 앞 {e[h].mean():.2f} 뒤 {e[~h].mean():.2f}|위험 {(Y.dd<=-.1).mean()*100:.0f}/{G.risk.mean()*100:.0f}|중앙 {Y.f60.median()*100:.1f}|규칙 {Y.rr.mean()*100:.1f}")
+    # 사고파는 점수 조합: 매수 점수 이상일 때 산 경우(추세 모두 매수)
+    for lo in(0,50,60,70,80,90): z=E[E.B>=lo];print(f"IN {m}|매수{lo}↑|n{len(z)} 규칙 {z.rr.mean()*100:+.2f} 승 {(z.rr>0).mean()*100:.0f} 앞 {z.rr[z.dt<cut].mean()*100:+.2f} 뒤 {z.rr[z.dt>=cut].mean()*100:+.2f}")
