@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <title>내 투자 스크리너</title>
-<meta name="claude:search" content="국내주식, 미국주식, 코인(USDT) 전 종목을 거르는 스크리너. 개요·성과·기술지표·밸류에이션·신호 열 묶음 탭, 필터 알약, 프리셋, 나만의 수식 지표가 있고, 원하는 조건을 말로 쓰면 AI가 필터로 바꿔 준다. 시세 새로고침 버튼이 있고, 매수 가능·즐겨찾기·보유 목록이 따로 있고, 매수가를 넣으면 손절가와 매도 시점을 알려 준다. 테마 탭은 국내 테마 ETF로 매긴 강세·약세 순위와 대장주를 보여 준다. 종목을 누르면 모든 지표와 AI 해설을 본다. 차트 플랫폼의 주식 스크리너처럼 촘촘한 표 중심 화면.">
+<meta name="claude:search" content="국내주식, 미국주식, 코인(USDT) 전 종목을 거르는 스크리너. 개요·성과·기술지표·밸류에이션·신호 열 묶음 탭, 필터 알약, 프리셋, 나만의 수식 지표가 있고, 원하는 조건을 말로 쓰면 AI가 필터로 바꿔 준다. 시세 새로고침 버튼이 있고, 매수 가능·즐겨찾기·보유 목록이 따로 있고, 시험으로 고른 규칙이 뽑은 AI TOP 5와 AI 비교 설명이 있고, 매수가를 넣으면 손절가와 매도 시점을 알려 준다. 테마 탭은 국내 테마 ETF로 매긴 강세·약세 순위와 대장주를 보여 준다. 종목을 누르면 모든 지표와 AI 해설을 본다. 차트 플랫폼의 주식 스크리너처럼 촘촘한 표 중심 화면.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
@@ -97,6 +97,8 @@ tbody tr:hover td{background:var(--hov)}
 .tgt{font-size:22px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}.tgt small{font-size:13px;font-weight:500;color:var(--mute)}.tgs{display:grid;gap:2px}.tgs div{display:flex;justify-content:space-between;font-size:13px;padding:5px 8px;border-radius:7px;color:var(--mute)}.tgs div.on{background:var(--bg);color:var(--ink)}.tgs b{font-variant-numeric:tabular-nums}
 .tn{border-top:1px solid var(--line);margin-top:12px}.tn summary{cursor:pointer;font-weight:600;padding:12px 0;font-size:14px}.tn[open] summary{padding-bottom:6px}
 .t10{display:grid;grid-template-columns:minmax(84px,auto) auto 1fr;gap:0 10px;font-size:13px}.t10>div{display:contents}.t10 span,.t10 b{padding:7px 0;border-bottom:1px solid var(--line)}.t10 span:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}.t10 b{font-weight:600;white-space:nowrap}
+.t5{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.t5 li+li{border-top:1px solid var(--line)}.t5 button{display:flex;align-items:center;gap:9px;width:100%;min-height:54px;padding:8px 12px;border:0;background:var(--bg);color:inherit;font:inherit;text-align:left;cursor:pointer}.t5 .n{flex:0 0 14px;color:var(--mute);font-size:14px;text-align:center}.t5 .x{flex:1;min-width:0}.t5 .x b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t5 .x i{font-style:normal;font-weight:400;font-size:12.5px;color:var(--mute)}.t5 small{display:block;font-size:12px;color:var(--mute);font-weight:400}.t5 .p{flex:none;text-align:right;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}.t5 .p small.up{color:var(--up)}.t5 .p small.dn{color:var(--dn)}
+#top5{margin:0 0 14px}#top5 .out{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:13.5px;line-height:1.65;white-space:pre-wrap}.t5d{margin-top:6px;font-size:13px}.t5d summary{cursor:pointer;color:var(--acc);padding:6px 0}.t5d ul{margin:2px 0 6px;padding-left:18px}.t5d p{margin:0 0 6px;color:var(--mute)}
 .ixh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .ixh h2{font-size:13px;margin:0;font-weight:600}
 .ixh h2 small{font-weight:400;color:var(--mute);font-size:12px}
@@ -210,6 +212,7 @@ button.th:hover{background:var(--hov)}.th>span:nth-child(n+3){text-align:right;f
 <main class="pad">
   <section id="thm" aria-label="국내 테마 순위" hidden></section>
   <section id="idx" aria-label="시장 지수" hidden></section>
+  <section id="top5" aria-label="AI TOP 5" hidden></section>
   <div class="lists" id="lists"></div>
   <div class="presets" id="presets"></div>
   <div id="lnote"></div>
@@ -422,7 +425,7 @@ const D = {}, STATS = {}, PK = {};
 let META = {}, view = [], numCols = [], limit = 100, sample = null, aiCtl = null, undoSnap = null;
 
 function save() {
-  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, tm: S.tm, tp: S.tp, ta: S.ta, ai: S.ai, hold: S.hold, fav: S.fav, synced: S.synced, ixShut: S.ixShut, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
+  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, tm: S.tm, tp: S.tp, ta: S.ta, ai: S.ai, hold: S.hold, fav: S.fav, synced: S.synced, ixShut: S.ixShut, t5Shut: S.t5Shut, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
 }
 window.claude?.hot?.snapshot?.(() => S);
 
@@ -583,6 +586,7 @@ function showCols() {
 // ---------- 그리기 ----------
 function render(keepLimit) {
   if (!D[S.m]) return;
+  drawTop();
   const st = S[S.m], cfg = M[S.m];
   if (!keepLimit) limit = 100;
   view = computed();
@@ -715,6 +719,57 @@ function drawIdx() {
           <svg viewBox="0 0 150 34" preserveAspectRatio="none" aria-hidden="true"><path d="${ixPath(s.m, s.X, s.Y)}" fill="none" stroke="var(--mute)" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path d="${ixPath(s.c, s.X, s.Y)}" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
           <div class="c">${ixNeed(x)}</div></button>`; }).join('')}</div>`);
 }
+// ---------- AI TOP 5: 매주 5개를 고르는 순위 방식 24가지를 과거 전 종목으로 시험해 시장마다 하나씩 고른 규칙 ----------
+// 공통: 일·주·월 슈퍼트렌드가 모두 매수, 위험(회색)·ETF 제외, 거래가 활발한 종목. 숫자는 60거래일(코인 60일) 뒤 평균, 비용 뺀 값
+const T5 = {
+  kr: {why: '52주 최고가에 가까운 순서', max: 95, liq: r => { const v = r['거래대금_억'] || 0, k = r['거래량비율']; return (k > 0 ? v / k : v) >= 10; }, liqT: '하루 평균 거래대금 10억 원 이상', key: r => r['52주고점대비'], tag: r => r['52주고점대비'] >= -.05 ? '52주 최고가' : `최고가까지 ${Math.abs(r['52주고점대비']).toFixed(1)}%`,
+    st: ['60거래일', '+3.3%', '+0.3%', '38%', '44%', '-0.8%', '2016년부터']},
+  us: {why: '매수 점수와 RS 점수(다른 종목보다 강한 정도)를 더한 순서', max: 95, liq: r => r['시총_백만달러'] >= 2000, liqT: '시가총액 20억 달러 이상', key: r => r['매수점수'] + (r['RS점수'] ?? 0), tag: r => `RS ${Math.round(r['RS점수'] ?? 0)}`,
+    st: ['60거래일', '+6.0%', '+3.7%', '38%', '27%', '+2.1%', '2018년부터']},
+  crypto: {why: '최근 최고가에 가까운 순서', max: 80, liq: r => r['거래대금_백만USDT'] >= 1, liqT: '하루 거래대금 100만 USDT 이상', key: r => r['90일고점대비'], tag: r => `최고가까지 ${Math.abs(r['90일고점대비'] ?? 0).toFixed(1)}%`,
+    st: ['60일', '+14.2%', '+3.6%', '61%', '65%', '-9.0%', '2019년부터']}};
+const T5C = {}, T5A = {};
+function top5(m) {
+  const c = T5C[m]; if (c && c.rows === D[m].rows && c.at === META.risk?.at) return c.L;
+  const f = T5[m], L = D[m].rows.filter(r => r['ETF'] !== 1 && r['ST일'] === 1 && r['ST주'] === 1 && r['ST월'] === 1 && r['매수점수'] != null && r['매도점수'] != null && r['매도점수'] < f.max && f.key(r) != null && f.liq(r) && !RK(r).length)
+    .sort((a, b) => f.key(b) - f.key(a)).slice(0, 5);
+  T5C[m] = {rows: D[m].rows, at: META.risk?.at, L}; return L;
+}
+const t5Key = m => top5(m).map(r => r['티커']).join();
+function drawTop() {
+  const el = $('top5'), m = S.m; el.hidden = !!S.tm || !D[m] || !!S.q.trim() || S[m].list !== 'all'; if (el.hidden) return;
+  const L = top5(m), f = T5[m], cfg = M[m], shut = S.t5Shut, up = D[m].rows.some(r => r['시장상승'] === 1 && r['ETF'] !== 1), a = T5A[m]?.k === t5Key(m) ? T5A[m] : null, open = el.querySelector('details')?.open, w = m === 'crypto' ? '코인' : '종목';
+  el.innerHTML = `<div class="ixh"><h2>AI TOP 5 <small>${esc(f.why)}</small></h2><button type="button" class="lnkb" id="t5T" aria-expanded="${!shut}">${shut ? '펼치기' : '접기'}</button></div>` + (shut ? '' : `
+    ${L.length ? `<ol class="t5">${L.map((r, i) => { const g = r[cfg.chg]; return `<li><button type="button" data-t5="${i}"><b class="n">${i + 1}</b>${avatar(cfg.main(r))}<span class="x"><b>${esc(cfg.main(r))}${m === 'us' && r['종목'] ? ` <i>${esc(r['종목'])}</i>` : ''}</b><small>${esc(f.tag(r))} · 매수 ${Math.round(r['매수점수'])} · <span${r['매도점수'] >= S1 ? ' style="color:var(--up);font-weight:600"' : ''}>매도 ${Math.round(r['매도점수'])}</span>${GD(r).length ? ' · 우량' : ''}</small></span><span class="p">${esc(fmt(r[cfg.price], cfg.price))}<small class="${tone(g, cfg.chg)}">${esc(fmt(g, cfg.chg))}%</small></span></button></li>`; }).join('')}</ol>`
+      : `<p class="hint" style="margin:0 0 8px">지금은 조건을 모두 채운 ${w}이 없어요. 억지로 채우지 않고 비워 둬요.</p>`}
+    ${L.length && L.length < 5 ? `<p class="hint" style="margin:0 0 6px">조건을 채운 ${w}이 ${L.length}개뿐이에요.</p>` : ''}
+    ${L.some(r => r['매도점수'] >= S1) ? '<p class="hint" style="margin:0 0 6px">매도 점수가 빨간 종목은 이미 과열이에요. 따라 사기 전에 눌러서 확인하세요.</p>' : ''}
+    ${L.length && !up ? `<p class="hint" style="margin:0 0 6px"><b>지금 시장은 120일선 아래예요.</b> ‘매수 자리’ 조건이 아니라서, 사기보다 지켜볼 목록으로 보세요.</p>` : ''}
+    ${sample && L.length ? `<button type="button" class="mode" id="t5Ai" ${a?.on ? 'disabled' : ''}>${a?.on ? '비교하는 중…' : a?.t ? 'AI 비교 다시 보기' : 'AI가 비교해 주기'}</button>` : ''}
+    <div class="out" id="t5Out" aria-live="polite" ${a?.t ? '' : 'hidden'}>${esc(a?.t || '')}</div>
+    <details class="t5d" ${open ? 'open' : ''}><summary>어떻게 골랐나요?</summary><ul><li>일·주·월봉 슈퍼트렌드가 모두 매수</li><li>매도 점수 ${f.max}점 미만, ${f.liqT}</li><li>회색(위험 사유)${m === 'crypto' ? '' : '과 ETF'} 제외</li><li>${esc(f.why)}로 5개</li></ul>
+      <p>과거에 매주 이렇게 5개를 골랐다면 ${f.st[0]} 뒤 평균 ${f.st[1]}였어요(같은 때 전체 ${w} 평균 ${f.st[2]}, ${f.st[6]}). 가운데 값은 ${f.st[5]}라 크게 오른 몇 개가 평균을 끌어올린 거예요. 20${m === 'crypto' ? '일' : '거래일'} 안에 10% 넘게 빠진 적은 ${f.st[3]}였어요(전체 ${f.st[4]}).</p>
+      <p>${m === 'crypto' ? '코인은 표본이 적고 최근 성적이 나빠서 믿을 만하지 않아요. ' : ''}순위 방식 24가지 중 성적이 좋은 것을 골랐고, 지금 남아 있는 ${w}으로만 시험해서 실제로는 더 낮을 수 있어요. 사라는 뜻이 아니라 먼저 살펴볼 순서예요.</p></details>`);
+}
+async function t5Ai() {
+  const m = S.m, L = top5(m), cfg = M[m], k = t5Key(m); if (!sample || !L.length || T5A[m]?.on) return;
+  const ks = [cfg.price, cfg.chg, '매수점수', '매도점수', '과열일', '과열주', '과열월', 'RS점수', 'RSI14', 'RSI주', 'RSI월', '52주고점대비', '90일고점대비', '추세경과', '파동', 'MA20이격', '거래량비율', 'PER', 'PBR', 'ROE', '시총_억', '시총_백만달러', '업종', '섹터'];
+  const txt = L.map((r, i) => `${i + 1}. ${cfg.main(r)}: ` + ks.filter(x => r[x] != null).map(x => `${lab(x)} ${typeof r[x] === 'number' ? fmt(r[x], x) : r[x]}`).join(', ') + (GD(r).length ? `, 우량 조건 충족(${GD(r).join('; ')})` : '') + (RK(r, 'w').length ? `, 주의: ${RK(r, 'w').join('; ')}` : '')).join('\n');
+  const st = T5A[m] = {k, t: '', on: true}, show = () => { if (S.m === m && !S.tm) drawTop(); }; show();
+  const prompt = `아래는 ${cfg.name} 스크리너가 정해진 규칙(${T5[m].why})으로 고른 ${L.length}개의 지표다. 단위: ${cfg.unit}. 매수 점수는 높을수록 새 추세이고 과열이 적다는 뜻, 매도 점수는 높을수록 과열이라는 뜻이다.
+${txt}
+
+이 숫자만 근거로 한국어 존댓말로 쉽게 비교해라. 종목마다 한 줄씩 "이름: 눈에 띄는 점 / 조심할 점" 형식으로 쓰고, 마지막 한 줄에 다섯 개의 공통 위험(업종 쏠림, 과열 등)을 써라.
+기호나 굵은 글씨는 쓰지 마라. 사라거나 팔라는 말, 목표가, 앞으로 오른다는 예측은 쓰지 마라. 데이터에 없는 뉴스나 사실은 지어내지 마라.`;
+  try { await sample(prompt, {onText: ({text}) => { st.t = text; const o = $('t5Out'); if (o && S.m === m) { o.hidden = false; o.textContent = text; } }}); }
+  catch (e) { st.t = (e?.text ? e.text + '\n\n' : '') + errCopy(e?.code); }
+  st.on = false; show();
+}
+$('top5').onclick = e => {
+  if (e.target.closest('#t5T')) { S.t5Shut = !S.t5Shut; drawTop(); save(); return; }
+  if (e.target.closest('#t5Ai')) { t5Ai(); return; }
+  const b = e.target.closest('[data-t5]'); if (b) openSheet(top5(S.m)[+b.dataset.t5]);
+};
 // ---------- 지수 카드: 종목 카드와 같은 파동·지표 ----------
 const rmaA = (a, n) => { const o = []; let y = null; a.forEach((v, i) => { if (i === n) y = a.slice(1, n + 1).reduce((p, q) => p + q, 0) / n; else if (i > n) y = (y * (n - 1) + v) / n; o.push(y); }); return o; };
 const emaA = (a, n) => { let y = a[0]; const k = 2 / (n + 1); return a.map((v, i) => y = i ? y + k * (v - y) : v); };
@@ -1401,7 +1456,7 @@ async function switchTo(m) {
   S.m = m; aiCtl?.abort(); aiMsg('');
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === (S.tm ? 'theme' : m)));
   document.body.classList.toggle('thm', !!S.tm); $('thm').hidden = !S.tm; drawTheme();
-  setMode(); drawIdx();
+  setMode(); drawIdx(); drawTop();
   if (!D[m]) $('tbl').innerHTML = '<tbody><tr><td class="empty">불러오는 중…</td></tr></tbody>';
   try { await load(m); } catch { $('tbl').innerHTML = '<tbody><tr><td class="empty">데이터를 불러오지 못했어요</td></tr></tbody>'; return; }
   render(); drawTheme();
@@ -1550,6 +1605,7 @@ async function start(d) {
   drawIdx();
   switchTo(S.tm ? 'kr' : S.m || 'kr');
   try { sample = await window.claude?.use?.('sample'); } catch { sample = null; }
+  drawTop();
   setMode();
   if (!$('sheet').hidden && sheetRow) openSheet(sheetRow);
   window.claude?.use?.('db').then(x => { db = x; db?.collection('mine').onSnapshot(pull, dbErr); }).catch(() => {});
