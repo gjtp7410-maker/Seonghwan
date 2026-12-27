@@ -4,16 +4,34 @@ import numpy as np,pandas as pd,multiprocessing as mp
 import lab,score as S,backtest as B
 from collector import fchart,log
 from indicators import supertrend,sqzmom
+import ewave,zlib
+S.BUY={"추세":S.BUY["추세"],"SQZMOM":["SQZMOM 연초록"],"힘":S.BUY["힘"][1:],"과매도":S.BUY["과매도"],"거래량":S.BUY["거래량"]}
+S.GN=["매수_"+k for k in S.BUY]+["매도_"+k for k in S.SELL]
 AGG={**B.AGG,"volume":"sum"};CFG={}
+@S.njit
+def _ch(c,a,hi,lo):
+    n=len(c);o=np.full(n,np.nan);up=dn=np.nan;d=1
+    for i in range(1,n):
+        if np.isnan(a[i]) or np.isnan(hi[i]): continue
+        u=hi[i]-a[i];w=lo[i]+a[i]
+        if not np.isnan(up):
+            d=1 if c[i]>dn else -1 if c[i]<up else d
+            if c[i-1]>up: u=max(u,up)
+            if c[i-1]<dn: w=min(w,dn)
+        up=u;dn=w;o[i]=up if d==1 else dn
+    return o
+def CH(h,l,c):
+    a=S.rma(S.true_range(h,l,c),22)*3;x=pd.Series(c).rolling(22);return _ch(c,a,x.max().to_numpy(),x.min().to_numpy())
 def work(a):
     k,d=a;m=CFG["m"]
     try:
         o,h,l,c,v=(d[x].to_numpy(float) for x in("open","high","low","close","volume"));n=len(c)
         if n<300: return None
         T,_=supertrend(h,l,c);_,col,_,_=sqzmom(h,l,c);W=lab.done(d,"W-SUN");M=lab.done(d,"M");on=(T==1)&(W==1)&(M==1);age,gain,_=S.signal_age(on,c)
-        b,s,dv,_=S.ind40(d);GD=np.column_stack([b[:,S._pos(S.BUY,g)].mean(1) for g in S.BUY]+[s[:,S._pos(S.SELL,g)].mean(1) for g in S.SELL])
+        b,s,dv,ln=S.ind40(d);GD=np.column_stack([b[:,S._pos(S.BUY,g)].mean(1) for g in S.BUY]+[s[:,S._pos(S.SELL,g)].mean(1) for g in S.SELL])
         liq=(d["close"]*d["volume"]).rolling(20).mean().to_numpy()>=CFG["lim"];liq[:CFG["w0"]]=False
-        sw,cw,*_=lab.asof(d,"W-SUN");sm,cm,*_=lab.asof(d,"M");ST=(T==1)&(sw==1)&(sm==1);SQ=(col==2)&(cw==2)&(cm==2)
+        sw,cw,_,wl=lab.asof(d,"W-SUN");sm,cm,*_=lab.asof(d,"M");ST=(T==1)&(sw==1)&(sm==1);SQ=(col==2)&(cw==2)&(cm==2)
+        Z=ewave.zig(h,l,c);k_s=zlib.crc32(k.encode())%3==0 or m=="crypto";atl=ln;chd=CH(h,l,c);vr=v/np.maximum(np.r_[np.nan,pd.Series(v).rolling(20).mean().to_numpy()[:-1]],1e-9);hi90=d["high"].rolling(90,min_periods=60).max().to_numpy()
         HF={}
         for t,per in(("W","W-SUN"),("M","M")):
             lb=d.index.to_period(per);X=d.groupby(lb).agg(AGG);g=d.groupby(lb);HF[t]=({x:X[x].to_numpy(float) for x in X},X.index.get_indexer(lb),g["open"].transform("first").to_numpy(),g["high"].cummax().to_numpy(),g["low"].cummin().to_numpy(),g["volume"].cumsum().to_numpy())
@@ -27,16 +45,19 @@ def work(a):
             p=o[i+1]
             if not p>0: continue
             rs=2*c[i]/c[i-L[0]]+c[i]/c[i-L[1]]+c[i]/c[i-L[2]]+c[i]/c[i-L[3]];f=[c[i+q]/p-1-CFG["fee"] if i+q<n else np.nan for q in(20,60)];dd=l[i+1:i+21].min()/p-1 if i+20<n else np.nan
-            by=se=rr=kk=np.nan
+            rr=kk=np.nan;smp=k_s and i%2==0;g=[np.nan]*8;w3=[np.nan]*6
+            if ST[i] or smp or (T[i]==1 and sw[i]==1):
+                x=S.blend(GD[i],htf("W",i),htf("M",i));g=[x[q] for q in S.GN]
+            if T[i]==1 and sw[i]==1:
+                z=ewave.read(h,l,Z,i);p0=c[i];t2=z["T2"] if z and z["c"] in(1,2,3,4,5,12) else np.nan;t2=t2 if t2>p0 else np.nan
+                L3=[q for q in(chd[i],atl[i],wl[i]) if q==q and 0<q<p0];w3=[z["c"] if z else 0,t2/p0-1,1-max(L3)/p0 if L3 else .1,cw[i],cm[i],col[i]]
             if ST[i]:
-                x,y=S.raw_scores(S.blend(GD[i],htf("W",i),htf("M",i)),on[i],age[i],gain[i] if on[i] else 0,dv[i])
-                if np.isfinite(x) and np.isfinite(y): x,y=S.final_scores(np.array([x]),np.array([y]),on[i:i+1],age[i:i+1],m);by,se=x[0],y[0]
                 hh=p;q=n-1;rr=c[-1]/p-1-CFG["fee"]
                 for t in range(i+1,n-1):
                     hh=max(hh,c[t])
                     if c[t]<.9*p or W[t]==-1 or(hh>=2*p and c[t]<.75*hh): q=t+1;rr=o[t+1]/p-1-CFG["fee"];break
                 kk=q-i-1
-            R.append((d.index[i],k,rs,ST[i],SQ[i],by,se,min(age[i],999) if on[i] else np.nan,c[i]/hi52[i]-1,c[i]/ma5[i]-1,bool(up[i]),f[0],f[1],dd,rr,kk))
+            R.append((d.index[i],k,rs,ST[i],SQ[i],on[i],T[i],sw[i],sm[i],min(age[i],999) if on[i] else np.nan,gain[i] if on[i] else 0.,dv[i],c[i]/hi52[i]-1,c[i]/hi90[i]-1,vr[i],bool(up[i]),smp,*g,*w3,f[0],f[1],dd,rr,kk))
         return R
     except Exception as ex: return repr(ex)[:300]
 def main():
@@ -49,5 +70,5 @@ def main():
     r=work(next(iter(H.items())));print("첫",r if isinstance(r,str) else len(r or []))
     with mp.get_context("fork").Pool(4) as q: Z=q.map(work,list(H.items()),chunksize=2)
     er=[z for z in Z if isinstance(z,str)];print("ERR",len(er),er[:3])
-    R=pd.DataFrame([x for z in Z if isinstance(z,list) for x in z],columns="dt k rs st sq by se age hi ma up f20 f60 dd rr kk".split());R["m"]=m;R.to_pickle("out.pkl");log("끝",len(R),R.st.mean())
+    R=pd.DataFrame([x for z in Z if isinstance(z,list) for x in z],columns="dt k rs st sq on sd sw sm age gain dv hi h9 vr up smp b1 b2 b3 b4 b5 s1 s2 s3 wv t2 lo cw cm cd f20 f60 dd rr kk".split());R["m"]=m;R.to_pickle("out.pkl");log("끝",len(R),R.st.mean())
 if __name__=="__main__": main()
