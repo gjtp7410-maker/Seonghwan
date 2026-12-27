@@ -1,25 +1,21 @@
 import glob,numpy as np,pandas as pd
-D=pd.concat([pd.read_pickle(f).assign(nm=lambda x:x.nm.astype(str)) for f in glob.glob("g/*/out.pkl")]);print(D.groupby("m").size().to_dict(),len(glob.glob("g/*/out.pkl")))
-def acct(z,slots=10,seeds=12):
-    """10칸으로 나눠 신호 난 순서대로(같은 날이면 무작위) 사고, 판 날 정산. 연 수익과 정산 기준 낙폭 중앙값"""
-    if len(z)<30: return np.nan,np.nan,np.nan
-    a=z.a.to_numpy();b=z.b.to_numpy();r=z.r.to_numpy();yr=(b.max()-a.min())/np.timedelta64(365,"D");out=[]
-    for sd in range(seeds):
-        g=np.random.default_rng(sd);o=np.lexsort((g.random(len(a)),a));eq=1.;act=[];pk=1.;dd=0.
-        for i in o:
-            if act:
-                act.sort()
-                while act and act[0][0]<=a[i]: _,w,q=act.pop(0);eq+=w*q;pk=max(pk,eq);dd=min(dd,eq/pk-1)
-            if len(act)<slots: act.append((b[i],eq/slots,r[i]))
-        for _,w,q in sorted(act): eq+=w*q;pk=max(pk,eq);dd=min(dd,eq/pk-1)
-        out.append((max(eq,1e-6)**(1/yr)-1,dd))
-    o=np.array(out)*100;return np.median(o[:,0]),o[:,0].min(),np.median(o[:,1])
-
-for m,g in D.groupby("m"):
-    cut=np.datetime64("2023-01-01" if m!="crypto" else "2024-06-01")
-    for nm,z in g.groupby("nm"):
-        r=z.r;p=z.a.to_numpy()<cut;A=acct(z);e=r-z.x
-        se=lambda q:q.groupby(z.a.dt.to_period("M")).mean().std()/max(z.a.dt.to_period("M").nunique(),1)**.5*100
-        print(f"G {m}|{nm}|n={len(z)}|승={(r>0).mean()*100:.1f}|평균={r.mean()*100:.2f}|중앙={r.median()*100:.1f}|보유={z.k.mean():.0f}|앞={r[p].mean()*100:.2f}|뒤={r[~p].mean()*100:.2f}|앞n={p.sum()}|초과={e.mean()*100:.2f}|앞초과={e[p].mean()*100:.2f}|뒤초과={e[~p].mean()*100:.2f}|오차={se(r):.2f}|상위1제외={r[r<r.quantile(.99)].mean()*100:.2f}|연={A[0]:.1f}|낙폭={A[2]:.0f}")
-C=pd.concat([pd.read_pickle(f) for f in glob.glob("g/*/cal.pkl")])
-for m,g in C.groupby("m"): print(f"C {m}|n={len(g)}|매수분포 {np.histogram(g.by,[0,30,40,50,60,70,80,90,101])[0].tolist()}|매도분포 {np.histogram(g.se,[0,30,50,60,70,80,90,95,101])[0].tolist()}")
+A=pd.concat([pd.read_pickle(f) for f in glob.glob("g/*/out.pkl")],ignore_index=True);print("X",A.groupby("m").agg(n=("k","size"),k=("k","nunique"),a=("dt","min"),b=("dt","max")).to_string())
+for m,D in A.groupby("m"):
+    D=D.copy();g=D.groupby("dt");D["rp"]=g.rs.rank(pct=True)*100;D["hp"]=g.hi.rank(pct=True)*100;cut=pd.Timestamp("2024-06-01" if m=="crypto" else "2023-01-01")
+    U=g[["f20","f60","dd"]].mean();U["risk"]=D.assign(z=D.dd<=-.1).groupby("dt").z.mean()
+    E=D[D.st&D.by.notna()];co=.5*E.by+.3*E.rp+.2*(100-E.se)
+    V={"추세 전체 평균":(E,None),"무작위5":(E,pd.Series(np.random.default_rng(0).random(len(E)),E.index))}
+    fil={"":E.se<=100,"과열95미만":E.se<95,"과열80미만":E.se<80}
+    key={"매수점수":E.by,"RS":E.rp,"고점근접":E.hp,"과열낮음":-E.se,"합산":co,"매수+RS":E.by+E.rp,"신호최근":-E.age.fillna(999)}
+    for fn,f in fil.items():
+        for kn,kv in key.items(): V[f"{kn}|{fn or '제한없음'}"]=(E[f],kv)
+    q=E.sq;V["RS|연초록3"]=(E[q],E.rp);V["매수점수|연초록3"]=(E[q],E.by);V["합산|연초록3"]=(E[q],co)
+    for nm,(X,kv) in V.items():
+        for upn in("전체","상승장만"):
+            Y=X if upn=="전체" else X[X.up]
+            if kv is not None: Y=Y.assign(q=kv.reindex(Y.index) if kv.index.is_unique else np.nan)
+            if kv is not None: Y=Y.sort_values("q",ascending=False,kind="stable").groupby("dt").head(5)
+            if len(Y)<60: continue
+            P=Y.groupby("dt")[["f20","f60","rr"]].mean().join(U,rsuffix="u");h=P.index<cut
+            e=lambda c:((P[c]-P[c+"u"])*100);w=e("f60").dropna();se=w.groupby(w.index.to_period("Q")).mean();t=se.mean()/(se.std()/len(se)**.5) if len(se)>3 else 0
+            print(f"G {m}|{nm}|{upn}|n={len(Y)}|20일={Y.f20.mean()*100:.2f}|승20={(Y.f20>0).mean()*100:.0f}|초과20={e('f20').mean():.2f}|앞20={e('f20')[h].mean():.2f}|뒤20={e('f20')[~h].mean():.2f}|60일={Y.f60.mean()*100:.2f}|초과60={e('f60').mean():.2f}|앞60={e('f60')[h].mean():.2f}|뒤60={e('f60')[~h].mean():.2f}|t={t:.1f}|위험={(Y.dd<=-.1).mean()*100:.0f}|시장위험={P.risk.mean()*100:.0f}|규칙={Y.rr.mean()*100:.2f}|규칙승={(Y.rr>0).mean()*100:.0f}|규칙앞={Y[Y.dt<cut].rr.mean()*100:.2f}|규칙뒤={Y[Y.dt>=cut].rr.mean()*100:.2f}|중앙60={Y.f60.median()*100:.2f}")
