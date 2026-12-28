@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 import live
+import mine
 import themes
 import total
 from collector import fill_sector, rsi, stock_rule, tidy, week_closed
@@ -43,6 +44,11 @@ def one(k):
         m.update(tot={"w": dict(zip(total.KEYS, total.W[k])), "br": None if pd.isna(br) else round(br * 100)})
     except Exception as e:
         print("총점 실패", k, repr(e)[:200], flush=True)
+    if k == "kr" and "운" in df:  # 지금 가격으로 내 매매 조건을 다시 확인
+        try:
+            df = mine.add(df, meta.get("risk"))
+        except Exception as e:
+            print("내 조건 실패", repr(e)[:200], flush=True)
     df = tidy(df)
     df.to_json(OUT / f"{k}.json", orient="split", index=False, force_ascii=False, double_precision=10)
     return k, m
@@ -158,6 +164,8 @@ except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴
     print("테마 실패", repr(e)[:300], flush=True)
     if meta.get("themes"):
         res["themes"] = meta["themes"]
+if meta.get("mine"):  # 내 매매 조건의 신호 기록
+    res["mine"] = meta["mine"]
 if meta.get("nth"):  # 세부 테마 순위
     res["nth"] = meta["nth"]
 if meta.get("risk"):  # 회색으로 표시할 위험 종목

@@ -22,6 +22,7 @@ import requests
 
 from indicators import add_rs, base_rule, entry, extras, finish_entry, ichi_extras, levels, peak_steps, signals
 from score import scorecard
+import mine
 import theory
 import total
 
@@ -259,6 +260,7 @@ def kr_naver() -> pd.DataFrame:
                 out.update(signals(d, w, m, wc))
                 out["_고점"] = peak_steps(d)
                 out.update(ichi_extras(d, w, wc))
+                out.update(mine.base(d, w, out.get("ST주"), out.get("ST주_경과")))
                 out.update(entry(d, w, m))
                 out.update(stock_rule("kr", d, w, m))
         except Exception:
@@ -749,6 +751,16 @@ def main(targets):
                 log(f"  총점 {df['총점'].notna().sum()}개, 80 이상 {(df['총점'] >= 80).sum()}개, 시장 건전성 {br:.0%}")
             except Exception as e:
                 log("  총점 실패:", repr(e)[:200])
+            if key == "kr":  # 내 매매 조건과 그 뒤 성적 기록
+                try:
+                    p = DATA / "theme_map.json"
+                    df["운"] = mine.luck(df, json.loads(p.read_text(encoding="utf-8")) if p.exists() else [])
+                    df = mine.add(df, meta.get("risk"))
+                    L = mine.update(df, DATA / "mine.json")
+                    meta["mine"] = {"from": L.get("from"), "log": L["log"][-80:], "all": len(L["log"])}
+                    log(f"  내 조건: 모두 충족 {(df['내조건'].fillna('0').str.count('1') == len(mine.KEYS)).sum()}개, 기록 {len(L['log'])}개")
+                except Exception as e:
+                    log("  내 조건 실패:", repr(e)[:300])
             df = tidy(df)
             df.to_csv(DATA / f"{key}.csv", index=False, encoding="utf-8-sig")
             df.to_json(DATA / f"{key}.json", orient="split", index=False, force_ascii=False)
