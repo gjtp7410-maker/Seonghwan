@@ -82,8 +82,8 @@ tbody tr:hover td{background:var(--hov)}
 .sb{font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .up{color:var(--up)}.dn{color:var(--dn)}.lime{color:var(--lime);font-weight:600}.grn{color:var(--grn)}.red{color:var(--up)}.mar{color:var(--mar)}.sq{color:var(--mute);font-weight:600}.rel{color:var(--acc);font-weight:600}
 #idx{margin-bottom:12px}
-.lists{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--bg2);border-radius:10px;padding:3px;margin-bottom:10px}
-.lists button{border:0;background:none;border-radius:8px;min-height:42px;padding:0 2px;font-weight:600;font-size:13.5px;color:var(--mute);white-space:nowrap}
+.lists{display:flex;gap:1px;background:var(--bg2);border-radius:10px;padding:3px;margin-bottom:10px}
+.lists button{flex:1 1 auto;border:0;background:none;border-radius:8px;min-height:42px;padding:0 2px;font-weight:600;font-size:min(13.5px,3.5vw);color:var(--mute);white-space:nowrap}
 .lists button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}.lists small{font-weight:600;color:var(--acc);font-size:12px}
 .st{color:light-dark(#c98a00,#f2b632);margin-right:3px}.fav{border:0;background:none;font-size:26px;line-height:1;width:44px;height:44px;color:var(--mute)}.fav.on{color:light-dark(#c98a00,#f2b632)}
 .vd{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}.vd h3{margin:0 0 4px;font-size:17px}.vd p{margin:3px 0 0;font-size:13.5px}.vd .nx{color:var(--mute)}
@@ -668,7 +668,7 @@ function myNote() {
   const L = (META.mine?.log || []).slice().reverse(), d = v => ymd(v), done = L.filter(x => x.q), pct = v => `<span class="${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${pc(v)}</span>`;
   const st = x => x.q ? `${d(x.b)} ${Math.round(x.bp).toLocaleString()}원에 사서 ${d(x.q)} ${Math.round(x.qp).toLocaleString()}원에 매도 (${x.w})` : x.x ? `${d(x.x)} 매도 신호 (${x.w}) · 다음 거래일 시가에 매도` : x.b ? `${d(x.b)} ${Math.round(x.bp).toLocaleString()}원에 산 것으로 기록 · 보유 중` : `${d(x.s)} 신호 · 다음 거래일 시가에 매수`;
   return `<details class="tn" data-t="my" ${openT.my ? 'open' : ''}><summary>매수·매도 조건 보기</summary>
-      <p style="margin:6px 0 2px"><b>매수</b> 아래를 모두 채우면 다음 거래일 시가에</p><ol style="margin:0 0 6px;padding-left:20px">${MY.map(x => `<li>${esc(x[0])}</li>`).join('')}</ol>
+      <p style="margin:6px 0 2px"><b>매수</b> 아래를 모두 채우면 다음 거래일 시가에</p><ol style="margin:0 0 6px;padding-left:26px">${MY.map(x => `<li>${esc(x[0])}</li>`).join('')}</ol>
       <p style="margin:6px 0 2px"><b>매도</b> 하나라도 걸리면 다음 거래일 시가에</p><ul style="margin:0 0 6px;padding-left:20px"><li>종가가 산 값보다 4% 이상 내림</li><li>월봉 SQZMOM이 연초록이 아니게 됨</li></ul>
       <p style="margin:6px 0"><b>나누기</b> 한 종목에 20%씩, 최대 5종목. 많으면 종합 점수가 높은 순서로.</p>
       <p class="hint">2017년 말부터 2026년 초까지 시험하면 신호 143번 가운데 이익은 29%, 손절은 41%였어요. 한 번 살 때 평균 +11.6%지만 절반은 -3.0%보다 나빴고, 가장 크게 오른 3번을 빼면 평균 +2.6%예요. 최근 6개월 +119.4%는 안랩을 놓치지 않도록 조건을 고른 결과라 앞으로도 그렇다는 뜻이 아니에요. 마지막 조건은 인수 뒤 상장폐지될 종목을 거르려고 Claude가 더했어요.</p></details>
@@ -678,7 +678,7 @@ function myNote() {
 function myBox(r) {
   const s = r['내조건']; if (S.m !== 'kr' || typeof s !== 'string') return '';
   const n = myN(r), p = r['종가'], px = r['매수가'], w = mySell(r, px, p);
-  return `<div class="aibox"><div style="font-weight:600;margin-bottom:6px">내 매매 조건 <span class="${n ? 'sq' : 'lime'}">${n ? `${MY.length}개 중 ${MY.length - n}개 충족` : '모두 충족'}</span></div>
+  return `<div class="aibox" style="margin-bottom:12px"><div style="font-weight:600;margin-bottom:6px">내 매매 조건 <span class="${n ? 'sq' : 'lime'}">${n ? `${MY.length}개 중 ${MY.length - n}개 충족` : '모두 충족'}</span></div>
     ${px ? `<div style="font-size:13px;margin-bottom:6px">${w ? `<b class="red">내 매도 조건에 걸렸어요.</b> ${w}.` : `<b class="lime">내 매도 조건에는 걸리지 않았어요.</b> 종가가 ${px_(px * .96)} 아래거나 월봉 연초록이 꺾이면 팔아요.`}</div>` : n ? '' : `<div style="font-size:13px;margin-bottom:6px">다음 거래일 시가에 사면, 종가가 산 값보다 4% 내리거나 월봉 연초록이 꺾일 때 팔아요. 지금 값에 산다면 손절선은 <b>${px_(p * .96)}</b>이에요.</div>`}
     <details class="tn" data-t="mybox" ${openT.mybox || !n || n === 1 ? 'open' : ''}><summary>조건별로 보기</summary>${MY.map(([t, f], i) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span><b class="${s[i] === '1' ? 'lime' : 'red'}">${s[i] === '1' ? '✓' : s[i] === '-' ? '–' : '✗'}</b> ${esc(t)}</span><span style="color:var(--mute);text-align:right">${esc(f(r))}</span></div>`).join('')}</details></div>`;
 }
