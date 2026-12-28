@@ -86,6 +86,8 @@ def kr():
     byname = {norm(d["종목"]): d["티커"] for d in D}
     X, W, G, src = {}, {}, {}, {}
     add = lambda t, c, s: (lambda L: s in L or L.append(s))(t.setdefault(c, []))
+    K = {}  # 거래소(KIND)에서 온 표시는 출처별로 따로 모은다. 받지 못한 출처는 지난번 것을 이어 쓴다
+    kadd = lambda n, t, c, s: K.setdefault(n, []).append(["x" if t is X else "w", c, s])
     today = datetime.now(KST)
     year = {"fromDate": f"{today - timedelta(days=365):%Y-%m-%d}", "toDate": f"{today:%Y-%m-%d}"}
 
@@ -103,18 +105,18 @@ def kr():
     for nm, day, why, *_ in rows("관리종목", "adminissue.do", "searchAdminIssueSub", "adminissue_sub"):
         c = byname.get(norm(nm))
         if c:
-            add(X, c, "관리종목: " + ", ".join(short(why)))
+            kadd("관리종목", X, c, "관리종목: " + ", ".join(short(why)))
         else:
             miss.append(nm)
     log("  관리종목 중 목록에 없는 이름", len(miss), miss[:40])
     for td in rows("환기종목", "hwangiissue.do", "searchHwangiIssueSub", "hwangiissue_sub"):
         c = next((byname[norm(t)] for t in td if norm(t) in byname), None)
         if c:
-            add(X, c, "투자주의환기종목: " + ", ".join(short(td[-1])))
+            kadd("환기종목", X, c, "투자주의환기종목: " + ", ".join(short(td[-1])))
     for td in rows("횡령배임", "investattentEmbezzlement.do", "searchInvestAttentEmbezzlementSub", "investattentEmbezzlement_sub", tabType="2", searchType="", **year):
         c = next((byname[norm(t)] for t in td if norm(t) in byname), None)
         if c:
-            add(W, c, "최근 1년 안 횡령·배임 공시")  # 큰 회사 직원의 작은 사건도 섞여 있어 주의만
+            kadd("횡령배임", W, c, "최근 1년 안 횡령·배임 공시")  # 큰 회사 직원의 작은 사건도 섞여 있어 주의만
     pts = Counter()
     for td in rows("불성실공시", "undisclosure.do", "searchUnfaithfulDisclosureCorpSub", "undisclosure_sub", **year):
         c = byname.get(norm(td[1]))
@@ -122,9 +124,23 @@ def kr():
             pts[c] += num(td[2]) or 0
     for c, p in pts.items():
         if p >= 10:
-            add(X, c, f"공시위반 벌점 {p:g}점 (1년)")
+            kadd("불성실공시", X, c, f"공시위반 벌점 {p:g}점 (1년)")
         elif p >= 5:
-            add(W, c, f"공시위반 벌점 {p:g}점 (1년)")
+            kadd("불성실공시", W, c, f"공시위반 벌점 {p:g}점 (1년)")
+
+    kp = DATA / "kind.json"
+    try:
+        last = json.loads(kp.read_text(encoding="utf-8"))
+    except Exception:
+        last = {}
+    for n in ("관리종목", "환기종목", "횡령배임", "불성실공시"):
+        if src.get(n):
+            last[n] = {"at": f"{today:%Y-%m-%d}", "L": K.get(n, [])}
+        elif last.get(n):
+            log(f"  {n}: {last[n]['at']} 자료 {len(last[n]['L'])}건을 이어 씀")
+        for t, c, why in (last.get(n) or {}).get("L", []):
+            add(X if t == "x" else W, c, why)
+    kp.write_text(json.dumps(last, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     halted, cnt = set(), Counter()
     for m in ("KOSPI", "KOSDAQ"):
@@ -280,6 +296,7 @@ def main(force=False):
             if any(v is None or v == 0 for v in src.values()) and old.get(k) and k in old:  # 출처 하나라도 비면 이전 결과를 쓰고 다음 수집 때 다시
                 bad = [n for n, v in src.items() if not v]
                 log("  빈 출처", bad)
+                out["retry"] = True
                 if len(x) < .8 * len(old[k]["x"]):
                     out[k] = old[k]
                     out["retry"] = True
