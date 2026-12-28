@@ -452,7 +452,7 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns.filter(c => !['내조건','운','묶임폭','주봉매수일','테마들','이론','평균거래대금_억','총점항목','총점진입','저점대비','돈비율','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨','총점경과', ...(m === 'kr' ? ['ETF','우량'] : [])].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns.filter(c => !['내조건','새조건','고점20','이평20','운','묶임폭','주봉매수일','테마들','이론','평균거래대금_억','총점항목','총점진입','저점대비','돈비율','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨','총점경과', ...(m === 'kr' ? ['ETF','우량'] : [])].filter(c => !j.columns.includes(c))], rows};
   if (m === 'kr' && !j.columns.includes('평균거래대금_억')) rows.forEach(r => { const v = r['거래대금_억'], k = r['거래량비율']; r['평균거래대금_억'] = k > 0 ? v / k : v; });
   if (m === 'kr') rows.forEach(r => { const t = r['티커']; r['우량'] = META.risk?.kr?.g?.[t] && !META.risk.kr.x?.[t] ? 1 : 0; });
   rows.forEach(r => { r['총점경과'] = r['총점진입'] ? totDays(r['총점진입']) : null; if (m === 'kr') r['평균거래대금'] = r['평균거래대금_억']; });
@@ -680,7 +680,11 @@ function myBox(r) {
   const n = myN(r), p = r['종가'], px = r['매수가'], w = mySell(r, px, p);
   return `<div class="aibox" style="margin-bottom:12px"><div style="font-weight:600;margin-bottom:6px">내 매매 조건 <span class="${n ? 'sq' : 'lime'}">${n ? `${MY.length}개 중 ${MY.length - n}개 충족` : '모두 충족'}</span></div>
     ${px ? `<div style="font-size:13px;margin-bottom:6px">${w ? `<b class="red">내 매도 조건에 걸렸어요.</b> ${w}.` : `<b class="lime">내 매도 조건에는 걸리지 않았어요.</b> 종가가 ${px_(px * .96)} 아래거나 월봉 연초록이 꺾이면 팔아요.`}</div>` : n ? '' : `<div style="font-size:13px;margin-bottom:6px">다음 거래일 시가에 사면, 종가가 산 값보다 4% 내리거나 월봉 연초록이 꺾일 때 팔아요. 지금 값에 산다면 손절선은 <b>${px_(p * .96)}</b>이에요.</div>`}
-    <details class="tn" data-t="mybox" ${openT.mybox || !n || n === 1 ? 'open' : ''}><summary>조건별로 보기</summary>${MY.map(([t, f], i) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span><b class="${s[i] === '1' ? 'lime' : 'red'}">${s[i] === '1' ? '✓' : s[i] === '-' ? '–' : '✗'}</b> ${esc(t)}</span><span style="color:var(--mute);text-align:right">${esc(f(r))}</span></div>`).join('')}</details></div>`;
+    <details class="tn" data-t="mybox" ${openT.mybox || !n || n === 1 ? 'open' : ''}><summary>내 조건별로 보기</summary>${MY.map(([t, f], i) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span><b class="${s[i] === '1' ? 'lime' : 'red'}">${s[i] === '1' ? '✓' : s[i] === '-' ? '–' : '✗'}</b> ${esc(t)}</span><span style="color:var(--mute);text-align:right">${esc(f(r))}</span></div>`).join('')}</details>${nwList(r)}</div>`;
+}
+function nwList(r) {
+  const s = r['새조건']; if (typeof s !== 'string') return ''; const n = nwN(r);
+  return `<details class="tn" data-t="nwl" ${openT.nwl || n < 2 ? 'open' : ''}><summary>TOP 5 새 모델 <span class="${n ? 'sq' : 'lime'}">${n ? `${NW.length}개 중 ${NW.length - n}개 충족` : nwMk().on ? '모두 충족' : '모두 충족, 시장 조건은 꺼짐'}</span></summary>${NW.map(([t, f], i) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span><b class="${s[i] === '1' ? 'lime' : 'red'}">${s[i] === '1' ? '✓' : s[i] === '-' ? '–' : '✗'}</b> ${esc(t)}</span><span style="color:var(--mute);text-align:right">${esc(f(r))}</span></div>`).join('')}${n ? '' : `<p class="hint">지금 값에 산다면 손절선은 ${px_(r['종가'] * .95, 'kr')}이에요.</p>`}</details>`;
 }
 function drawViews() {
   $('views').innerHTML = (S[S.m].list === 'hold' ? ['보유', ...VIEWS] : VIEWS).map(v => `<button data-v="${esc(v)}" class="${S[S.m].view === v ? 'on' : ''}">${esc(v)}</button>`).join('');
@@ -762,22 +766,49 @@ function drawIdx() {
           <div class="c">${ixNeed(x)}</div></button>`; }).join('')}</div>`);
 }
 // ---------- AI TOP 5: 매주 5개를 고르는 방식 250여 가지를 과거 전 종목으로 시험해 고른 규칙(2026-12-28 파동·목표가·업종 분산 추가) ----------
-// 국내는 2026-12-28 총점 80점 이상 가운데 총점순으로 바꿨다: 2022년 앞뒤 모두 예전 규칙보다 60거래일 평균이 높았고(차이 +2.6%p, 90% 구간 +0.8~+4.5), 월봉·2단계·과열 조건은 더하면 오히려 낮아져서 뺐다. 미국·코인은 총점순이 더 낫지 않아 그대로 둔다
+// 국내는 2026-12-29 새 모델(mine.py의 KEYS2)로 바꿨다. 아래는 그 전 기록: 2026-12-28 총점 80점 이상 가운데 총점순으로 바꿨다: 2022년 앞뒤 모두 예전 규칙보다 60거래일 평균이 높았고(차이 +2.6%p, 90% 구간 +0.8~+4.5), 월봉·2단계·과열 조건은 더하면 오히려 낮아져서 뺐다. 미국·코인은 총점순이 더 낫지 않아 그대로 둔다
 // 미국·코인 공통: 일·주·월 슈퍼트렌드가 모두 매수, 와인스타인 2단계, 매도 점수 90 미만(국내 95), 위험(회색)·ETF 제외, 거래가 활발한 종목. 미국은 상승 1~5파이면서 2차 목표가까지 20% 이상. 한 업종 2개까지. 국내는 목표가 조건이 과거 성적을 낮춰서 뺐다(2026-12-28). 숫자는 60거래일(코인 60일) 뒤 평균, 비용 뺀 값
 const T5 = {
-  kr: {why: '종합 점수(총점)가 높은 순서', tot: 80, sec: '업종', liq: r => capOK(r, 'kr') && (r['평균거래대금_억'] ?? 0) >= 10, liqT: '시가총액 5,000억 원 이상, 하루 평균 거래대금 10억 원 이상', key: r => totRaw(r, 'kr'), tag: r => `총점 ${r['총점']}`,
-    st: ['60거래일', '+6.7%', '-0.2%', '42%', '45%', '+1.5%', '2017년부터']},
+  kr: {why: '52주 고점에 가까운 순서', nw: 1, liq: r => capOK(r, 'kr') && (r['평균거래대금_억'] ?? 0) >= 10, tag: r => `RS ${Math.round(r['RS점수'] ?? 0)} · ${luck(r)}`},
   us: {why: '매수 점수와 RS 점수(다른 종목보다 강한 정도)를 더한 순서', max: 90, wave: 1, sec: '섹터', liq: r => capOK(r, 'us'), liqT: '시가총액 20억 달러 이상', key: r => r['매수점수'] + (r['RS점수'] ?? 0), tag: r => `RS ${Math.round(r['RS점수'] ?? 0)}`,
     st: ['60거래일', '+5.2%', '+3.4%', '41%', '29%', '+1.3%', '2018년부터']},
   crypto: {why: '최근 최고가에 가깝고 파동·목표가 점수가 높은 순서', max: 90, liq: r => capOK(r, 'crypto'), liqT: '하루 거래대금 1,000만 USDT 이상', key: (r, L) => { const h = r['90일고점대비'], w = String(r['파동점수'] || '').split('/').map(Number); return h == null ? null : L.filter(x => x['90일고점대비'] <= h).length / L.length * 100 + ((w[0] || 0) + (w[1] || 0)) * 5; }, tag: r => `최고가까지 ${Math.abs(r['90일고점대비'] ?? 0).toFixed(1)}%`,
     st: ['60일', '+33.5%', '+23.3%', '66%', '66%', '-4.7%', '2020년부터']}};
 const T5C = {}, T5A = {};
+// 새 모델(국내): '새조건'에 조건마다 1/0/-가 순서대로 들어 있다
+const NW = [['일봉 슈퍼트렌드 매수', r => fmt(r['ST일'], 'ST일')], ['주봉 슈퍼트렌드 매수', r => fmt(r['ST주'], 'ST주')], ['월봉 슈퍼트렌드 매수', r => fmt(r['ST월'], 'ST월')],
+  ['최근 20일 최고가 돌파', r => r['고점20'] ? `${px_(r['고점20'], 'kr')} (${pc((r['종가'] / r['고점20'] - 1) * 100)})` : '–'], ['RS 점수 80 이상', r => r['RS점수'] == null ? '–' : String(Math.round(r['RS점수']))], ['120일선에서 +30% 안', r => r['MA120이격'] == null ? '–' : pc(r['MA120이격'])],
+  ['하루 흔들림 7% 미만', r => r['하루폭'] == null ? '–' : r['하루폭'].toFixed(1) + '%'], ['9운 업종', r => luck(r) || '해당 없음'], ['시가총액 5,000억 이상', r => fmt(r['시총_억'], '시총_억')], ['위험 종목(회색) 아님', r => RK(r).length ? '위험 사유 있음' : '없음'], ['공개매수로 값이 묶이지 않음', r => r['묶임폭'] == null ? '–' : `15일 폭 ${r['묶임폭'].toFixed(1)}%`]];
+const NWS = ['일봉', '주봉', '월봉', '20일 고점 돌파', 'RS 80', '120일선 이격', '하루 흔들림', '9운', '시총', '위험', '공개매수'];
+const nwN = r => { const v = r['새조건']; return typeof v === 'string' ? [...v].filter(x => x !== '1').length : 99; };
+const nwOrd = (a, b) => (b['52주고점대비'] ?? -99) - (a['52주고점대비'] ?? -99);
+const nwNear = () => D.kr.rows.filter(r => nwN(r) === 1 && '03'.includes(String([...r['새조건']].findIndex(x => x !== '1'))) ).sort(nwOrd).slice(0, 5);
+// 시장 조건: 코스피가 120일선 위이거나, 시총 5,000억 이상 종목의 절반 이상이 60일선 위
+function nwMk() {
+  const k = (META.index || []).find(x => x.name === '코스피'), A = D.kr.rows.filter(r => r['ETF'] !== 1 && r['시총_억'] >= 5000 && r['MA60이격'] != null && !META.risk?.kr?.x?.[r['티커']]);
+  const up = k ? k.now > k.ma : null, br = A.length ? A.filter(r => r['MA60이격'] > 0).length / A.length * 100 : null;
+  return {up, br, on: up === true || br >= 50};
+}
+// 최근 6개월 과거 시험 (2026-06-26~12-28, 5종목 20%씩, 비용 0.25% 뺌). [이름, 산 날, 산 값, 판 날, 판 값, 수익률, 이유]
+const NW6 = [['한국콜마','6/30',97700,'7/10',102300,4.4,'고점에서 -10%'],['KB금융','7/13',186300,'7/21',166700,-10.7,'손절 -5%'],['아모레퍼시픽','8/31',150000,'9/3',143500,-4.6,'손절 -5%'],['하나금융지주','9/1',134100,'9/3',136100,1.2,'시장 조건 꺼짐'],['신한지주','9/2',110500,'9/3',113000,2,'시장 조건 꺼짐'],['대한항공','9/7',30350,'10/12',30450,.1,'20거래일 경과'],['이오테크닉스','10/2',561000,'10/8',520000,-7.5,'손절 -5%'],['한양이엔지','10/2',35150,'10/8',33350,-5.4,'손절 -5%'],['파크시스템스','10/2',299000,'10/13',292500,-2.4,'시장 조건 꺼짐'],['미코','10/2',23350,'10/13',23400,0,'시장 조건 꺼짐'],['DN오토모티브','12/24',51200,'',47500,-7.3,'손절 조건에 걸림, 12/29 시가에 매도']];
+const nwPct = v => `<span class="${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${pc(v)}</span>`;
+function nwBox(open) {
+  const L = (META.mine2?.log || []).slice().reverse(), w = v => Math.round(v).toLocaleString('ko-KR'), dn = L.filter(x => x.q), li = (n, p, t) => `<li style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(n)}</b> ${p == null ? '' : nwPct(p)}<br><small style="color:var(--mute)">${esc(t)}</small></li>`, ul = 'style="list-style:none;margin:4px 0;padding:0"';
+  const st = x => x.q ? `${ymd(x.b)} ${w(x.bp)}원에 사서 ${ymd(x.q)} ${w(x.qp)}원에 매도 (${x.w})` : x.x ? `${ymd(x.x)} 매도 신호 (${x.w}) · 다음 거래일 시가에 매도` : x.b ? `${ymd(x.b)} ${w(x.bp)}원에 산 것으로 기록 · 보유 중` : `${ymd(x.s)} 신호 · 다음 거래일 시가에 매수`;
+  return `<details class="t5d" data-t="nw0" ${openT.nw0 ? 'open' : ''}><summary>매수·매도 조건 보기</summary><p><b style="color:var(--ink)">매수</b> 시장 조건이 켜져 있고 아래를 모두 채우면 다음 거래일 시가에</p><ul>${NW.map(x => `<li>${esc(x[0])}</li>`).join('')}</ul>
+      <p><b style="color:var(--ink)">매도</b> 하나라도 걸리면 다음 거래일 시가에</p><ul><li>종가가 20일 지수이평 아래</li><li>종가가 산 값보다 5% 이상 내림</li><li>산 뒤 최고 종가에서 10% 이상 내림</li><li>50% 이상 오름</li><li>산 지 20거래일이 지남</li><li>시장 조건이 꺼짐</li></ul>
+      <p>한 종목에 20%씩, 최대 5종목이에요.</p></details>
+    <details class="t5d" data-t="nw1" ${openT.nw1 ? 'open' : ''}><summary>최근 6개월 매매 ${nwPct(-6)} (과거 시험)</summary><p>6/26부터 12/28까지 ${NW6.length}번 사서 4번 이익이었어요. 같은 때 코스피는 -42.5%예요. 시장 조건이 켜진 날이 42%뿐이라 대부분 현금으로 쉬었어요.</p><ul ${ul}>${NW6.slice().reverse().map(x => li(x[0], x[5], x[3] ? `${x[1]} ${w(x[2])}원 → ${x[3]} ${w(x[4])}원 (${x[6]})` : `${x[1]} ${w(x[2])}원 → 12/28 종가 ${w(x[4])}원 (${x[6]})`)).join('')}</ul></details>
+    <details class="t5d" data-t="nw2" ${openT.nw2 ? 'open' : ''}><summary>실제 신호 기록 ${META.mine2?.all || 0}건</summary>${dn.length ? `<p>끝난 매매 ${dn.length}건 · 이익 ${dn.filter(x => x.r > 0).length}건 · 평균 ${nwPct(dn.reduce((a, x) => a + x.r, 0) / dn.length)}</p>` : ''}${L.length ? `<ul ${ul}>${L.slice(0, 30).map(x => li(x.n, x.r, st(x))).join('')}</ul>` : ''}<p>${META.mine2?.from ? `${ymd(META.mine2.from)}부터 ` : ''}장이 끝난 뒤 새로 뜬 신호를 자동으로 적고, 매도 조건까지 따라가요. 비용 0.25%를 뺐어요.</p></details>
+    <details class="t5d" data-t="nw3" ${openT.nw3 ? 'open' : ''}><summary>얼마나 믿을 수 있나요?</summary><p>매매법·지표·9운을 섞은 약 1,000만 가지 조합에서 고른 모델이에요. 5종목으로 나누면 2018년 9월부터 2026년 12월까지 연 +39%, 가장 크게 빠진 폭은 -19%였어요.</p><p>과거에 맞춰 고른 숫자라 실제는 더 낮게 봐야 해요. 해마다 그 전 자료로만 골라 다음 해에 써 보니 연 +17~22%였고, 미국 주식에서는 통하지 않았어요. 이익으로 끝난 매매는 열 번 가운데 네 번쯤이에요. 9운 분류는 지금 기준이라 효과가 실제보다 커 보일 수 있어요.</p></details>`;
+}
 // 반올림 전 총점 (같은 점수끼리 순서를 가른다)
 const totRaw = (r, m) => { const o = totRead(r, m); if (!o || r['총점'] == null) return null; let a = 0, w = 0; for (const x of Object.values(o)) { a += x.v ?? x.w / 2; w += x.w; } return a / w * 100; };
 // 최근 7일 안에 총점이 새로 80점을 넘은 종목 (TOP 5에 없어도 놓치지 않게)
 const newTot = m => { const top = new Set(top5(m)); return D[m].rows.filter(r => r['총점경과'] != null && r['총점경과'] <= 7 && r['총점'] >= 70 && r['ETF'] !== 1 && !top.has(r) && T5[m].liq(r) && !RK(r).length).sort((a, b) => a['총점경과'] - b['총점경과'] || b['총점'] - a['총점']).slice(0, 8); };
 function top5(m) {
   const c = T5C[m]; if (c && c.rows === D[m].rows && c.at === META.risk?.at) return c.L;
+  if (T5[m].nw) { const L = nwMk().on ? D[m].rows.filter(r => nwN(r) === 0 && !RK(r).length).sort(nwOrd).slice(0, 5) : []; T5C[m] = {rows: D[m].rows, at: META.risk?.at, L}; return L; }
   const f = T5[m], pc0 = M[m].price, A = D[m].rows.filter(r => r['ETF'] !== 1 && r['ST일'] === 1 && r['ST주'] === 1 && (f.tot || r['ST월'] === 1) && r['SQZ색'] !== -1 && r['매수점수'] != null && r['매도점수'] != null), n = {}, K = new Map(A.map(r => [r, f.key(r, A)]));
   const L = A.filter(r => (f.tot ? r['총점'] >= f.tot : r['매도점수'] < f.max && r['와인스타인'] === 2) && K.get(r) != null && f.liq(r) && !RK(r).length && (!f.wave || ([1, 2, 3, 4, 5].includes(r['파동']) && goalGap(r, r[pc0]) >= 20)))
     .sort((a, b) => K.get(b) - K.get(a)).filter(r => { const g = f.sec && r[f.sec]; return !g || (n[g] = (n[g] || 0) + 1) <= 2; }).slice(0, 5);
@@ -795,18 +826,20 @@ function drawTop() {
   const el = $('top5'), m = S.m; el.hidden = !!S.tm || !D[m] || !!S.q.trim() || S[m].list !== 'all'; if (el.hidden) return;
   const L = top5(m), f = T5[m], cfg = M[m], shut = S.t5Shut, up = D[m].rows.some(r => r['시장상승'] === 1 && r['ETF'] !== 1), a = T5A[m]?.k === t5Key(m) ? T5A[m] : null, open = el.querySelector('details')?.open, w = m === 'crypto' ? '코인' : '종목';
   el.innerHTML = `<div class="ixh"><h2>AI TOP 5 <small>${esc(f.why)}</small></h2><button type="button" class="lnkb" id="t5T" aria-expanded="${!shut}">${shut ? '펼치기' : '접기'}</button></div>` + (shut ? '' : `
+    ${f.nw ? (k => `<p class="hint" style="margin:0 0 8px"><b class="${k.on ? 'lime' : 'red'}">시장 조건 ${k.on ? '켜짐' : '꺼짐'}</b> · 코스피 120일선 ${k.up ? '위' : '아래'}, 큰 종목의 ${Math.round(k.br)}%가 60일선 위 (둘 중 하나만 맞아도 켜져요. 기준 50%)</p>`)(nwMk()) : ''}
     ${L.length ? `<ol class="t5">${L.map((r, i) => { const g = r[cfg.chg]; return `<li><button type="button" data-t5="${i}"><b class="n">${i + 1}</b>${avatar(cfg.main(r))}<span class="x"><b>${esc(cfg.main(r))}${m === 'us' && r['종목'] ? ` <i>${esc(r['종목'])}</i>` : ''}</b><small>${esc(f.tag(r))}${r['총점'] != null && !f.tot ? ` · 총점 ${r['총점']}` : ''} · 매수 ${Math.round(r['매수점수'])} · <span${r['매도점수'] >= S1 ? ' style="color:var(--up);font-weight:600"' : ''}>매도 ${Math.round(r['매도점수'])}</span>${GD(r).length ? ' · 우량' : ''}</small><small>${esc(t5Wave(r, r[cfg.price]))}</small></span><span class="p">${esc(fmt(r[cfg.price], cfg.price))}<small class="${tone(g, cfg.chg)}">${esc(fmt(g, cfg.chg))}%</small></span></button></li>`; }).join('')}</ol>`
-      : `<p class="hint" style="margin:0 0 8px">지금은 조건을 모두 채운 ${w}이 없어요. 억지로 채우지 않고 비워 둬요.</p>`}
+      : `<p class="hint" style="margin:0 0 8px">${f.nw && !nwMk().on ? '시장 조건이 꺼져 있어 새로 사지 않는 때예요.' : `지금은 조건을 모두 채운 ${w}이 없어요. 억지로 채우지 않고 비워 둬요.`}</p>`}
+    ${f.nw ? (N => N.length ? `<p class="hint" style="margin:0 0 6px"><b>하나만 모자란 종목</b> ${N.map(r => `<button type="button" class="lnkb" data-nt="${esc(r['티커'])}" style="padding:8px 4px">${esc(cfg.main(r))} <small style="color:var(--mute);font-weight:400">${NWS[[...r['새조건']].findIndex(x => x !== '1')]}</small></button>`).join(' ')}</p>` : '')(nwNear()) : ''}
     ${L.length && L.length < 5 ? `<p class="hint" style="margin:0 0 6px">조건을 채운 ${w}이 ${L.length}개뿐이에요.</p>` : ''}
     ${(N => N.length ? `<p class="hint" style="margin:0 0 6px"><b>새로 80점을 넘은 ${w}</b> ${N.map(r => `<button type="button" class="lnkb" data-nt="${esc(r['티커'])}" style="padding:8px 4px">${esc(cfg.main(r))} ${r['총점']}</button>`).join(' ')}</p>` : '')(newTot(m))}
     ${L.some(r => r['매도점수'] >= S1) ? '<p class="hint" style="margin:0 0 6px">매도 점수가 빨간 종목은 이미 과열이에요. 따라 사기 전에 눌러서 확인하세요.</p>' : ''}
-    ${L.length && !up ? `<p class="hint" style="margin:0 0 6px"><b>지금 시장은 120일선 아래예요.</b> ‘매수 자리’ 조건이 아니라서, 사기보다 지켜볼 목록으로 보세요.</p>` : ''}
+    ${L.length && !up && !f.nw ? `<p class="hint" style="margin:0 0 6px"><b>지금 시장은 120일선 아래예요.</b> ‘매수 자리’ 조건이 아니라서, 사기보다 지켜볼 목록으로 보세요.</p>` : ''}
     ${sample && L.length ? `<button type="button" class="mode" id="t5Ai" ${a?.on ? 'disabled' : ''}>${a?.on ? '비교하는 중…' : a?.t ? 'AI 비교 다시 보기' : 'AI가 비교해 주기'}</button>` : ''}
     <div class="out" id="t5Out" aria-live="polite" ${a?.t ? '' : 'hidden'}>${esc(a?.t || '')}</div>
-    <details class="t5d" ${open ? 'open' : ''}><summary>어떻게 골랐나요?</summary><ul>${f.tot ? `<li>종합 점수 ${f.tot}점 이상</li><li>일봉·주봉 슈퍼트렌드가 모두 매수</li><li>일봉 SQZMOM이 연빨강이 아님</li><li>${f.liqT}</li>` : `<li>일·주·월봉 슈퍼트렌드가 모두 매수</li><li>일봉 SQZMOM이 연빨강이 아님</li><li>와인스타인 2단계: 오르는 30주선 위</li><li>매도 점수 ${f.max}점 미만, ${f.liqT}</li>`}${f.wave ? '<li>상승 1~5파이고 파동 목표가까지 20% 넘게 남음</li>' : ''}${f.sec ? `<li>같은 ${f.sec}${f.sec === "업종" ? "은" : "는"} 2개까지</li>` : ''}<li>회색(위험 사유)${m === 'crypto' ? '' : '과 ETF'} 제외</li><li>${esc(f.why)}로 5개</li></ul>${f.tot ? '<p>월봉 매수, 와인스타인 2단계, 과열 제한은 따로 걸지 않아요. 총점에 이미 들어 있고, 조건으로 또 걸면 과거 성적이 낮아졌어요. 예전 방식(최고가에 가깝고 테마가 강한 순서)보다 2022년 앞뒤 두 기간 모두 평균이 높았어요. 재무는 과거 자료가 없어 빼고, 테마는 지금의 명단으로 시험했어요.</p>' : ''}
+    ${f.nw ? nwBox() : `<details class="t5d" ${open ? 'open' : ''}><summary>어떻게 골랐나요?</summary><ul>${f.tot ? `<li>종합 점수 ${f.tot}점 이상</li><li>일봉·주봉 슈퍼트렌드가 모두 매수</li><li>일봉 SQZMOM이 연빨강이 아님</li><li>${f.liqT}</li>` : `<li>일·주·월봉 슈퍼트렌드가 모두 매수</li><li>일봉 SQZMOM이 연빨강이 아님</li><li>와인스타인 2단계: 오르는 30주선 위</li><li>매도 점수 ${f.max}점 미만, ${f.liqT}</li>`}${f.wave ? '<li>상승 1~5파이고 파동 목표가까지 20% 넘게 남음</li>' : ''}${f.sec ? `<li>같은 ${f.sec}${f.sec === "업종" ? "은" : "는"} 2개까지</li>` : ''}<li>회색(위험 사유)${m === 'crypto' ? '' : '과 ETF'} 제외</li><li>${esc(f.why)}로 5개</li></ul>${f.tot ? '<p>월봉 매수, 와인스타인 2단계, 과열 제한은 따로 걸지 않아요. 총점에 이미 들어 있고, 조건으로 또 걸면 과거 성적이 낮아졌어요. 예전 방식(최고가에 가깝고 테마가 강한 순서)보다 2022년 앞뒤 두 기간 모두 평균이 높았어요. 재무는 과거 자료가 없어 빼고, 테마는 지금의 명단으로 시험했어요.</p>' : ''}
       <p>목표가는 파동으로 셈한 2차 목표, 방어선은 종가가 그 아래로 끝나면 정리를 생각하는 가격이에요. 둘 다 지금 가격에서 얼마나 떨어져 있는지 보여줘요.</p>
       <p>과거에 매주 이렇게 5개를 골랐다면 ${f.st[0]} 뒤 평균 ${f.st[1]}였어요(같은 때 전체 ${w} 평균 ${f.st[2]}, ${f.st[6]}). 가운데 값은 ${f.st[5]}라 크게 오른 몇 개가 평균을 끌어올린 거예요. 20${m === 'crypto' ? '일' : '거래일'} 안에 10% 넘게 빠진 적은 ${f.st[3]}였어요(전체 ${f.st[4]}).</p>
-      <p>${m === 'crypto' ? '코인은 표본이 적고 최근 성적이 나빠서 믿을 만하지 않아요. ' : ''}고르는 방식 250여 가지를 견줘 성적이 좋은 것을 골랐고, 지금 남아 있는 ${w}으로만 시험해서 실제로는 더 낮을 수 있어요. 사라는 뜻이 아니라 먼저 살펴볼 순서예요.</p></details>`);
+      <p>${m === 'crypto' ? '코인은 표본이 적고 최근 성적이 나빠서 믿을 만하지 않아요. ' : ''}고르는 방식 250여 가지를 견줘 성적이 좋은 것을 골랐고, 지금 남아 있는 ${w}으로만 시험해서 실제로는 더 낮을 수 있어요. 사라는 뜻이 아니라 먼저 살펴볼 순서예요.</p></details>`}`);
 }
 async function t5Ai() {
   const m = S.m, L = top5(m), cfg = M[m], k = t5Key(m); if (!sample || !L.length || T5A[m]?.on) return;
@@ -822,6 +855,7 @@ ${txt}
   catch (e) { st.t = (e?.text ? e.text + '\n\n' : '') + errCopy(e?.code); }
   st.on = false; show();
 }
+$('top5').addEventListener('toggle', e => { const k = e.target.dataset?.t; if (k) openT[k] = e.target.open; }, true);
 $('top5').onclick = e => {
   if (e.target.closest('#t5T')) { S.t5Shut = !S.t5Shut; drawTop(); save(); return; }
   if (e.target.closest('#t5Ai')) { t5Ai(); return; }

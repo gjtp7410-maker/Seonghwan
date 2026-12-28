@@ -758,6 +758,10 @@ def main(targets):
                     df = mine.add(df, meta.get("risk"))
                     L = mine.update(df, DATA / "mine.json")
                     meta["mine"] = {"from": L.get("from"), "log": L["log"][-80:], "all": len(L["log"])}
+                    df = mine.add2(df, meta.get("risk"))
+                    L2 = mine.update2(df, DATA / "mine2.json", meta.get("risk"))
+                    meta["mine2"] = {"from": L2.get("from"), "log": L2["log"][-80:], "all": len(L2["log"])}
+                    log(f"  새 모델: 모두 충족 {(df['새조건'].fillna('0').str.count('1') == len(mine.KEYS2)).sum()}개, 비율 {mine.breadth60(df, meta.get('risk')):.0f}%, 기록 {len(L2['log'])}개")
                     log(f"  내 조건: 모두 충족 {(df['내조건'].fillna('0').str.count('1') == len(mine.KEYS)).sum()}개, 기록 {len(L['log'])}개")
                 except Exception as e:
                     log("  내 조건 실패:", repr(e)[:300])

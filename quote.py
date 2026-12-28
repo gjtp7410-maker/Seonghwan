@@ -46,7 +46,7 @@ def one(k):
         print("총점 실패", k, repr(e)[:200], flush=True)
     if k == "kr" and "운" in df:  # 지금 가격으로 내 매매 조건을 다시 확인
         try:
-            df = mine.add(df, meta.get("risk"))
+            df = mine.add2(mine.add(df, meta.get("risk")), meta.get("risk"))
         except Exception as e:
             print("내 조건 실패", repr(e)[:200], flush=True)
     df = tidy(df)
@@ -166,6 +166,7 @@ except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴
         res["themes"] = meta["themes"]
 if meta.get("mine"):  # 내 매매 조건의 신호 기록
     res["mine"] = meta["mine"]
+    res["mine2"] = meta.get("mine2")
 if meta.get("nth"):  # 세부 테마 순위
     res["nth"] = meta["nth"]
 if meta.get("risk"):  # 회색으로 표시할 위험 종목
