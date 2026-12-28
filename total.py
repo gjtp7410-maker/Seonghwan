@@ -53,7 +53,7 @@ def add(df: pd.DataFrame, key: str):
     L = lambda x, a, b: ((x - a) / (b - a)).clip(0, 1)
     one = lambda c: (g(c) == 1).astype(float).where(g(c).notna())
     price = g("현재가" if key == "crypto" else "종가")
-    sq = lambda c: g(c).map({2: 1., 1: .6, -1: .4, -2: 0.})
+    sq = lambda c: g(c).map({2: 1., 1: .6, -2: .4, -1: 0.})  # -1 연빨강(하락 힘이 커짐)이 가장 나쁨
     low = (price / g("52주저가").where(lambda x: x > 0) - 1) * 100 if key == "kr" else g("저점대비")
     heat = [g("과열" + k) for k in "일주월"]
     hw = sum(x.notna() * w for x, w in zip(heat, (1, 2, 3)))
