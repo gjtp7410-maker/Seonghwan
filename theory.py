@@ -6,7 +6,7 @@
   매물대   최근 1년 거래량을 가격대 24칸으로 나눔
   피보     최근 1년 최고가와 그 앞 최저가 사이에서 얼마나 되돌렸는지
   다우     마지막 두 고점과 두 저점의 높낮이
-  단계     와인스타인: 30주(150일)선의 위아래와 기울기
+  단계     와인스타인: 30주(150일, 코인 210일)선의 위아래와 기울기
   와이코프 최근 60봉이 옆걸음인지, 오른 날과 내린 날의 거래량 차이 (추정)
   하모닉   마지막 다섯 꺾임의 피보나치 비율 (추정)
   갠       최근 1년 최고가와 최저가의 한가운데
@@ -168,8 +168,9 @@ def calc(o, h, l, c, v, year=252):
     hi, lo = [x[1] for x in q if x[2] == 1][-2:], [x[1] for x in q if x[2] == -1][-2:]
     if len(hi) == 2 and len(lo) == 2:
         k = 1 if hi[1] > hi[0] and lo[1] > lo[0] else -1 if hi[1] < hi[0] and lo[1] < lo[0] else 0; R["다우"] = (k, hi[1], lo[1]); J["다우"] = k
-    if n >= 250:
-        ma = np.convolve(c, np.ones(150) / 150, "valid"); w, w4, w20 = ma[-1], ma[-21], ma[-101]
+    k30 = 210 if year == 365 else 150  # 코인은 쉬는 날이 없어 30주 = 210일
+    if n >= k30 + 100:
+        ma = np.convolve(c, np.ones(k30) / k30, "valid"); w, w4, w20 = ma[-1], ma[-21], ma[-101]
         sl = w / w4 - 1; up, dn = sl > .01, sl < -.01
         st = 2 if p > w and up else 4 if p < w and dn else (1 if w20 > w else 3)
         R["단계"] = (st, p / w - 1, w); J["단계"] = {2: 1, 1: 0, 3: 0, 4: -1}[st]
