@@ -52,7 +52,7 @@ def work(a):
                 w3=[z["c"] if z else 0,z["T2"]/p0-1 if z else np.nan,1-max(L3)/p0 if L3 else .1,cw[i],cm[i],col[i]]
             if g[0]==g[0]:
                 wp=S.wave_parts(w3[0],w3[1],w3[2]) if w3[0]==w3[0] else (.3,0,.5,.5);nb,ns=S.raw_scores(dict(zip(S.GN,g)),on[i],age[i],gain[i] if on[i] else 0,dv[i],wp)
-            if ST[i]:
+            if T[i]==1 and sw[i]==1:
                 hh=p;q=n-1;rr=c[-1]/p-1-CFG["fee"]
                 for t in range(i+1,n-1):
                     hh=max(hh,c[t])
