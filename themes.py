@@ -1,9 +1,12 @@
 """
-국내 테마 순위: 테마마다 대표 ETF 하나를 골라 1주·1개월·3개월 수익률로 순위를 매긴다. (약 5초)
+테마 순위: 테마마다 대표 ETF 하나를 골라 추세·모멘텀·상대강도로 순위를 매긴다. (약 10초)
 
 - 대표 ETF: 네이버 '국내 업종/테마' ETF 중 이름이 맞는 것에서 시총이 가장 큰 것 (레버리지·인버스·커버드콜 등은 제외)
 - 대장주: 대표 ETF가 많이 담은 국내 종목 순서
-- 점수: 테마끼리 비교한 백분위(0~100)를 1주 30%, 1개월 40%, 3개월 30%로 합친 값
+- 해외 테마: 국내에 상장된 해외 ETF를 코드로 지정 (FOREIGN)
+- 모멘텀: 테마끼리 비교한 백분위(0~100)를 1주 30%, 1개월 40%, 3개월 30%로 합친 값
+- RS: 3개월 수익률의 테마 간 백분위 (1~99). 1개월 전·3개월 전 값도 함께
+- 종합 점수: 슈퍼트렌드 추세 40%(일 1 : 주 2 : 월 3) + 모멘텀 30% + RS 30%
 - 상태: 대표 ETF 가격이 20일선·60일선 위인지로 정한다 (2=둘 다 위, 1=20일선만 위, -1=60일선만 위, -2=둘 다 아래)
 """
 import json
@@ -14,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 
 from collector import closed_flags, fchart, get
-from indicators import chandelier
+from indicators import chandelier, signals
 import numpy as np
 
 from score import scorecard
@@ -66,10 +69,17 @@ THEMES = [
 ]
 
 
+# 해외 테마 (이름, ETF 코드)
+FOREIGN = [("사이버보안", "418670"), ("미국 배당", "458730"), ("미국 반도체", "381180"), ("미국 빅테크", "381170"), ("미국 AI 전력", "487230"),
+           ("미국 AI 소프트웨어", "481180"), ("양자컴퓨팅", "0023A0"), ("미국 로봇", "0038A0"), ("글로벌 원자력", "442320"), ("미국 바이오", "203780"),
+           ("석유·가스", "218420"), ("리튬·2차전지", "394670"), ("중국 테크", "371160"), ("중국 전기차", "371460"), ("인도", "453810"), ("일본", "241180"),
+           ("금", "411060"), ("구리", "160580")]
+
+
 def etf_list():
     r = get("https://finance.naver.com/api/sise/etfItemList.nhn", retries=2, timeout=10)
     L = json.loads(r.content.decode("euc-kr", "replace"))["result"]["etfItemList"]
-    return [x for x in L if x["etfTabCode"] == 2 and not SKIP.search(x["itemname"])]
+    return [x for x in L if x["etfTabCode"] == 2 and not SKIP.search(x["itemname"])], {x["itemcode"]: x for x in L}
 
 
 def closes(code):
@@ -85,6 +95,9 @@ def card(code):
         x = scorecard(d, w, m, "kr", wc, mc)
         keys = {"매수점수": "b", "매도점수": "q", "파동": "w", "파동목표1": "t1", "파동목표2": "t2", "파동무효": "iv", "파동점": "wp", "파동점수": "wsc", "파동극값": "wx", "큰파동": "wu", "큰파동점": "wv", "파동정점": "wz", "과열일": "hd", "과열주": "hw", "과열월": "hm", "추세경과": "ag", "샹들리에": "gd"}
         x["샹들리에"] = round(chandelier(*(d[k].to_numpy(float) for k in ("high", "low", "close"))))
+        g = signals(d, w, m, wc)
+        x["st"], x["sa"] = [g.get(f"ST{t}") for t in "일주월"], [None if g.get(f"ST{t}_경과") is None else int(g[f"ST{t}_경과"]) for t in "일주월"]
+        keys |= {"st": "st", "sa": "sa"}
         return {v: x[k] for k, v in keys.items() if k in x} | {"px": float(d["close"].iloc[-1])}
     except Exception as e:
         print("테마 점수 실패", code, repr(e)[:120], flush=True)
@@ -120,6 +133,23 @@ def one(theme, L):
     print("테마 제외", name, [x["itemname"] for x in c[:4]], flush=True)
 
 
+def foreign(theme, A):
+    """해외 테마: 정해 둔 ETF 하나"""
+    n, code = theme
+    try:
+        x, s = A[code], closes(code)
+        if len(s) >= 70:
+            return {"n": n, "e": code, "en": x["itemname"], "cap": round(x["marketSum"]), "h": [], "x": [], "s": s, "sc": card(code), "f": 1}
+    except Exception as e:
+        print("해외 테마 실패", n, repr(e)[:120], flush=True)
+
+
+def rs(P: pd.DataFrame, back=0) -> pd.Series:
+    """3개월 수익률의 테마 간 백분위 1~99"""
+    P = P.iloc[:len(P) - back] if back else P
+    return (P.iloc[-1] / P.iloc[-64] - 1).rank(pct=True) * 98 + 1
+
+
 def score(P: pd.DataFrame, back=0) -> pd.Series:
     """back거래일 전 기준 점수. P: 날짜 × 테마 종가"""
     P = P.iloc[:len(P) - back] if back else P
@@ -127,25 +157,29 @@ def score(P: pd.DataFrame, back=0) -> pd.Series:
 
 
 def build():
-    L = etf_list()
+    L, ALL = etf_list()
     with ThreadPoolExecutor(max_workers=8) as ex:
         base = ex.submit(closes, "KOSPI")
         T = [t for t in ex.map(lambda t: one(t, L), THEMES) if t]
+        if len(T) < len(THEMES) * .6:
+            raise RuntimeError(f"테마를 {len(T)}개만 받음")
+        T += [t for t in ex.map(lambda t: foreign(t, ALL), FOREIGN) if t]
         base = base.result()
-    if len(T) < len(THEMES) * .6:
-        raise RuntimeError(f"테마를 {len(T)}개만 받음")
     base = base[~base.index.duplicated(keep="last")].sort_index()
     P = pd.DataFrame({t["n"]: t["s"][~t["s"].index.duplicated(keep="last")] for t in T}).reindex(base.index).ffill()
     ret = lambda s: [round(float(s.iloc[-1] / s.iloc[-1 - n] - 1) * 100, 2) for n in (1, 5, 21, 63)]
-    now, old = score(P), score(P, 5)
-    rk, ro = (x.rank(ascending=False, method="first").astype(int) for x in (now, old))
+    mom, old, R0 = score(P), score(P, 5), [rs(P, b) for b in (0, 21, 63)]
+    tr = pd.Series({t["n"]: sum(w * (.5 if v is None else v == 1) for w, v in zip((1, 2, 3), t["sc"].get("st") or [None] * 3)) / 6 * 100 for t in T})
+    now = .4 * tr + .3 * mom + .3 * R0[0]
+    rk, rm, ro = (x.rank(ascending=False, method="first").astype(int) for x in (now, mom, old))
+    num = lambda v: None if pd.isna(v) else round(float(v))
     out = []
     for t in T:
         s = P[t["n"]].dropna()
         a, b = s.iloc[-1] > s.tail(20).mean(), s.iloc[-1] > s.tail(60).mean()
         c = P[t["n"]].tail(DAYS)
         out.append({"n": t["n"], "e": t["e"], "en": t["en"], "cap": t["cap"], "r": ret(s), "s": round(float(now[t["n"]]), 1),
-                    "k": int(rk[t["n"]]), "p": int(ro[t["n"]]), "st": 2 if a and b else 1 if a else -1 if b else -2,
+                    "k": int(rk[t["n"]]), "mv": int(ro[t["n"]] - rm[t["n"]]), "m": num(mom[t["n"]]), "rs": [num(z[t["n"]]) for z in R0], **({"f": 1} if t.get("f") else {}), "st": 2 if a and b else 1 if a else -1 if b else -2,
                     "c": [None if pd.isna(v) else int(v) for v in c], "h": t["h"], "x": t["x"], **({"sc": t["sc"]} if t["sc"] else {})})
     out.sort(key=lambda x: x["k"])
     print("테마", [(x["k"], x["n"], x["st"]) for x in out], flush=True)

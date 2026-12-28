@@ -177,7 +177,7 @@ textarea#csvOut{width:100%;height:120px;margin-top:8px;font:12px ui-monospace,mo
 .tr .n{grid-row:1/3;font-size:15px;font-weight:700;color:var(--mute);text-align:center}.tr .n small{display:block;font-size:11.5px;font-weight:600}.tr .n .up{color:var(--up)}.tr .n .dn{color:var(--dn)}.tr .t{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:15px;font-weight:600}
 .tr svg{display:block;width:56px;height:26px}
 .tr .v{text-align:right;font-size:15px;font-weight:700;white-space:nowrap}.tr .v small{display:block;font-size:11.5px;font-weight:500;color:var(--mute)}.tr .v small .up{color:var(--up)}.tr .v small .dn{color:var(--dn)}
-.tr .l{grid-column:2/-1;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr .sc b{font-weight:700}.tr .l:not(.sc) b{font-weight:500;color:var(--ink)}
+.bs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 4px}.bs i{font-style:normal;text-align:center;border-radius:8px;padding:5px 2px;font-size:12.5px;font-weight:700;background:var(--bg2);color:var(--mute)}.bs i.b{background:color-mix(in srgb,var(--lime) 16%,transparent);color:var(--lime)}.bs i.s{background:color-mix(in srgb,var(--up) 12%,transparent);color:var(--up)}.bs small{display:block;font-size:11px;font-weight:500;opacity:.85}.tr .rs b{color:var(--ink);font-weight:700}.tr .rs .up{color:var(--up)}.tr .rs .dn{color:var(--dn)}.tr .l.w{color:var(--ink)}.tr .l{grid-column:2/-1;font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr .sc b{font-weight:700}.tr .l:not(.sc) b{font-weight:500;color:var(--ink)}
 .sg{display:inline-block;font-size:11.5px;font-weight:600;border-radius:6px;padding:1px 7px;white-space:nowrap;background:var(--bg2);color:var(--mute)}
 .sg.lime{background:var(--lime);color:var(--bg)}.sg.red{background:var(--up);color:var(--bg)}.sg.ol{background:none;box-shadow:inset 0 0 0 1.5px var(--lime);color:var(--lime)}.sg.or{background:none;box-shadow:inset 0 0 0 1.5px var(--up);color:var(--up)}
 .tk0{display:flex;justify-content:space-between;padding:7px 10px;font-size:13px;font-weight:600;background:var(--bg2);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -210,7 +210,7 @@ button.th:hover{background:var(--hov)}.th>span:nth-child(n+3){text-align:right;f
 </header>
 
 <main class="pad">
-  <section id="thm" aria-label="국내 테마 순위" hidden></section>
+  <section id="thm" aria-label="테마 순위" hidden></section>
   <section id="idx" aria-label="시장 지수" hidden></section>
   <section id="top5" aria-label="AI TOP 5" hidden></section>
   <div class="lists" id="lists"></div>
@@ -849,13 +849,18 @@ $('idx').onclick = e => {
   const b = e.target.closest('[data-ix]'); if (b) openIdx(ixList()[+b.dataset.ix]);
 };
 
-// ---------- 국내 테마 순위 (meta.json의 themes: 테마마다 대표 ETF 하나) ----------
+// ---------- 테마 순위 (meta.json의 themes: 테마마다 대표 ETF 하나) ----------
 const TP = {all: '종합', 0: '오늘', 1: '1주', 2: '1개월', 3: '3개월'};
 const TST = {2: ['강세', 'lime', '대표 ETF 가격이 20일선과 60일선 위에 있어요.'], 1: ['회복 중', 'ol', '대표 ETF 가격이 20일선은 넘었지만 아직 60일선 아래예요.'],
   [-1]: ['주춤', 'or', '대표 ETF 가격이 60일선 위지만 20일선 아래로 내려왔어요.'], [-2]: ['약세', 'red', '대표 ETF 가격이 20일선과 60일선 아래에 있어요.']};
 const tPct = v => v == null ? '–' : `<span class="${v > 0 ? 'up' : v < 0 ? 'dn' : ''}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</span>`;
 const tTag = x => { const g = TST[x.st]; return `<span class="sg ${g[1]}">${g[0]}</span>`; };
-const tMove = x => { const d = x.p - x.k; return d > 0 ? `<small class="up" aria-label="일주일 전보다 ${d}계단 위">▲${d}</small>` : d < 0 ? `<small class="dn" aria-label="일주일 전보다 ${-d}계단 아래">▼${-d}</small>` : ''; };
+const tMv = x => x.mv ?? x.p - x.k;
+const THF = {all: '전체', kr: '국내', f: '해외', buy: '세 봉 모두 BUY'};
+const tSt = x => x.sc?.st || [], tBuy = x => tSt(x).length === 3 && tSt(x).every(v => v === 1);
+const tBox = x => tSt(x).length ? `<span class="bs">${['일봉', '주봉', '월봉'].map((n, i) => { const v = x.sc.st[i], a = x.sc.sa?.[i]; return `<i class="${v === 1 ? 'b' : v === -1 ? 's' : ''}">${n} ${v === 1 ? 'BUY' : v === -1 ? 'SELL' : '–'}<small>${v == null ? '자료 부족' : a == null ? '' : a === 0 ? '이번 봉부터' : `${a + 1}봉째`}</small></i>`; }).join('')}</span>` : '';
+const tRs = x => { const r = x.rs; if (r?.[0] == null) return ''; const d = r[1] == null ? 0 : r[0] - r[1]; return `<b>RS ${r[0]} <span class="${d > 3 ? 'up' : d < -3 ? 'dn' : ''}">${d > 3 ? '↑' : d < -3 ? '↓' : '→'}</span></b>${r[1] == null ? '' : ` · 1개월 전 ${r[1]}`}${r[2] == null ? '' : ` · 3개월 전 ${r[2]}`}`; };
+const tSum = x => { const s = tSt(x), n = s.filter(v => v === 1).length, k = s.filter(v => v != null).length, a = (x.m ?? 0) >= 75, b = (x.rs?.[0] ?? 0) >= 75, c = (x.m ?? 50) <= 25, d = (x.rs?.[0] ?? 50) <= 25; return `${!k ? '추세 자료가 부족해요' : n === k ? (k === 3 ? '세 봉 모두 상승세' : '볼 수 있는 봉은 모두 상승세') : n === 0 ? '모두 하락세' : `${k}개 봉 중 ${n}개가 상승세`}${a && b ? ' · 모멘텀과 RS가 모두 상위 25%' : a ? ' · 모멘텀 상위 25%' : b ? ' · RS 상위 25%' : c && d ? ' · 모멘텀과 RS가 모두 하위 25%' : ''}`; };
 let krMap = null, thBack = null;
 const krRow = t => { if (!krMap && D.kr) krMap = new Map(D.kr.rows.map(r => [r['티커'], r])); return krMap?.get(t); };
 const thRow = x => { const c = x.sc; return c && c.b != null ? {'매수점수': c.b, '매도점수': c.q, '파동': c.w, '파동목표1': c.t1, '파동목표2': c.t2, '파동무효': c.iv, '파동점': c.wp, '파동점수': c.wsc, '파동극값': c.wx, '큰파동': c.wu, '큰파동점': c.wv, '파동정점': c.wz, '과열일': c.hd, '과열주': c.hw, '과열월': c.hm, '샹들리에': c.gd, '추세경과': c.ag} : null; };
@@ -871,22 +876,23 @@ function drawTheme() {
   const by = S.tp in TP ? S.tp : 'all', i = by === 'all' ? null : +by, val = x => i == null ? x.s : x.r[i], N = L.length;
   const A = [...L].sort((a, b) => val(b) - val(a)), rank = new Map(A.map((x, j) => [x, j + 1])), J = l => l.map(x => `<b>${esc(x.n)}</b>`).join(', ');
   const best = [...L].sort((a, b) => a.k - b.k), cnt = s => L.filter(x => x.st === s).length;
-  const upm = L.filter(x => x.p - x.k >= 8).sort((a, b) => (b.p - b.k) - (a.p - a.k)).slice(0, 3), dnm = L.filter(x => x.k - x.p >= 8).sort((a, b) => (b.k - b.p) - (a.k - a.p)).slice(0, 3);
-  const mv = l => l.map(x => `<b>${esc(x.n)}</b> ${x.p}→${x.k}위`).join(', ');
-  const rows = (S.ta ? A.reverse() : A).map(x => {
-    const ld = leaders(x).slice(0, 4).map(({r}) => `<b>${esc(r['종목'])}</b> ${tPct(r['등락률'])}`).join(' · ');
-    return [val(x), `<li><button type="button" class="tr" data-th="${esc(x.n)}"><span class="n">${rank.get(x)}${i == null ? tMove(x) : ''}</span><span class="t">${esc(x.n)} ${tTag(x)}</span>${tSpark(x)}
-      <span class="v">${i == null ? `${Math.round(x.s)}점<small>1개월 ${tPct(x.r[2])}</small>` : tPct(x.r[i])}</span>${thRow(x) ? `<span class="l sc">매수 <b style="color:${sCol('매수점수', x.sc.b)}">${x.sc.b}</b> · 매도 <b style="color:${sCol('매도점수', x.sc.q)}">${x.sc.q}</b>${x.sc.w ? ` · ${(WV[x.sc.w] || WV[0])[0]}` : ''}</span>` : ''}${ld ? `<span class="l">${ld}</span>` : ''}</button></li>`];
+  const upm = L.filter(x => tMv(x) >= 10).sort((a, b) => tMv(b) - tMv(a)).slice(0, 3), dnm = L.filter(x => tMv(x) <= -10).sort((a, b) => tMv(a) - tMv(b)).slice(0, 3);
+  const mv = l => l.map(x => `<b>${esc(x.n)}</b> ${tMv(x) > 0 ? '▲' : '▼'}${Math.abs(tMv(x))}`).join(', '), tf = S.tf in THF ? S.tf : 'all', okf = x => tf === 'all' || (tf === 'buy' ? tBuy(x) : !!x.f === (tf === 'f'));
+  const rows = (S.ta ? A.reverse() : A).filter(okf).map(x => {
+    const ld = leaders(x).slice(0, 2).map(({r}) => `<b>${esc(r['종목'])}</b> ${tPct(r['등락률'])}`).join(' · ');
+    return [val(x), `<li><button type="button" class="tr" data-th="${esc(x.n)}"><span class="n">${rank.get(x)}위</span><span class="t">${esc(x.n)} ${x.f ? '<span class="sg">해외</span>' : ''}${tTag(x)}</span>${tSpark(x)}
+      <span class="v">${i == null ? `${Math.round(x.s)}점<small>1개월 ${tPct(x.r[2])}</small>` : tPct(x.r[i])}</span>${tRs(x) ? `<span class="l rs">${tRs(x)}</span>` : ''}<span class="l">${esc(x.en)} · 3개월 코스피보다 ${tPct(x.r[3] == null ? null : x.r[3] - T.base.r[3]).replace('%', '%p')}</span>${tBox(x)}<span class="l w">${tSum(x)}</span>${thRow(x) ? `<span class="l sc">매수 <b style="color:${sCol('매수점수', x.sc.b)}">${x.sc.b}</b> · 매도 <b style="color:${sCol('매도점수', x.sc.q)}">${x.sc.q}</b>${x.sc.w ? ` · ${(WV[x.sc.w] || WV[0])[0]}` : ''}</span>` : ''}${ld ? `<span class="l">${ld}</span>` : ''}</button></li>`];
   });
-  if (i != null) { const b = T.base.r[i], at = rows.findIndex(([v]) => S.ta ? v > b : v < b), li = [b, `<li class="tk0"><span>코스피</span>${tPct(b)}</li>`]; rows.splice(at < 0 ? rows.length : at, 0, li); }
+  if (i != null && tf === 'all') { const b = T.base.r[i], at = rows.findIndex(([v]) => S.ta ? v > b : v < b), li = [b, `<li class="tk0"><span>코스피</span>${tPct(b)}</li>`]; rows.splice(at < 0 ? rows.length : at, 0, li); }
   $('thm').innerHTML = `<div class="ts"><p>지금 강한 테마는 ${J(best.slice(0, 3))}, 약한 테마는 ${J(best.slice(-3).reverse())}예요.</p>
       <p class="m">${N}개 테마 중 강세 ${cnt(2)}개, 회복 중 ${cnt(1)}개, 주춤 ${cnt(-1)}개, 약세 ${cnt(-2)}개 · 최근 1개월 코스피(${tPct(T.base.r[2])})보다 오른 테마 ${L.filter(x => x.r[2] > T.base.r[2]).length}개</p>
-      ${upm.length ? `<p class="m">일주일 새 크게 올라온 테마: ${mv(upm)}</p>` : ''}${dnm.length ? `<p class="m">일주일 새 크게 밀린 테마: ${mv(dnm)}</p>` : ''}</div>
+      ${upm.length ? `<p class="m">일주일 새 모멘텀 순위가 크게 오른 테마: ${mv(upm)}</p>` : ''}${dnm.length ? `<p class="m">일주일 새 모멘텀 순위가 크게 밀린 테마: ${mv(dnm)}</p>` : ''}</div>
     ${nthBox()}
     <div class="tp" role="group" aria-label="순위 기준">${['all', '0', '1', '2', '3'].map(k => `<button type="button" data-tp="${k}" class="${by === k ? 'on' : ''}" aria-pressed="${by === k}">${TP[k]}</button>`).join('')}</div>
-    <div class="bar"><span>${i == null ? '종합 점수 순위 · 화살표는 일주일 전과 비교' : `${TP[by]} 수익률 순위`}</span><button type="button" class="lnkb" data-ta>${S.ta ? '약한 순 ↑' : '강한 순 ↓'}</button></div>
-    <ul class="tl">${rows.map(x => x[1]).join('')}</ul>
-    <p class="hint" style="margin-top:12px">테마마다 시총이 가장 큰 국내 테마 ETF 하나를 대표로 써요(일부는 구성이 더 맞는 ETF). 종합 점수는 1주 30%, 1개월 40%, 3개월 30% 비중으로 테마끼리 비교한 0~100점이에요. 강세·약세는 대표 ETF 가격이 20일선과 60일선 위인지로 정해요. 최근 흐름을 정리한 것이고, 앞으로도 강할지는 알 수 없어요. ${esc(T.at)} 기준.</p>`;
+    <div class="tp" role="group" aria-label="테마 거르기">${Object.keys(THF).map(k => `<button type="button" data-tf="${k}" class="${tf === k ? 'on' : ''}" aria-pressed="${tf === k}">${THF[k]}</button>`).join('')}</div>
+    <div class="bar"><span>${i == null ? '종합 점수 순위' : `${TP[by]} 수익률 순위`}</span><button type="button" class="lnkb" data-ta>${S.ta ? '약한 순 ↑' : '강한 순 ↓'}</button></div>
+    ${rows.length ? `<ul class="tl">${rows.map(x => x[1]).join('')}</ul>` : '<p class="empty">지금은 조건에 맞는 테마가 없어요.</p>'}
+    <p class="hint" style="margin-top:12px">테마마다 국내에 상장된 ETF 하나를 대표로 써요. 종합 점수는 추세 40점(슈퍼트렌드 일봉 1 : 주봉 2 : 월봉 3), 모멘텀 30점(1주·1개월·3개월 수익률), RS 30점이에요. RS는 3개월 수익률을 테마끼리 비교한 1~99예요. BUY·SELL은 아직 끝나지 않은 봉까지 본 값이라 봉이 끝나기 전에 바뀔 수 있어요. 강세·약세는 대표 ETF 가격이 20일선과 60일선 위인지로 정해요. 최근 흐름을 정리한 것이고, 앞으로도 강할지는 알 수 없어요. ${esc(T.at)} 기준.</p>`;
 }
 function openTheme(x) {
   const T = META.themes, N = T.list.length, g = TST[x.st], LD = leaders(x), ma = LD.filter(y => y.r['MA20이격'] != null), on = ma.filter(y => y.r['MA20이격'] > 0).length;
@@ -899,8 +905,9 @@ function openTheme(x) {
       : `<a class="th" style="color:inherit;text-decoration:none" href="https://m.stock.naver.com/domestic/stock/${esc(t)}/total" target="_blank" rel="noopener">${s}<span></span><span></span><span class="rel">보기 ↗</span></a>`; }).join('');
   $('sheet').innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(x.n)} 테마">
     <div class="hd"><div><h2>${esc(x.n)}</h2><div class="sub">대표 ETF ${esc(x.en)}</div></div><button class="del" data-close style="font-size:22px;width:44px;height:44px" aria-label="닫기">✕</button></div>
-    <div class="vd" style="margin-top:10px"><h3>${tTag(x)} ${N}개 테마 중 ${x.k}위</h3><p>${g[2]} 일주일 전에는 ${x.p}위였어요.</p>${ma.length ? `<p class="nx">대장주 ${ma.length}개 중 ${on}개가 20일선 위에 있어요.</p>` : ''}</div>
+    <div class="vd" style="margin-top:10px"><h3>${tTag(x)} ${N}개 테마 중 ${x.k}위</h3><p>${g[2]}</p><p>${tRs(x)}</p><p>${tSum(x)}</p>${ma.length ? `<p class="nx">대장주 ${ma.length}개 중 ${on}개가 20일선 위에 있어요.</p>` : ''}</div>
     ${thRow(x) ? scoreBox(thRow(x), 'kr') + sellPlan(thRow(x), x.sc.px, 'kr') + waveBox(thRow(x), x.sc.px, 'kr') + '<p class="hint" style="margin:6px 0 12px">점수와 파동은 대표 ETF 가격으로 계산했어요.</p>' : ''}
+    ${tBox(x)}
     <table class="tt"><thead><tr><th></th>${['오늘', '1주', '1개월', '3개월'].map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>
       <tr><td><b>${esc(x.n)}</b></td>${x.r.map(v => `<td>${tPct(v)}</td>`).join('')}</tr><tr><td>코스피</td>${T.base.r.map(v => `<td>${tPct(v)}</td>`).join('')}</tr></tbody></table>
     <div class="leg"><span><i></i>${esc(x.n)}</span><span><i class="m"></i>코스피</span></div>
@@ -910,8 +917,8 @@ function openTheme(x) {
       <text x="${p.l}" y="${H - 5}" font-size="15" fill="var(--mute)">${ixDay(d[0])}</text><text x="${W - p.r}" y="${H - 5}" font-size="15" text-anchor="end" fill="var(--mute)">${ixDay(d[n - 1])}</text>
       <line id="thL" y1="${p.t}" y2="${H - p.b}" stroke="var(--ink)" stroke-width="1" visibility="hidden"/></svg>
     <div class="hint" id="thR" style="min-height:18px;font-size:13px">차트를 누르거나 밀면 그날까지의 수익률이 나와요.</div>
-    <div class="grp">대장주 · 대표 ETF가 많이 담은 순서</div>
-    <div class="th h"><span></span><span>슈퍼트렌드</span><span>오늘</span><span>1개월</span></div>${LD.map(row).join('') || '<p class="hint">종목 데이터를 불러오는 중이에요.</p>'}
+    ${x.f ? '<p class="hint">해외 테마라 담고 있는 종목은 보여주지 않아요. 환율 움직임도 수익률에 들어 있어요.</p>' : `<div class="grp">대장주 · 대표 ETF가 많이 담은 순서</div>
+    <div class="th h"><span></span><span>슈퍼트렌드</span><span>오늘</span><span>1개월</span></div>${LD.map(row).join('') || '<p class="hint">종목 데이터를 불러오는 중이에요.</p>'}`}
     <div class="grp" style="margin-top:18px">이 테마의 ETF</div>${etf}</div>`;
   $('sheet').hidden = false;
   const sv = $('thBig'), at = e => {
@@ -923,8 +930,8 @@ function openTheme(x) {
   $('sheet').querySelectorAll('[data-tk]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = krRow(b.dataset.tk); if (r) { openSheet(r); thBack = x; } });
 }
 $('thm').onclick = e => {
-  const p = e.target.closest('[data-tp]'), t = e.target.closest('[data-th]');
-  if (p) { S.tp = p.dataset.tp; drawTheme(); save(); } else if (e.target.closest('[data-ta]')) { S.ta = !S.ta; drawTheme(); save(); }
+  const p = e.target.closest('[data-tp]'), t = e.target.closest('[data-th]'), q = e.target.closest('[data-tf]');
+  if (q) { S.tf = q.dataset.tf; drawTheme(); save(); } else if (p) { S.tp = p.dataset.tp; drawTheme(); save(); } else if (e.target.closest('[data-ta]')) { S.ta = !S.ta; drawTheme(); save(); }
   else if (t) openTheme(META.themes.list.find(x => x.n === t.dataset.th));
 };
 // 테마에서 연 종목을 닫으면 그 테마로 돌아간다
