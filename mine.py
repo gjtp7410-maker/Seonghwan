@@ -2,7 +2,7 @@
 
 매수: 아래 KEYS를 모두 채운 종목을 다음 거래일 시가에. 매도: 종가가 산 값보다 4% 이상 내리거나 월봉 SQZMOM이 연초록이 아니게 되면 다음 거래일 시가에.
 과거 시험(2017.12~2026.1, 지금 상장된 종목과 지금의 테마 분류로): 신호 143건, 손절 41%, 이익 29%, 평균 +11.6%, 중앙값 -3.0%.
-가장 크게 오른 3건을 빼면 평균 +2.6%. "묶임"(15일 종가 폭 2% 미만 제외)은 공개매수·상장폐지 예정으로 값이 묶인 종목을 빼려고 Claude가 더한 조건이다.
+가장 크게 오른 3건을 빼면 평균 +2.6%. "묶임"(15일 종가 폭 3% 미만 제외)은 공개매수·상장폐지 예정으로 값이 묶인 종목을 빼려고 Claude가 더한 조건이다.
 """
 import json
 from datetime import datetime, timedelta, timezone
@@ -94,7 +94,7 @@ def add(df, risk) -> pd.DataFrame:
          "위험": pd.Series([float(str(t) not in bad) for t in df["티커"]], index=df.index),
          "하루폭": ok(g("하루폭"), g("하루폭") < 7), "당일": ok(g("등락률"), g("등락률") < 5), "이격": ok(g("MA120이격"), g("MA120이격") <= 15),
          "RS": ok(g("RS점수"), g("RS점수") >= 80), "운": df["운"].notna().astype(float) if "운" in df else nan,
-         "묶임": ok(g("묶임폭"), g("묶임폭") >= 2)}
+         "묶임": ok(g("묶임폭"), g("묶임폭") >= 3)}
     A = np.column_stack([P[k].to_numpy(float) for k in KEYS])
     etf = (df["시장"] == "ETF").to_numpy()
     df["내조건"] = [None if e else "".join("-" if x != x else str(int(x)) for x in a) for e, a in zip(etf, A)]
