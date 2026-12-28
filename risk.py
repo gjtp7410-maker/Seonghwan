@@ -15,7 +15,7 @@ from collector import BINANCE, DATA, KST, UA, get, log
 
 KIND = "https://kind.krx.co.kr/investwarn/"
 KH = {**UA, "Referer": "https://kind.krx.co.kr/", "X-Requested-With": "XMLHttpRequest"}
-VER = 3  # 기준을 바꾸면 올려서 그날 다시 확인하게 한다
+VER = 4  # 기준을 바꾸면 올려서 그날 다시 확인하게 한다
 CAN = {}  # 캔슬림용 이익 증가율: {종목: [최근 분기 영업이익 1년 전 같은 분기 대비 %, 최근 3개년 EPS 연평균 증가율 %]}. None = 셀 수 없음, 999 = 흑자 전환, -999 = 적자
 norm = lambda s: re.sub(r"\s|\(주\)|㈜", "", html.unescape(str(s))).upper()
 
