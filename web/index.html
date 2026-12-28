@@ -782,7 +782,10 @@ const NW = [['일봉 슈퍼트렌드 매수', r => fmt(r['ST일'], 'ST일')], ['
 const NWS = ['일봉', '주봉', '월봉', '20일 고점 돌파', 'RS 80', '120일선 이격', '하루 흔들림', '9운', '시총', '위험', '공개매수'];
 const nwN = r => { const v = r['새조건']; return typeof v === 'string' ? [...v].filter(x => x !== '1').length : 99; };
 const nwOrd = (a, b) => (b['52주고점대비'] ?? -99) - (a['52주고점대비'] ?? -99);
-const nwNear = () => D.kr.rows.filter(r => nwN(r) === 1 && '03'.includes(String([...r['새조건']].findIndex(x => x !== '1'))) ).sort(nwOrd).slice(0, 5);
+// 하나만 모자란 종목: 바뀔 수 있는 조건(신호·가격)이 모자란 것만. 9운·시총·위험·공개매수는 뺀다
+const nwNear = () => D.kr.rows.filter(r => nwN(r) === 1 && [...r['새조건']].findIndex(x => x !== '1') <= 6).sort((a, b) => nwGap(a) - nwGap(b) || nwOrd(a, b)).slice(0, 5);
+const nwGap = r => r['고점20'] && r['종가'] ? Math.max(0, (r['고점20'] / r['종가'] - 1) * 100) : 99;
+const nwMiss = r => { const i = [...r['새조건']].findIndex(x => x !== '1'); return i === 3 ? `${nwGap(r).toFixed(1)}% 더 오르면 돌파` : `${NWS[i]} 부족`; };
 // 시장 조건: 코스피가 120일선 위이거나, 시총 5,000억 이상 종목의 절반 이상이 60일선 위
 function nwMk() {
   const k = (META.index || []).find(x => x.name === '코스피'), A = D.kr.rows.filter(r => r['ETF'] !== 1 && r['시총_억'] >= 5000 && r['MA60이격'] != null && !META.risk?.kr?.x?.[r['티커']]);
@@ -829,7 +832,7 @@ function drawTop() {
     ${f.nw ? (k => `<p class="hint" style="margin:0 0 8px"><b class="${k.on ? 'lime' : 'red'}">시장 조건 ${k.on ? '켜짐' : '꺼짐'}</b> · 코스피 120일선 ${k.up ? '위' : '아래'}, 큰 종목의 ${Math.round(k.br)}%가 60일선 위 (둘 중 하나만 맞아도 켜져요. 기준 50%)</p>`)(nwMk()) : ''}
     ${L.length ? `<ol class="t5">${L.map((r, i) => { const g = r[cfg.chg]; return `<li><button type="button" data-t5="${i}"><b class="n">${i + 1}</b>${avatar(cfg.main(r))}<span class="x"><b>${esc(cfg.main(r))}${m === 'us' && r['종목'] ? ` <i>${esc(r['종목'])}</i>` : ''}</b><small>${esc(f.tag(r))}${r['총점'] != null && !f.tot ? ` · 총점 ${r['총점']}` : ''} · 매수 ${Math.round(r['매수점수'])} · <span${r['매도점수'] >= S1 ? ' style="color:var(--up);font-weight:600"' : ''}>매도 ${Math.round(r['매도점수'])}</span>${GD(r).length ? ' · 우량' : ''}</small><small>${esc(t5Wave(r, r[cfg.price]))}</small></span><span class="p">${esc(fmt(r[cfg.price], cfg.price))}<small class="${tone(g, cfg.chg)}">${esc(fmt(g, cfg.chg))}%</small></span></button></li>`; }).join('')}</ol>`
       : `<p class="hint" style="margin:0 0 8px">${f.nw && !nwMk().on ? '시장 조건이 꺼져 있어 새로 사지 않는 때예요.' : `지금은 조건을 모두 채운 ${w}이 없어요. 억지로 채우지 않고 비워 둬요.`}</p>`}
-    ${f.nw ? (N => N.length ? `<p class="hint" style="margin:0 0 6px"><b>하나만 모자란 종목</b> ${N.map(r => `<button type="button" class="lnkb" data-nt="${esc(r['티커'])}" style="padding:8px 4px">${esc(cfg.main(r))} <small style="color:var(--mute);font-weight:400">${NWS[[...r['새조건']].findIndex(x => x !== '1')]}</small></button>`).join(' ')}</p>` : '')(nwNear()) : ''}
+    ${f.nw ? (N => N.length ? `<p class="hint" style="margin:0 0 6px"><b>하나만 모자란 종목</b><br>${N.map(r => `<button type="button" class="lnkb" data-nt="${esc(r['티커'])}" style="padding:8px 4px">${esc(cfg.main(r))} <small style="color:var(--mute);font-weight:400">${esc(nwMiss(r))}</small></button>`).join('<br>')}</p>` : '')(nwNear()) : ''}
     ${L.length && L.length < 5 ? `<p class="hint" style="margin:0 0 6px">조건을 채운 ${w}이 ${L.length}개뿐이에요.</p>` : ''}
     ${(N => N.length ? `<p class="hint" style="margin:0 0 6px"><b>새로 80점을 넘은 ${w}</b> ${N.map(r => `<button type="button" class="lnkb" data-nt="${esc(r['티커'])}" style="padding:8px 4px">${esc(cfg.main(r))} ${r['총점']}</button>`).join(' ')}</p>` : '')(newTot(m))}
     ${L.some(r => r['매도점수'] >= S1) ? '<p class="hint" style="margin:0 0 6px">매도 점수가 빨간 종목은 이미 과열이에요. 따라 사기 전에 눌러서 확인하세요.</p>' : ''}
