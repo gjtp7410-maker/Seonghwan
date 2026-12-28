@@ -21,6 +21,9 @@ def one(k):
     t = json.loads((SRC / f"{k}.json").read_text(encoding="utf-8"))
     df = pd.DataFrame(t["data"], columns=t["columns"])
     m = dict(meta.get(k, {}))
+    if k == "kr" and {"거래대금_억", "거래량비율"} <= set(df):  # 장이 열리면 오늘 거래대금이 다시 0부터 쌓이므로, 덮어쓰기 전에 평소 거래대금을 남긴다
+        r = df["거래량비율"].where(df["거래량비율"] > 0)
+        df["평균거래대금_억"] = (df["거래대금_억"] / r).fillna(df["거래대금_억"])
     try:
         new, n = live.merge(k, df, live.FETCH[k]())
         if n < len(df) * 0.5:
