@@ -23,6 +23,7 @@ import requests
 from indicators import add_rs, base_rule, entry, extras, finish_entry, ichi_extras, levels, peak_steps, signals
 from score import scorecard
 import theory
+import total
 
 DATA = Path(__file__).parent / "data"
 DATA.mkdir(exist_ok=True)
@@ -72,6 +73,7 @@ def stock_rule(mkt, d, w, m) -> dict:
     out = levels(d, a)
     out.update(scorecard(d, w, m, mkt, b, c))
     try:
+        out.update(total.base(d))
         out.update(theory.fields(d))
     except Exception:
         pass
@@ -82,7 +84,7 @@ def stock_rule(mkt, d, w, m) -> dict:
 # 가격 열은 유효숫자 7자리로 남긴다 (초저가 코인이 0으로 잘리지 않게)
 PRICE_COLS = ("현재가", "고가24H", "저가24H", "주간매도선", "주간기준선", "샹들리에", "ATR추적선", "PSAR", "돈치안20고", "돈치안20저",
               "돈치안10저", "전봉저가", "5봉저가", "지지선", "저항선", "앵커VWAP", "기본가",
-              "파동목표1", "파동목표2", "파동무효", "신호목표1", "신호목표2", "추세가")
+              "파동목표1", "파동목표2", "파동무효", "신호목표1", "신호목표2", "추세가", "총점진입가")
 
 
 def tidy(df: pd.DataFrame) -> pd.DataFrame:
@@ -633,6 +635,7 @@ def crypto_binance() -> pd.DataFrame:
                 out.update(entry(d, w, m))
                 out.update(levels(d, False))
                 out.update(scorecard(d, w, m, "crypto"))
+                out.update(total.base(d, 365))
                 out.update(theory.fields(d, 365))
             except Exception:
                 out.update(signals(d))
@@ -734,7 +737,19 @@ def main(targets):
                 pk = df.dropna(subset=["_고점"]).set_index("티커")["_고점"].to_dict()
                 (DATA / f"peaks_{key}.json").write_text(json.dumps(pk, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
                 df = df.drop(columns="_고점")
-            df = tidy(found_at(df, key))
+            df = found_at(df, key)
+            try:  # 종합 점수와, 총점이 80을 넘은 날 기록
+                try:
+                    j = json.loads((DATA / f"{key}.json").read_text(encoding="utf-8"))
+                    old = pd.DataFrame(j["data"], columns=j["columns"])
+                except Exception:
+                    old = None
+                df, br = total.add(df, key)
+                df = total.track(df, old, key, int(f"{datetime.now(KST):%y%m%d}"))
+                log(f"  총점 {df['총점'].notna().sum()}개, 80 이상 {(df['총점'] >= 80).sum()}개, 시장 건전성 {br:.0%}")
+            except Exception as e:
+                log("  총점 실패:", repr(e)[:200])
+            df = tidy(df)
             df.to_csv(DATA / f"{key}.csv", index=False, encoding="utf-8-sig")
             df.to_json(DATA / f"{key}.json", orient="split", index=False, force_ascii=False)
             meta[key] = {"updated": datetime.now(KST).strftime("%Y-%m-%d %H:%M"), "rows": len(df),

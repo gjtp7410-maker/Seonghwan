@@ -8,6 +8,7 @@ import pandas as pd
 
 import live
 import themes
+import total
 from collector import fill_sector, rsi, stock_rule, tidy, week_closed
 from indicators import extras, ichi_extras, signals
 
@@ -37,6 +38,11 @@ def one(k):
         m.update(live=None, liveError=str(e)[:200])
     if k == "kr":
         df = fill_sector(df)
+    try:  # 지금 가격으로 종합 점수를 다시 계산
+        df, br = total.add(df, k)
+        m.update(tot={"w": dict(zip(total.KEYS, total.W[k])), "br": None if pd.isna(br) else round(br * 100)})
+    except Exception as e:
+        print("총점 실패", k, repr(e)[:200], flush=True)
     df = tidy(df)
     df.to_json(OUT / f"{k}.json", orient="split", index=False, force_ascii=False, double_precision=10)
     return k, m
