@@ -1,5 +1,5 @@
 name: lab
-on: {push: {branches: [kr-0-9, kr-1-9, kr-2-9, kr-3-9, kr-4-9, kr-5-9, kr-6-9, kr-7-9, kr-8-9]}}
+on: {push: {branches: [lab-top5]}}
 permissions: {contents: write}
 jobs:
   t:
