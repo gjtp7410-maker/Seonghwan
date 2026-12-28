@@ -95,7 +95,7 @@ tbody tr:hover td{background:var(--hov)}
 .sbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sbx{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.sbx>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600}.sbx b{font-size:24px;font-variant-numeric:tabular-nums}.sbx b small{font-size:12px;margin-left:1px}.sbx s{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 6px}.sbx u{display:block;height:100%;border-radius:3px}.sbx p{margin:0;font-size:12px;color:var(--mute)}
 .wv text{paint-order:stroke;stroke:var(--bg2);stroke-width:4px;stroke-linejoin:round}
 .tgt{font-size:22px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}.tgt small{font-size:13px;font-weight:500;color:var(--mute)}.tgs{display:grid;gap:2px}.tgs div{display:flex;justify-content:space-between;font-size:13px;padding:5px 8px;border-radius:7px;color:var(--mute)}.tgs div.on{background:var(--bg);color:var(--ink)}.tgs b{font-variant-numeric:tabular-nums}
-.tn{border-top:1px solid var(--line);margin-top:12px}.tn summary{cursor:pointer;font-weight:600;padding:12px 0;font-size:14px}.tn[open] summary{padding-bottom:6px}
+.thn{font-weight:400;font-size:12.5px;color:var(--mute);margin-left:4px}.th10>div{display:grid;grid-template-columns:78px 34px 1fr;gap:0 8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}.th10 p{margin:0}.th10 small{display:block;font-size:11.5px;color:var(--mute)}.th10 b{font-weight:600}.thn .lime,.th10 .lime{color:var(--lime)}.thn .red,.th10 .red{color:var(--up)}.tn{border-top:1px solid var(--line);margin-top:12px}.tn summary{cursor:pointer;font-weight:600;padding:12px 0;font-size:14px}.tn[open] summary{padding-bottom:6px}
 .t10{display:grid;grid-template-columns:minmax(84px,auto) auto 1fr;gap:0 10px;font-size:13px}.t10>div{display:contents}.t10 span,.t10 b{padding:7px 0;border-bottom:1px solid var(--line)}.t10 span:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}.t10 b{font-weight:600;white-space:nowrap}
 .t5{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.t5 li+li{border-top:1px solid var(--line)}.t5 button{display:flex;align-items:center;gap:9px;width:100%;min-height:54px;padding:8px 12px;border:0;background:var(--bg);color:inherit;font:inherit;text-align:left;cursor:pointer}.t5 .n{flex:0 0 14px;color:var(--mute);font-size:14px;text-align:center}.t5 .x{flex:1;min-width:0}.t5 .x b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t5 .x i{font-style:normal;font-weight:400;font-size:12.5px;color:var(--mute)}.t5 small{display:block;font-size:12px;color:var(--mute);font-weight:400}.t5 .p{flex:none;text-align:right;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}.t5 .p small.up{color:var(--up)}.t5 .p small.dn{color:var(--dn)}
 #top5{margin:0 0 14px}#top5 .out{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:13.5px;line-height:1.65;white-space:pre-wrap}.t5d{margin-top:6px;font-size:13px}.t5d summary{cursor:pointer;color:var(--acc);padding:6px 0}.t5d ul{margin:2px 0 6px;padding-left:18px}.t5d p{margin:0 0 6px;color:var(--mute)}
@@ -257,6 +257,7 @@ const DESC = {
   '우량':'1=매출·영업이익 3개년 증가, 영업이익률 유지, ROE 3년 모두 10% 이상, 부채비율 100% 이하를 모두 채운 국내 종목',
   '매수점수':'매수 점수 0~100. 일·주·월 추세가 모두 매수이고, 신호가 뜬 지 얼마 안 됐고, 과열이 없고, 상승 3파이고, 목표가까지 많이 남을수록 높음','매도점수':'매도 점수 0~100. 과열 지표(일봉1:주봉2:월봉3 비중), 20일선과의 거리, 신호 뒤 상승폭이 크고, 파동이 끝나 가고, 목표가에 가까울수록 높음. 90 = 과거의 90%보다 높음',
   '과열일':'일봉 과열 지표 6개 중 켜진 수','과열주':'주봉 과열 지표 6개 중 켜진 수','과열월':'월봉 과열 지표 6개 중 켜진 수','RSI주':'주봉 RSI 14','RSI월':'월봉 RSI 14','추세경과':'일·주·월 슈퍼트렌드가 모두 매수가 된 뒤 봉 수','추세시작':'일·주·월이 모두 매수가 된 날','추세가':'그날 종가',
+  '이론좋음':'유명 이론 10가지 중 좋음으로 나온 수','이론나쁨':'유명 이론 10가지 중 나쁨으로 나온 수','와인스타인':'와인스타인 단계 1=바닥 2=상승 3=천장 4=하락 (30주선의 위아래와 기울기)',
   '파동':'엘리어트 파동 1~5=상승 파동 6=연장 11=하락 A파 12=하락 B파(반등) 13=하락 C파 0=셀 수 없음','파동목표1':'파동 1차 목표가. A·C파에서는 1차 바닥 후보','파동목표2':'파동 2차 목표가. A·C파에서는 2차 바닥 후보','파동무효':'이 가격이 깨지면 파동 계산이 틀린 것','파동크기':'파동 하나의 평균 기간으로 추정한 크기. 마이너=몇 주, 인터미디엇=몇 주~몇 달, 프라이머리=몇 달~2년','조정깊이':'2파는 1파를, 4파는 3파를 몇 % 되돌렸는지. 2파는 62~79, 4파는 38~50에서 자주 끝남','확인선거리':'이 가격을 넘어야 파동이 확인되는 선까지 남은 %. 음수면 이미 넘음','무효선거리':'상승 파동(1~5)의 무효선까지 %. 손절 폭으로 볼 수 있음','신호파동':'일·주·월이 모두 매수가 된 날의 파동','신호목표1':'그날 계산한 1차 목표가','신호목표2':'그날 계산한 2차 목표가',
   '종가':'현재가','현재가':'현재가(USDT)','등락률':'오늘 등락률 %','등락률24H':'24시간 등락률 %',
   '시총_억':'시가총액(억원)','시총_백만달러':'시가총액(백만 달러)','거래대금_억':'오늘 거래대금(억원)','거래대금_백만USDT':'24시간 거래대금(백만 USDT)','거래량':'거래량','거래건수':'24시간 체결 건수',
@@ -280,7 +281,7 @@ const DESC = {
   '수량':'내가 입력한 수량','평가손익':'(현재가-매수가)×수량, 수수료·세금 제외','고점대비':'산 뒤 최고 종가 대비 %',
   '매수가':'내가 입력한 매수가','내수익률':'매수가 대비 수익률 %','손절가':'매수가의 -10%','보유고점':'산 날짜 이후 최고 종가','고점매도선':'2배를 넘긴 뒤 최고 종가의 -25%','매도신호':'1=매도 규칙에 걸림 0=보유',
 };
-const LABEL = {'매수점수':'매수 점수','매도점수':'매도 점수','과열일':'일봉 과열','과열주':'주봉 과열','과열월':'월봉 과열','RSI주':'RSI 주봉','RSI월':'RSI 월봉','추세경과':'추세 경과','추세시작':'추세 시작','추세가':'추세 시작가','파동목표1':'파동 1차','파동목표2':'파동 2차','파동무효':'파동 무효선','파동크기':'파동 크기','조정깊이':'조정 깊이%','확인선거리':'확인선까지%','무효선거리':'무효선까지%','신호파동':'신호 날 파동','신호목표1':'신호 날 1차','신호목표2':'신호 날 2차','기본신호':'기본형','기본경과':'기본형 경과','기본시각':'확정 시각','기본발견':'처음 찾은 시각','기본가':'신호 가격','신호후등락':'신호 후 %','ASTRA':'매도 단계(참고)','눌림상태':'눌림','EMA배열':'EMA 배열','EMA20이격':'EMA20比%','EMA50이격':'EMA50比%','ATR추적선':'ATR 추적선','돈치안20고':'20봉 최고','돈치안20저':'20봉 최저','돈치안10저':'10봉 최저','전봉저가':'직전 저가','5봉저가':'5봉 최저','OBV상태':'OBV','앵커VWAP':'앵커 VWAP','RSI다이버전스':'RSI 다이버전스','ST1시간':'ST 1시간','ST4시간':'ST 4시간','SQZ1시간색':'SQZ 1시간','고점대비':'고점比%','추세3':'슈퍼트렌드','모멘텀3':'SQZMOM','보유고점':'보유 고점','고점매도선':'고점 매도선','매매표시':'매매 표시','보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
+const LABEL = {'이론좋음':'이론 좋음','이론나쁨':'이론 나쁨','와인스타인':'와인스타인 단계','매수점수':'매수 점수','매도점수':'매도 점수','과열일':'일봉 과열','과열주':'주봉 과열','과열월':'월봉 과열','RSI주':'RSI 주봉','RSI월':'RSI 월봉','추세경과':'추세 경과','추세시작':'추세 시작','추세가':'추세 시작가','파동목표1':'파동 1차','파동목표2':'파동 2차','파동무효':'파동 무효선','파동크기':'파동 크기','조정깊이':'조정 깊이%','확인선거리':'확인선까지%','무효선거리':'무효선까지%','신호파동':'신호 날 파동','신호목표1':'신호 날 1차','신호목표2':'신호 날 2차','기본신호':'기본형','기본경과':'기본형 경과','기본시각':'확정 시각','기본발견':'처음 찾은 시각','기본가':'신호 가격','신호후등락':'신호 후 %','ASTRA':'매도 단계(참고)','눌림상태':'눌림','EMA배열':'EMA 배열','EMA20이격':'EMA20比%','EMA50이격':'EMA50比%','ATR추적선':'ATR 추적선','돈치안20고':'20봉 최고','돈치안20저':'20봉 최저','돈치안10저':'10봉 최저','전봉저가':'직전 저가','5봉저가':'5봉 최저','OBV상태':'OBV','앵커VWAP':'앵커 VWAP','RSI다이버전스':'RSI 다이버전스','ST1시간':'ST 1시간','ST4시간':'ST 4시간','SQZ1시간색':'SQZ 1시간','고점대비':'고점比%','추세3':'슈퍼트렌드','모멘텀3':'SQZMOM','보유고점':'보유 고점','고점매도선':'고점 매도선','매매표시':'매매 표시','보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
 const lab = k => LABEL[k] || k;
 const signed = k => /등락|수익률|이격|고점대비|성장|거리|히스토|평가손익/.test(k);
 
@@ -307,7 +308,7 @@ const CODE = {
   MKT: {1: ['상승', 'lime'], 0: ['하락', 'red']},
   UPDN: {1: ['위', 'lime'], [-1]: ['아래', 'red']},
 };
-const CODE1 = {'파동크기': CODE.DEG, '파동': CODE.WAVE, '신호파동': CODE.WAVE, '기본신호': CODE.BASE, 'ASTRA': CODE.ASTRA, '눌림상태': CODE.PB, 'EMA배열': CODE.ARR, 'OBV상태': CODE.OBV, 'RSI다이버전스': CODE.YES, 'ETF': CODE.FLAG, '업비트': CODE.FLAG, '매매표시': CODE.ACT, '보완매수': CODE.BUY, '진입유형': CODE.KIND, '이치모쿠일': CODE.ICHI, '이치모쿠주': CODE.ICHI, '시장상승': CODE.MKT, '기준선확정': CODE.UPDN};
+const CODE1 = {'와인스타인': {1: ['1 바닥', 'sq'], 2: ['2 상승', 'lime'], 3: ['3 천장', 'rel'], 4: ['4 하락', 'red']}, '파동크기': CODE.DEG, '파동': CODE.WAVE, '신호파동': CODE.WAVE, '기본신호': CODE.BASE, 'ASTRA': CODE.ASTRA, '눌림상태': CODE.PB, 'EMA배열': CODE.ARR, 'OBV상태': CODE.OBV, 'RSI다이버전스': CODE.YES, 'ETF': CODE.FLAG, '업비트': CODE.FLAG, '매매표시': CODE.ACT, '보완매수': CODE.BUY, '진입유형': CODE.KIND, '이치모쿠일': CODE.ICHI, '이치모쿠주': CODE.ICHI, '시장상승': CODE.MKT, '기준선확정': CODE.UPDN};
 const codeOf = k => CODE1[k] ? CODE1[k] : k === '삼중신호' ? CODE.TRI : k === '매도신호' ? CODE.SELL : /^(ST[일주월]|ST주확정|ST[14]시간)$/.test(k) ? CODE.ST : /^SQZ([주월]|1시간)?색$/.test(k) ? CODE.SQZ : k === 'SQZ상태' ? CODE.STATE
   : /^(전략신호|전략신규|보완신호|정배열)$/.test(k) ? CODE.FLAG : /^(MACD|골든크로스|DI방향)$/.test(k) ? CODE.DIR : null;
 
@@ -320,6 +321,7 @@ const STRAT = {
   '안랩형: 전부 매수': [['삼중신호','=',2]], '안랩형 초기: 월봉 전환 전': [['삼중신호','=',1]],
   '내 전략': [['전략신호','=',1]], '오늘 새 신호': [['전략신규','=',1]], '보완안': [['보완신호','=',1]],
   '2파 눌림 62~79%': [['파동','=',2],['조정깊이','>=',61.8],['조정깊이','<=',78.6]], '3파 확인선 근처': [['파동','=',3],['확인선거리','>=',0],['확인선거리','<=',5]],
+  '와인스타인 2단계': [['와인스타인','=',2]], '이론 7개 이상 좋음': [['이론좋음','>=',7]],
   '주·월 상승추세': [['ST주','=',1],['ST월','=',1]],
 };
 // '매수 가능' 목록 안의 작은 갈래: [이름, 조건, 설명]
@@ -338,7 +340,7 @@ const TA = (chg, liq) => ({
   '정배열 + RS 80↑': [['정배열','=',1],['RS점수','>=',80], liq],
 });
 const TECH = ['RS점수','RSI14','ADX','DI방향','MACD','MACD_경과','볼밴위치','볼밴폭%','ATR%','거래량비율','골든크로스','골든크로스_경과','정배열'];
-const SIG = ['매수점수','매도점수','파동','파동크기','조정깊이','확인선거리','무효선거리','기본신호','기본경과','신호후등락','보완매수','진입유형','신호후일수','시장상승','웨이브트렌드','이치모쿠일','이치모쿠주','ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','SQZ월색','삼중신호','주간매도선','매도선거리','전략신호','전략신규','보완신호'];
+const SIG = ['매수점수','매도점수','이론좋음','이론나쁨','와인스타인','파동','파동크기','조정깊이','확인선거리','무효선거리','기본신호','기본경과','신호후등락','보완매수','진입유형','신호후일수','시장상승','웨이브트렌드','이치모쿠일','이치모쿠주','ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','SQZ월색','삼중신호','주간매도선','매도선거리','전략신호','전략신규','보완신호'];
 const HOLD = ['매도신호','매도점수','내수익률','평가손익','매수가','수량','손절가','고점대비','ASTRA','보유고점','고점매도선','주간매도선','매도선거리','주간기준선','기준선확정','ST주확정','ST일'];
 const M = {
   kr: {
@@ -434,11 +436,11 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns.filter(c => !['평균거래대금_억','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리', ...(m === 'kr' ? ['ETF','우량'] : [])].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns.filter(c => !['이론','평균거래대금_억','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨', ...(m === 'kr' ? ['ETF','우량'] : [])].filter(c => !j.columns.includes(c))], rows};
   if (m === 'kr' && !j.columns.includes('평균거래대금_억')) rows.forEach(r => { const v = r['거래대금_억'], k = r['거래량비율']; r['평균거래대금_억'] = k > 0 ? v / k : v; });
   if (m === 'kr') rows.forEach(r => { const t = r['티커']; r['우량'] = META.risk?.kr?.g?.[t] && !META.risk.kr.x?.[t] ? 1 : 0; });
   if (m === 'kr') await allPeaks(m);
-  rows.forEach(r => { const p = r[M[m].price]; fixHigh(r, PK[m]?.[r['티커']], p); waveMeta(r, p); const o = cwave(r, p); r['파동크기'] = degOf(r)?.i ?? null; r['조정깊이'] = o?.ret != null ? Math.round(o.ret * 1000) / 10 : null; r['확인선거리'] = o?.conf ? (o.conf / p - 1) * 100 : null; r['무효선거리'] = o && r['파동'] < 10 && r['파동무효'] > 0 ? (r['파동무효'] / p - 1) * 100 : null; });
+  rows.forEach(r => { const p = r[M[m].price]; fixHigh(r, PK[m]?.[r['티커']], p); const tc = thJudge(r, m, p); r['이론좋음'] = tc ? tc[0] : null; r['이론나쁨'] = tc ? tc[2] : null; waveMeta(r, p); const o = cwave(r, p); r['파동크기'] = degOf(r)?.i ?? null; r['조정깊이'] = o?.ret != null ? Math.round(o.ret * 1000) / 10 : null; r['확인선거리'] = o?.conf ? (o.conf / p - 1) * 100 : null; r['무효선거리'] = o && r['파동'] < 10 && r['파동무효'] > 0 ? (r['파동무효'] / p - 1) * 100 : null; });
   await needPeaks(m);
   applyHold(m);
   return D[m];
@@ -999,6 +1001,59 @@ function planBox(r) {
     k ? `저항선까지의 손익비 <b>${k.toFixed(1)}</b> : 1${k < 1 ? ' · 저항선까지 오를 폭보다 손절 폭이 더 커요' : ''}` : '목표로 삼을 저항선이 없어 손익비 계산은 보류했어요'];
   return `<div class="aibox"><div style="font-weight:600;margin-bottom:6px">지금 산다면</div>${L.map(x => `<div style="font-size:13px;margin-bottom:4px">${x}</div>`).join('')}</div>`;
 }
+// ---------- 유명 이론 10가지: 계산은 theory.py, 그레이엄과 캔슬림은 여기서. 점수와 TOP 5에는 넣지 않은 참고 정보 ----------
+// 과거 시험(2026-12-28, 국내·미국·코인 전 종목 주 1회 표본, 최대 10년): 그 판정이 나온 뒤 60거래일(코인 60일) 수익이 같은 때 시장 평균보다 몇 %p 높았나. [나쁨, 보통, 좋음]
+const TH_ST = {kr: {캔들: [-1.2, null, 0.2], 패턴: [-0.4, 0.4, -1.6], 매물대: [-0.3, -0.5, 1.2], 피보: [0.2, 0.5, -0.8], 다우: [-0.1, 0.2, -0.2], 단계: [-0.1, -0.5, 0.3], 와이코프: [0.3, 0.7, -0.5], 하모닉: [1.4, null, 1.7], 갠: [-0.7, null, 0.8]}, us: {캔들: [-0.5, null, -0.2], 패턴: [-1.3, -0.3, -1.6], 매물대: [-0.4, 0.4, -0], 피보: [-0.5, 0.1, 0.4], 다우: [-0.1, 0.1, -0.1], 단계: [-0.3, -0.2, 0.3], 와이코프: [0.1, -0, -0.1], 하모닉: [2.4, null, -1.6], 갠: [-0.3, null, 0.2]}, crypto: {캔들: [0.4, null, -2.5], 패턴: [null, 1.4, null], 매물대: [-0.8, 1.7, -0.6], 피보: [-0.5, -2.2, 6.8], 다우: [-0.6, 0.3, -0.4], 단계: [-0.9, -0.5, 1.8], 와이코프: [-0.2, -1.8, 0.6], 갠: [-0.8, null, 2.6]}};
+const TH_K = ['캔들','패턴','매물대','피보','다우','단계','와이코프','하모닉','갠'];
+const TH_C = {1: '상승 장악형', 2: '망치형', 3: '샛별형', 4: '적삼병', 5: '관통형', [-1]: '하락 장악형', [-2]: '유성형', [-3]: '저녁별형', [-4]: '흑삼병', [-5]: '먹구름형'};
+const TH_P = {1: '이중바닥', 2: '역헤드앤숄더', 3: '컵앤핸들', 4: '삼각 수렴', [-1]: '이중천장', [-2]: '헤드앤숄더'};
+const TH_W = {1: '매집 추정', 2: '상승 구간', 3: '분산 추정', 4: '하락 구간', 5: '속임수 하락 뒤 회복', 6: '속임수 상승 뒤 후퇴', 0: '뚜렷하지 않음'};
+const STAGE = {1: '1단계 바닥', 2: '2단계 상승', 3: '3단계 천장', 4: '4단계 하락'};
+const thRead = r => { const s = String(r['이론'] || ''); if (!s) return null; const o = {}; s.split('|').forEach((x, i) => { if (!x) return; const [j, v] = x.split(':'); o[TH_K[i]] = {j: j === '' ? null : +j, v: v.split(',').map(z => z === '' ? null : +z)}; }); return o; };
+// 그레이엄 적정가 = √(22.5 × EPS × BPS). PER 15배 × PBR 1.5배에 해당하는 가격
+function graham(r, m, p) {
+  if (m === 'crypto' || r['ETF'] === 1 || r['시장'] === 'ETF' || !p) return null;
+  const e = r['EPS'], b = r['BPS'] ?? (r['PBR'] > 0 ? p / r['PBR'] : r['PBR'] < 0 ? -1 : null); if (e == null || b == null) return null;
+  if (e <= 0 || b <= 0) return {j: -1, t: e <= 0 ? '적자라 적정가를 셀 수 없음' : '자기자본이 마이너스'};
+  const g = Math.sqrt(22.5 * e * b), d = (g / p - 1) * 100; return {j: d >= 0 ? 1 : d < -50 ? -1 : 0, g, d};
+}
+function canslim(r, m) {
+  if (m === 'crypto' || r['ETF'] === 1 || r['시장'] === 'ETF') return null;
+  const c = m === 'kr' ? META.risk?.kr?.c?.[r['티커']] : null, L = [], add = (n, v) => { if (v != null) L.push([n, v]); };
+  add('분기 이익', c?.[0] != null ? c[0] >= 25 : null); add('연간 이익', c?.[1] != null ? c[1] >= 25 : r['ROE'] != null ? r['ROE'] >= 17 : null);
+  add('신고가 근처', r['52주고점대비'] != null ? r['52주고점대비'] >= -15 : null); add('거래량', r['OBV상태'] != null ? r['OBV상태'] > 0 : null);
+  add('주도주', r['RS점수'] != null ? r['RS점수'] >= 80 : null); add('시장', r['시장상승'] != null ? r['시장상승'] === 1 : null);
+  if (L.length < 4) return null; const n = L.filter(x => x[1]).length; return {j: n / L.length >= .8 ? 1 : n / L.length < .5 ? -1 : 0, n, L, c};
+}
+// 이론마다 [이름, 판정 1·0·-1·null, 설명, 과거 시험에 쓴 이름]
+function theories(r, m, p) {
+  const t = thRead(r); if (!t || !p) return null; const P = v => px_(v, m), d = v => pc((v / p - 1) * 100), g = graham(r, m, p), cs = canslim(r, m), O = [], ago = k => k ? ` (${k}봉 전)` : '';
+  const a = (n, k, f) => { const x = t[k]; O.push([n, x ? x.j : null, x ? f(x.v, x.j) : k === '피보' ? '1년 안에 뚜렷한 상승 구간이 없음' : '상장한 지 얼마 안 돼 자료 부족', k]); };
+  a('캔들 패턴', '캔들', v => v[0] ? TH_C[v[0]] + ago(v[1]) : '뚜렷한 모양 없음');
+  a('차트 패턴', '패턴', v => v[0] ? `${TH_P[v[0]]} ${v[0] === 4 ? '' : v[1] ? '완성' : '만드는 중'} · 기준 ${P(v[2])}` : '뚜렷한 모양 없음');
+  a('매물대', '매물대', v => `위에 쌓인 거래 ${Math.round(v[0] * 100)}%${v[1] && v[1] > p ? ` · 막히는 곳 ${P(v[1])}` : ''}${v[2] && v[2] < p ? ` · 받치는 곳 ${P(v[2])}` : ''}`);
+  a('피보나치', '피보', v => `1년 상승분의 ${Math.round(v[0] * 100)}% 되돌림 · 눌림 자리 ${P(v[2])}~${P(v[1])}`);
+  a('다우 이론', '다우', (v, j) => j === 1 ? '고점과 저점이 함께 높아짐' : j === -1 ? '고점과 저점이 함께 낮아짐' : '고점과 저점의 방향이 엇갈림');
+  O.push(['그레이엄', g ? g.j : null, g ? g.t || `적정가 ${P(g.g)} · ${g.d >= 0 ? `지금보다 ${g.d.toFixed(0)}% 높음` : `지금 가격이 ${((p / g.g - 1) * 100).toFixed(0)}% 비쌈`}` : m === 'crypto' ? '코인은 이익이 없어 해당 없음' : '자료 부족', null]);
+  O.push(['캔슬림', cs ? cs.j : null, cs ? `${cs.L.length}개 중 ${cs.n}개 충족${cs.n < cs.L.length ? ` · 부족: ${cs.L.filter(x => !x[1]).map(x => x[0]).join(', ')}` : ''}` : m === 'crypto' ? '코인은 이익이 없어 해당 없음' : '자료 부족', null]);
+  a('와인스타인', '단계', v => `${STAGE[v[0]]} · 30주선보다 ${pc((p / v[2] - 1) * 100)}`);
+  a('와이코프', '와이코프', v => `${TH_W[v[0]]}${v[1] ? ` · ${P(v[2])}~${P(v[1])}` : ''}`);
+  const h = t['하모닉'], n = t['갠'], hm = {1: '가틀리', 2: '배트', 3: '나비', 4: '크랩'};
+  if (h && h.v[0]) O.push(['하모닉·갠', h.j, `${hm[h.v[0]]} ${h.j > 0 ? '상승' : '하락'} 반전 추정 · ${P(h.v[2])}`, '하모닉']);
+  else O.push(['하모닉·갠', n ? n.j : null, n ? `하모닉 없음 · 1년 가운데 ${P(n.v[0])} ${n.j > 0 ? '위' : '아래'}` : '자료 부족', '갠']);
+  return O;
+}
+// 목록용: 글자를 만들지 않고 판정만 센다 (종목이 수천 개라서)
+function thJudge(r, m, p) {
+  const t = thRead(r); if (!t || !p) return null; const J = TH_K.slice(0, 7).map(k => t[k]?.j ?? null); J.push(graham(r, m, p)?.j ?? null, canslim(r, m)?.j ?? null, t['하모닉']?.v[0] ? t['하모닉'].j : t['갠']?.j ?? null);
+  return [1, 0, -1].map(j => J.filter(x => x === j).length);
+}
+function theoryBox(r, p, m) {
+  const O = theories(r, m, p); if (!O) return ''; const [g, n, b] = [1, 0, -1].map(j => O.filter(x => x[1] === j).length), W = {1: ['좋음', 'lime'], 0: ['보통', ''], [-1]: ['나쁨', 'red']};
+  return `<details class="tn thx" style="margin-bottom:12px" data-t="h" ${openT.h === false ? '' : 'open'}><summary>유명 이론 10가지 <span class="thn"><b class="lime">좋음 ${g}</b> · 보통 ${n} · <b class="red">나쁨 ${b}</b></span></summary>
+    <div class="th10">${O.map(([a, j, x, k]) => { const w = j == null ? ['–', ''] : W[j], s = j == null || !k ? null : TH_ST[m]?.[k]?.[j + 1]; return `<div><span>${a}</span><b class="${w[1]}">${w[0]}</b><p>${x}${s == null ? '' : `<small>과거 이 판정 뒤 시장보다 ${s > 0 ? '+' : ''}${s.toFixed(1)}%p</small>`}</p></div>`; }).join('')}</div>
+    <p class="hint">참고 정보예요. 과거 ${m === 'crypto' ? '60일' : '60거래일'} 수익을 시험해 보니 어느 이론도 국내와 미국에서 함께 꾸준히 맞지는 않아서, 매수·매도 점수와 TOP 5에는 넣지 않았어요. ‘좋음’은 그 이론의 말이지 사라는 뜻이 아니에요. 그레이엄과 캔슬림은 지난 자료가 없어 시험하지 못했고, 와이코프와 하모닉은 규칙으로 어림한 값이에요.${m === 'us' ? ' 미국은 분기 이익 자료가 없어 캔슬림에서 뺐어요.' : ''}</p></details>`;
+}
 function ten(r) {
   const p = r[M[S.m].price], v = k => r[k] == null || Number.isNaN(r[k]) ? null : r[k], hold = ['판정 보류', '', '데이터 없음'];
   const G = 'lime', N = '', B = 'red', dist = x => `${px_(x)} (${pc((x / p - 1) * 100)})`, F = (k, f) => v(k) == null ? hold : f(v(k));
@@ -1355,6 +1410,7 @@ function openSheet(r) {
     ${sellPlan(r, r[cfg.price], S.m)}
     ${cwNote(r, r[cfg.price], S.m)}
     ${waveBox(r, r[cfg.price], S.m)}
+    ${theoryBox(r, r[cfg.price], S.m)}
     ${board(r)}
     ${S.m === 'crypto' && r['ST1시간'] != null ? `<div class="pcs" style="margin-top:8px">${[['1시간봉', 'ST1시간'], ['4시간봉', 'ST4시간']].filter(x => r[x[1]]).map(([n, k]) => `<span class="pc">${n} <b class="${r[k] === 1 ? 'lime' : 'red'}">${r[k] === 1 ? '▲ 매수' : '▼ 매도'}</b></span>`).join('')}${r['SQZ1시간색'] ? `<span class="pc">1시간 SQZMOM <b class="${sqBox(r['SQZ1시간색'])[0]}">${sqBox(r['SQZ1시간색'])[2]}</b></span>` : ''}</div>` : ''}
     ${buyBox(r)}
