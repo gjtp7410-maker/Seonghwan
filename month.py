@@ -67,7 +67,7 @@ def main():
     if m=="kr": CFG["mk"]=full.assign(t=full["티커"].astype(str).str.zfill(6)).set_index("t")["시장"].to_dict();IX={k:(lambda x:pd.Series(x["close"].to_numpy(float),index=pd.to_datetime(x["date"].astype(int).astype(str))))(fchart(k,"day",2700)) for k in("KOSPI","KOSDAQ")}
     elif m=="us": import yfinance as yf;x=yf.Ticker("SPY").history(period="10y")["Close"];x.index=x.index.tz_localize(None).normalize();IX={"us":x}
     else: IX={"crypto":H["BTCUSDT"]["close"]} if "BTCUSDT" in H else {}
-    CFG["up"]={k:x>x.rolling(120).mean() for k,x in IX.items()};x=next(iter(IX.values()));di=x.index;CFG["cal"]=pd.Series(di>=pd.Timestamp("2026-10-30"),index=di);[print("IX",k,x.index[-1],x[x.index>="2026-10-28"].round(2).to_dict()) for k,x in IX.items()]
+    CFG["up"]={k:x>x.rolling(120).mean() for k,x in IX.items()};x=next(iter(IX.values()));di=x.index;CFG["cal"]=pd.Series(di>=pd.Timestamp("2026-08-31"),index=di);[print("IX",k,x.index[-1],x[x.index>="2026-10-28"].round(2).to_dict()) for k,x in IX.items()]
     r=work(next(iter(H.items())));print("첫",r if isinstance(r,str) else len(r or []))
     with mp.get_context("fork").Pool(4) as q: Z=q.map(work,list(H.items()),chunksize=2)
     er=[z for z in Z if isinstance(z,str)];print("ERR",len(er),er[:3])
