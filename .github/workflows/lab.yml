@@ -1,37 +1,12 @@
 name: lab
 on: {push: {branches: [lab-top5]}}
-permissions: {contents: write}
 jobs:
-  t:
+  p:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        s: [kr-0-9, kr-1-9, kr-2-9, kr-3-9, kr-4-9, kr-5-9, kr-6-9, kr-7-9, kr-8-9]
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip, cache-dependency-path: requirements-collector.txt}
       - run: pip install -q -r requirements-collector.txt numba
-      - run: python -u panel.py ${{ matrix.s }}
-      - uses: actions/upload-artifact@v4
-        with: {name: "g-${{ matrix.s }}", path: "*.pkl"}
-  agg:
-    needs: t
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.11", cache: pip, cache-dependency-path: requirements-collector.txt}
-      - run: pip install -q -r requirements-collector.txt numba
-      - run: python -u th_map.py
-      - uses: actions/download-artifact@v4
-        with: {path: g}
-      - run: python -u agg.py
-      - run: |
-          mkdir /tmp/out && cp rows.pkl themes_map.json /tmp/out/ && cd /tmp/out && split -b 45M rows.pkl rows_ && rm rows.pkl
-          git init -q -b lab-top5-out && git config user.name bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm rows
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-top5-out
+      - run: python -u probe_etf.py
