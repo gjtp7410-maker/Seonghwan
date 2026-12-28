@@ -148,6 +148,16 @@ def harmonic(q, n):
     return 0, 0, np.nan
 
 
+def stage(c, year=252):
+    """와인스타인 단계. returns (1 바닥 2 상승 3 천장 4 하락, 30주선과의 거리, 30주선) 또는 None. 매수·매도 점수도 이 값을 쓴다"""
+    k = 210 if year == 365 else 150  # 코인은 쉬는 날이 없어 30주 = 210일
+    if len(c) < k + 100:
+        return None
+    m = lambda j: c[len(c) - j - k:len(c) - j].mean()
+    p, w, w4, w20 = c[-1], m(0), m(20), m(100); sl = w / w4 - 1
+    return (2 if p > w and sl > .01 else 4 if p < w and sl < -.01 else 1 if w20 > w else 3), p / w - 1, w
+
+
 def calc(o, h, l, c, v, year=252):
     """마지막 봉까지의 자료로 이론별 값과 판정(1 좋음 / 0 보통 / -1 나쁨 / None 해당 없음)"""
     n = len(c); R = {}; J = {}
@@ -168,12 +178,9 @@ def calc(o, h, l, c, v, year=252):
     hi, lo = [x[1] for x in q if x[2] == 1][-2:], [x[1] for x in q if x[2] == -1][-2:]
     if len(hi) == 2 and len(lo) == 2:
         k = 1 if hi[1] > hi[0] and lo[1] > lo[0] else -1 if hi[1] < hi[0] and lo[1] < lo[0] else 0; R["다우"] = (k, hi[1], lo[1]); J["다우"] = k
-    k30 = 210 if year == 365 else 150  # 코인은 쉬는 날이 없어 30주 = 210일
-    if n >= k30 + 100:
-        ma = np.convolve(c, np.ones(k30) / k30, "valid"); w, w4, w20 = ma[-1], ma[-21], ma[-101]
-        sl = w / w4 - 1; up, dn = sl > .01, sl < -.01
-        st = 2 if p > w and up else 4 if p < w and dn else (1 if w20 > w else 3)
-        R["단계"] = (st, p / w - 1, w); J["단계"] = {2: 1, 1: 0, 3: 0, 4: -1}[st]
+    st = stage(c, year)
+    if st:
+        R["단계"] = st; J["단계"] = {2: 1, 1: 0, 3: 0, 4: -1}[st[0]]
     k, x, y, r = wyckoff(h, l, c, np.nan_to_num(v), a); R["와이코프"] = (k, x, y, r); J["와이코프"] = {1: 1, 2: 1, 5: 1, 3: -1, 4: -1, 6: -1, 0: 0}[k]
     k, s, x = harmonic(q, n); R["하모닉"] = (k, s, x); J["하모닉"] = s if k else None
     x = (H.max() + L.min()) / 2; R["갠"] = (x,); J["갠"] = 1 if p > x else -1

@@ -4,7 +4,7 @@ import numpy as np,pandas as pd,multiprocessing as mp
 import lab,score as S,backtest as B
 from collector import fchart,log
 from indicators import supertrend,sqzmom
-import ewave,zlib
+import ewave,zlib,theory as TH
 S.BUY={k:v for k,v in S.BUY.items()}
 AGG={**B.AGG,"volume":"sum"};CFG={}
 @S.njit
@@ -44,7 +44,7 @@ def work(a):
             p=o[i+1]
             if not p>0: continue
             rs=2*c[i]/c[i-L[0]]+c[i]/c[i-L[1]]+c[i]/c[i-L[2]]+c[i]/c[i-L[3]];f=[c[i+q]/p-1-CFG["fee"] if i+q<n else np.nan for q in(20,60)];dd=l[i+1:i+21].min()/p-1 if i+20<n else np.nan
-            rr=kk=nb=ns=np.nan;smp=k_s and i%2==0;g=[np.nan]*8;w3=[np.nan]*6
+            sg=TH.stage(c[max(0,i-499):i+1],CFG['yr']);sg=sg[0] if sg else np.nan;rr=kk=nb=ns=np.nan;smp=k_s and i%2==0;g=[np.nan]*8;w3=[np.nan]*6
             if ST[i] or smp or (T[i]==1 and sw[i]==1):
                 x=S.blend(GD[i],htf("W",i),htf("M",i));g=[x[q] for q in S.GN]
             if smp or (T[i]==1 and sw[i]==1):
@@ -58,7 +58,7 @@ def work(a):
                     hh=max(hh,c[t])
                     if c[t]<.9*p or W[t]==-1 or(hh>=2*p and c[t]<.75*hh): q=t+1;rr=o[t+1]/p-1-CFG["fee"];break
                 kk=q-i-1
-            R.append((d.index[i],k,rs,ST[i],SQ[i],on[i],T[i],sw[i],sm[i],min(age[i],999) if on[i] else np.nan,gain[i] if on[i] else 0.,dv[i],c[i]/hi52[i]-1,c[i]/hi90[i]-1,vr[i],bool(up[i]),smp,*g,*w3,nb,ns,f[0],f[1],dd,rr,kk))
+            R.append((d.index[i],k,rs,ST[i],SQ[i],on[i],T[i],sw[i],sm[i],min(age[i],999) if on[i] else np.nan,gain[i] if on[i] else 0.,dv[i],c[i]/hi52[i]-1,c[i]/hi90[i]-1,vr[i],bool(up[i]),smp,*g,*w3,nb,ns,sg,f[0],f[1],dd,rr,kk))
         return R
     except Exception as ex: return repr(ex)[:300]
 def main():
@@ -71,5 +71,5 @@ def main():
     r=work(next(iter(H.items())));print("첫",r if isinstance(r,str) else len(r or []))
     with mp.get_context("fork").Pool(4) as q: Z=q.map(work,list(H.items()),chunksize=2)
     er=[z for z in Z if isinstance(z,str)];print("ERR",len(er),er[:3])
-    R=pd.DataFrame([x for z in Z if isinstance(z,list) for x in z],columns="dt k rs st sq on sd sw sm age gain dv hi h9 vr up smp b1 b2 b3 b4 b5 s1 s2 s3 wv t2 lo cw cm cd nb ns f20 f60 dd rr kk".split());R["m"]=m;R.to_pickle("out.pkl");log("끝",len(R),R.st.mean())
+    R=pd.DataFrame([x for z in Z if isinstance(z,list) for x in z],columns="dt k rs st sq on sd sw sm age gain dv hi h9 vr up smp b1 b2 b3 b4 b5 s1 s2 s3 wv t2 lo cw cm cd nb ns sg f20 f60 dd rr kk".split());R["m"]=m;R.to_pickle("out.pkl");log("끝",len(R),R.st.mean())
 if __name__=="__main__": main()
