@@ -1052,7 +1052,7 @@ function theoryBox(r, p, m) {
   const O = theories(r, m, p); if (!O) return ''; const [g, n, b] = [1, 0, -1].map(j => O.filter(x => x[1] === j).length), W = {1: ['좋음', 'lime'], 0: ['보통', ''], [-1]: ['나쁨', 'red']};
   return `<details class="tn thx" style="margin-bottom:12px" data-t="h" ${openT.h === false ? '' : 'open'}><summary>유명 이론 10가지 <span class="thn"><b class="lime">좋음 ${g}</b> · 보통 ${n} · <b class="red">나쁨 ${b}</b></span></summary>
     <div class="th10">${O.map(([a, j, x, k]) => { const w = j == null ? ['–', ''] : W[j], s = j == null || !k ? null : TH_ST[m]?.[k]?.[j + 1]; return `<div><span>${a}</span><b class="${w[1]}">${w[0]}</b><p>${x}${s == null ? '' : `<small>과거 이 판정 뒤 시장보다 ${s > 0 ? '+' : ''}${s.toFixed(1)}%p</small>`}</p></div>`; }).join('')}</div>
-    <p class="hint">참고 정보예요. 과거 ${m === 'crypto' ? '60일' : '60거래일'} 수익을 시험해 보니 어느 이론도 국내와 미국에서 함께 꾸준히 맞지는 않아서, 매수·매도 점수와 TOP 5에는 넣지 않았어요. ‘좋음’은 그 이론의 말이지 사라는 뜻이 아니에요. 그레이엄과 캔슬림은 지난 자료가 없어 시험하지 못했고, 와이코프와 하모닉은 규칙으로 어림한 값이에요.${m === 'us' ? ' 미국은 분기 이익 자료가 없어 캔슬림에서 뺐어요.' : ''}</p></details>`;
+    <p class="hint">참고 정보예요. 과거 ${m === 'crypto' ? '60일' : '60거래일'} 수익을 시험해 보니 국내와 미국에서 앞뒤 기간 모두 방향이 맞은 것은 갠(1년 가운데 위아래) 하나였고, 그 차이도 1%p가 안 됐어요. 그래서 매수·매도 점수와 TOP 5에는 넣지 않았어요. ‘좋음’은 그 이론의 말이지 사라는 뜻이 아니에요. 그레이엄과 캔슬림은 지난 자료가 없어 시험하지 못했고, 와이코프와 하모닉은 규칙으로 어림한 값이에요.${m === 'us' ? ' 미국은 분기 이익 자료가 없어 캔슬림에서 뺐어요.' : ''}</p></details>`;
 }
 function ten(r) {
   const p = r[M[S.m].price], v = k => r[k] == null || Number.isNaN(r[k]) ? null : r[k], hold = ['판정 보류', '', '데이터 없음'];
