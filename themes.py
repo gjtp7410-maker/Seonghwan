@@ -15,6 +15,8 @@ import pandas as pd
 
 from collector import closed_flags, fchart, get
 from indicators import chandelier
+import numpy as np
+
 from score import scorecard
 
 KST = timezone(timedelta(hours=9))
@@ -149,3 +151,67 @@ def build():
     print("테마", [(x["k"], x["n"], x["st"]) for x in out], flush=True)
     return {"at": f"{datetime.now(KST):%m-%d %H:%M}", "d": [int(x) for x in base.index[-DAYS:]],
             "base": {"n": "코스피", "r": ret(base), "c": [round(v, 1) for v in base.tail(DAYS)]}, "list": out}
+
+
+# ---------- 종목별 테마 점수: 네이버 세부 테마 260여 개 ----------
+def naver_map(path):
+    """[{n: 테마, m: [종목코드]}]. 받지 못하면 지난번에 저장한 것을 쓴다"""
+    J = lambda u, p: get(u, retries=3, timeout=12, params={"page": p, "pageSize": 100}).json()
+    U = "https://m.stock.naver.com/api/stocks/theme"
+
+    def members(t):
+        L, p = [], 1
+        while p <= 5:
+            s = J(f"{U}/{t['no']}", p).get("stocks") or []
+            L += [x["itemCode"] for x in s]
+            if len(s) < 100:
+                break
+            p += 1
+        return {"n": t["name"], "m": L}
+
+    try:
+        T, p = {}, 1
+        while p <= 10:
+            g = J(U, p).get("groups") or []
+            T.update({x["no"]: x for x in g})
+            if len(g) < 100:
+                break
+            p += 1
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            R = [t for t in ex.map(members, T.values()) if t["m"]]
+        if len(R) < 150:
+            raise RuntimeError(f"테마를 {len(R)}개만 받음")
+        path.write_text(json.dumps(R, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return R
+    except Exception as e:
+        print("세부 테마 받기 실패, 저장본 사용:", repr(e)[:150], flush=True)
+        return json.loads(path.read_text(encoding="utf-8"))
+
+
+def stock_scores(df, path):
+    """
+    테마점수(0~100): 종목이 속한 테마 가운데 가장 강한 것의 점수. 그 종목 자신은 빼고 센다.
+    테마의 힘 = 5일 상승률, 20일 상승률, 거래대금 증가(5일 평균/60일 평균)를 테마끼리 비교한 백분위의 평균
+    테마들: '이름:점수|…' 센 순서로 3개까지
+    returns df, [[테마, 점수, 5일 %, 20일 %, 거래대금 배수, 종목 수, 많이 오른 종목 3개]]
+    """
+    x = df.set_index("티커")[["_r5", "_r20", "_v5", "_v60"]].astype(float)
+    x = x[x.notna().all(axis=1) & (x["_v60"] > 0) & (df.set_index("티커")["시장"] != "ETF")]
+    x["_r5"], x["_r20"] = x["_r5"].clip(-.3, .5), x["_r20"].clip(-.5, 1)  # 한 종목이 테마를 끌고 가지 않게
+    T = [(t["n"], [c for c in dict.fromkeys(t["m"]) if c in x.index]) for t in naver_map(path) if 5 <= len(t["m"]) <= 150 and "신규상장" not in t["n"]]
+    T = [t for t in T if len(t[1]) >= 5]
+    S = np.array([x.loc[m].sum().to_numpy() for _, m in T]); N = np.array([len(m) for _, m in T])
+    M = np.column_stack([S[:, 0] / N, S[:, 1] / N, np.log(np.maximum(S[:, 2], 1) / np.maximum(S[:, 3], 1))]); Q = np.sort(M, axis=0)
+    pct = lambda v: np.mean([np.searchsorted(Q[:, i], v[i]) / len(T) * 100 for i in range(3)])
+    B = {}
+    for (n, m), s, k in zip(T, S, N):
+        for c in m:
+            a = s - x.loc[c].to_numpy()
+            B.setdefault(c, []).append((pct((a[0] / (k - 1), a[1] / (k - 1), np.log(max(a[2], 1) / max(a[3], 1)))), n))
+    B = {c: sorted(v, reverse=True)[:3] for c, v in B.items()}
+    df = df.copy()
+    df["테마점수"] = df["티커"].map({c: round(v[0][0]) for c, v in B.items()})
+    df["테마들"] = df["티커"].map({c: "|".join(f"{n.replace('|', ' ').replace(':', ' ')}:{p:.0f}" for p, n in v) for c, v in B.items()})
+    nm = df.set_index("티커")["종목"]
+    R = [[n, round(float(pct(v))), round(s[0] / k * 100, 1), round(s[1] / k * 100, 1), round(float(np.exp(v[2])), 2), int(k), [str(nm[c]) for c in x.loc[m, "_r5"].nlargest(3).index]] for (n, m), v, s, k in zip(T, M, S, N)]
+    return df, sorted(R, key=lambda z: -z[1])

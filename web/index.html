@@ -95,7 +95,7 @@ tbody tr:hover td{background:var(--hov)}
 .sbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sbx{border:1px solid var(--line);border-radius:12px;padding:10px 12px}.sbx>div{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600}.sbx b{font-size:24px;font-variant-numeric:tabular-nums}.sbx b small{font-size:12px;margin-left:1px}.sbx s{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 6px}.sbx u{display:block;height:100%;border-radius:3px}.sbx p{margin:0;font-size:12px;color:var(--mute)}
 .wv text{paint-order:stroke;stroke:var(--bg2);stroke-width:4px;stroke-linejoin:round}
 .tgt{font-size:22px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}.tgt small{font-size:13px;font-weight:500;color:var(--mute)}.tgs{display:grid;gap:2px}.tgs div{display:flex;justify-content:space-between;font-size:13px;padding:5px 8px;border-radius:7px;color:var(--mute)}.tgs div.on{background:var(--bg);color:var(--ink)}.tgs b{font-variant-numeric:tabular-nums}
-.thn{font-weight:400;font-size:12.5px;color:var(--mute);margin-left:4px}.th10>div{display:grid;grid-template-columns:78px 34px 1fr;gap:0 8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}.th10 p{margin:0}.th10 small{display:block;font-size:11.5px;color:var(--mute)}.th10 b{font-weight:600}.thn .lime,.th10 .lime{color:var(--lime)}.thn .red,.th10 .red{color:var(--up)}.tn{border-top:1px solid var(--line);margin-top:12px}.tn summary{cursor:pointer;font-weight:600;padding:12px 0;font-size:14px}.tn[open] summary{padding-bottom:6px}
+.nth{margin:8px 0;padding-left:22px}.nth li{padding:4px 0;font-size:13.5px}.nth small{display:block;color:var(--mute);font-size:12px}.thn{font-weight:400;font-size:12.5px;color:var(--mute);margin-left:4px}.th10>div{display:grid;grid-template-columns:78px 34px 1fr;gap:0 8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}.th10 p{margin:0}.th10 small{display:block;font-size:11.5px;color:var(--mute)}.th10 b{font-weight:600}.thn .lime,.th10 .lime{color:var(--lime)}.thn .red,.th10 .red{color:var(--up)}.tn{border-top:1px solid var(--line);margin-top:12px}.tn summary{cursor:pointer;font-weight:600;padding:12px 0;font-size:14px}.tn[open] summary{padding-bottom:6px}
 .t10{display:grid;grid-template-columns:minmax(84px,auto) auto 1fr;gap:0 10px;font-size:13px}.t10>div{display:contents}.t10 span,.t10 b{padding:7px 0;border-bottom:1px solid var(--line)}.t10 span:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}.t10 b{font-weight:600;white-space:nowrap}
 .t5{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.t5 li+li{border-top:1px solid var(--line)}.t5 button{display:flex;align-items:center;gap:9px;width:100%;min-height:54px;padding:8px 12px;border:0;background:var(--bg);color:inherit;font:inherit;text-align:left;cursor:pointer}.t5 .n{flex:0 0 14px;color:var(--mute);font-size:14px;text-align:center}.t5 .x{flex:1;min-width:0}.t5 .x b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t5 .x i{font-style:normal;font-weight:400;font-size:12.5px;color:var(--mute)}.t5 small{display:block;font-size:12px;color:var(--mute);font-weight:400}.t5 .p{flex:none;text-align:right;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}.t5 .p small.up{color:var(--up)}.t5 .p small.dn{color:var(--dn)}
 #top5{margin:0 0 14px}#top5 .out{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:13.5px;line-height:1.65;white-space:pre-wrap}.t5d{margin-top:6px;font-size:13px}.t5d summary{cursor:pointer;color:var(--acc);padding:6px 0}.t5d ul{margin:2px 0 6px;padding-left:18px}.t5d p{margin:0 0 6px;color:var(--mute)}
@@ -257,7 +257,7 @@ const DESC = {
   '우량':'1=매출·영업이익 3개년 증가, 영업이익률 유지, ROE 3년 모두 10% 이상, 부채비율 100% 이하를 모두 채운 국내 종목',
   '매수점수':'매수 점수 0~100. 일·주·월 추세가 모두 매수이고, 신호가 뜬 지 얼마 안 됐고, 과열이 없고, 와인스타인 2단계이고, 상승 3파이고, 목표가까지 많이 남을수록 높음','매도점수':'매도 점수 0~100. 과열 지표(일봉1:주봉2:월봉3 비중), 20일선과의 거리, 신호 뒤 상승폭이 크고, 파동이 끝나 가고, 목표가에 가깝고, 와인스타인 3·4단계일수록 높음. 90 = 과거의 90%보다 높음',
   '과열일':'일봉 과열 지표 6개 중 켜진 수','과열주':'주봉 과열 지표 6개 중 켜진 수','과열월':'월봉 과열 지표 6개 중 켜진 수','RSI주':'주봉 RSI 14','RSI월':'월봉 RSI 14','추세경과':'일·주·월 슈퍼트렌드가 모두 매수가 된 뒤 봉 수','추세시작':'일·주·월이 모두 매수가 된 날','추세가':'그날 종가',
-  '이론좋음':'유명 이론 10가지 중 좋음으로 나온 수','이론나쁨':'유명 이론 10가지 중 나쁨으로 나온 수','와인스타인':'와인스타인 단계 1=바닥 2=상승 3=천장 4=하락 (30주선의 위아래와 기울기)',
+  '테마점수':'0~100. 속한 테마 중 가장 강한 것의 점수. 같은 테마의 다른 종목들이 5일·20일 오른 정도와 거래대금 증가를 테마끼리 비교','이론좋음':'유명 이론 10가지 중 좋음으로 나온 수','이론나쁨':'유명 이론 10가지 중 나쁨으로 나온 수','와인스타인':'와인스타인 단계 1=바닥 2=상승 3=천장 4=하락 (30주선의 위아래와 기울기)',
   '파동':'엘리어트 파동 1~5=상승 파동 6=연장 11=하락 A파 12=하락 B파(반등) 13=하락 C파 0=셀 수 없음','파동목표1':'파동 1차 목표가. A·C파에서는 1차 바닥 후보','파동목표2':'파동 2차 목표가. A·C파에서는 2차 바닥 후보','파동무효':'이 가격이 깨지면 파동 계산이 틀린 것','파동크기':'파동 하나의 평균 기간으로 추정한 크기. 마이너=몇 주, 인터미디엇=몇 주~몇 달, 프라이머리=몇 달~2년','조정깊이':'2파는 1파를, 4파는 3파를 몇 % 되돌렸는지. 2파는 62~79, 4파는 38~50에서 자주 끝남','확인선거리':'이 가격을 넘어야 파동이 확인되는 선까지 남은 %. 음수면 이미 넘음','무효선거리':'상승 파동(1~5)의 무효선까지 %. 손절 폭으로 볼 수 있음','신호파동':'일·주·월이 모두 매수가 된 날의 파동','신호목표1':'그날 계산한 1차 목표가','신호목표2':'그날 계산한 2차 목표가',
   '종가':'현재가','현재가':'현재가(USDT)','등락률':'오늘 등락률 %','등락률24H':'24시간 등락률 %',
   '시총_억':'시가총액(억원)','시총_백만달러':'시가총액(백만 달러)','거래대금_억':'오늘 거래대금(억원)','거래대금_백만USDT':'24시간 거래대금(백만 USDT)','거래량':'거래량','거래건수':'24시간 체결 건수',
@@ -281,7 +281,7 @@ const DESC = {
   '수량':'내가 입력한 수량','평가손익':'(현재가-매수가)×수량, 수수료·세금 제외','고점대비':'산 뒤 최고 종가 대비 %',
   '매수가':'내가 입력한 매수가','내수익률':'매수가 대비 수익률 %','손절가':'매수가의 -10%','보유고점':'산 날짜 이후 최고 종가','고점매도선':'2배를 넘긴 뒤 최고 종가의 -25%','매도신호':'1=매도 규칙에 걸림 0=보유',
 };
-const LABEL = {'이론좋음':'이론 좋음','이론나쁨':'이론 나쁨','와인스타인':'와인스타인 단계','매수점수':'매수 점수','매도점수':'매도 점수','과열일':'일봉 과열','과열주':'주봉 과열','과열월':'월봉 과열','RSI주':'RSI 주봉','RSI월':'RSI 월봉','추세경과':'추세 경과','추세시작':'추세 시작','추세가':'추세 시작가','파동목표1':'파동 1차','파동목표2':'파동 2차','파동무효':'파동 무효선','파동크기':'파동 크기','조정깊이':'조정 깊이%','확인선거리':'확인선까지%','무효선거리':'무효선까지%','신호파동':'신호 날 파동','신호목표1':'신호 날 1차','신호목표2':'신호 날 2차','기본신호':'기본형','기본경과':'기본형 경과','기본시각':'확정 시각','기본발견':'처음 찾은 시각','기본가':'신호 가격','신호후등락':'신호 후 %','ASTRA':'매도 단계(참고)','눌림상태':'눌림','EMA배열':'EMA 배열','EMA20이격':'EMA20比%','EMA50이격':'EMA50比%','ATR추적선':'ATR 추적선','돈치안20고':'20봉 최고','돈치안20저':'20봉 최저','돈치안10저':'10봉 최저','전봉저가':'직전 저가','5봉저가':'5봉 최저','OBV상태':'OBV','앵커VWAP':'앵커 VWAP','RSI다이버전스':'RSI 다이버전스','ST1시간':'ST 1시간','ST4시간':'ST 4시간','SQZ1시간색':'SQZ 1시간','고점대비':'고점比%','추세3':'슈퍼트렌드','모멘텀3':'SQZMOM','보유고점':'보유 고점','고점매도선':'고점 매도선','매매표시':'매매 표시','보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
+const LABEL = {'테마점수':'테마 점수','이론좋음':'이론 좋음','이론나쁨':'이론 나쁨','와인스타인':'와인스타인 단계','매수점수':'매수 점수','매도점수':'매도 점수','과열일':'일봉 과열','과열주':'주봉 과열','과열월':'월봉 과열','RSI주':'RSI 주봉','RSI월':'RSI 월봉','추세경과':'추세 경과','추세시작':'추세 시작','추세가':'추세 시작가','파동목표1':'파동 1차','파동목표2':'파동 2차','파동무효':'파동 무효선','파동크기':'파동 크기','조정깊이':'조정 깊이%','확인선거리':'확인선까지%','무효선거리':'무효선까지%','신호파동':'신호 날 파동','신호목표1':'신호 날 1차','신호목표2':'신호 날 2차','기본신호':'기본형','기본경과':'기본형 경과','기본시각':'확정 시각','기본발견':'처음 찾은 시각','기본가':'신호 가격','신호후등락':'신호 후 %','ASTRA':'매도 단계(참고)','눌림상태':'눌림','EMA배열':'EMA 배열','EMA20이격':'EMA20比%','EMA50이격':'EMA50比%','ATR추적선':'ATR 추적선','돈치안20고':'20봉 최고','돈치안20저':'20봉 최저','돈치안10저':'10봉 최저','전봉저가':'직전 저가','5봉저가':'5봉 최저','OBV상태':'OBV','앵커VWAP':'앵커 VWAP','RSI다이버전스':'RSI 다이버전스','ST1시간':'ST 1시간','ST4시간':'ST 4시간','SQZ1시간색':'SQZ 1시간','고점대비':'고점比%','추세3':'슈퍼트렌드','모멘텀3':'SQZMOM','보유고점':'보유 고점','고점매도선':'고점 매도선','매매표시':'매매 표시','보완매수':'매수 자리','진입유형':'신호 종류','신호후일수':'신호 후 일수','시장상승':'시장','이치모쿠일':'이치모쿠(일)','이치모쿠주':'이치모쿠(주)','주간기준선':'주간 기준선','기준선확정':'기준선(마감)','SQZ월색':'SQZ월','삼중신호':'삼중 신호','ST주확정':'ST주(마감)','주간매도선':'주간 매도선','매도선거리':'매도선 거리%','내수익률':'내 수익%','매도신호':'매도 판단','SQZ색':'SQZ','SQZ주색':'SQZ주','ST일_경과':'ST일 경과','ST주_경과':'ST주 경과','ST월_경과':'ST월 경과','ST일_거리':'ST선 거리%','스퀴즈해제후':'스퀴즈 해제 후','전략신호':'내 전략','전략신규':'오늘 새 신호','보완신호':'보완안','시총_억':'시총','거래대금_억':'거래대금','시총_백만달러':'시총','거래대금_백만USDT':'거래대금','등락률24H':'24H%','등락률':'등락%','거래량비율':'거래량배수','DI방향':'DI 방향','MACD_경과':'MACD 교차 후','MACD히스토%':'MACD 히스토%','골든크로스_경과':'골든크로스 후','볼밴위치':'볼밴 위치','볼밴폭%':'볼밴 폭%','52주고점대비':'52주고점比','90일고점대비':'90일고점比','수익률1M':'1M%','수익률3M':'3M%','수익률12M':'12M%','수익률7D':'7D%','수익률30D':'30D%','수익률90D':'90D%'};
 const lab = k => LABEL[k] || k;
 const signed = k => /등락|수익률|이격|고점대비|성장|거리|히스토|평가손익/.test(k);
 
@@ -321,7 +321,7 @@ const STRAT = {
   '안랩형: 전부 매수': [['삼중신호','=',2]], '안랩형 초기: 월봉 전환 전': [['삼중신호','=',1]],
   '내 전략': [['전략신호','=',1]], '오늘 새 신호': [['전략신규','=',1]], '보완안': [['보완신호','=',1]],
   '2파 눌림 62~79%': [['파동','=',2],['조정깊이','>=',61.8],['조정깊이','<=',78.6]], '3파 확인선 근처': [['파동','=',3],['확인선거리','>=',0],['확인선거리','<=',5]],
-  '와인스타인 2단계': [['와인스타인','=',2]], '이론 7개 이상 좋음': [['이론좋음','>=',7]],
+  '강한 테마': [['테마점수','>=',80]], '와인스타인 2단계': [['와인스타인','=',2]], '이론 7개 이상 좋음': [['이론좋음','>=',7]],
   '주·월 상승추세': [['ST주','=',1],['ST월','=',1]],
 };
 // '매수 가능' 목록 안의 작은 갈래: [이름, 조건, 설명]
@@ -340,7 +340,7 @@ const TA = (chg, liq) => ({
   '정배열 + RS 80↑': [['정배열','=',1],['RS점수','>=',80], liq],
 });
 const TECH = ['RS점수','RSI14','ADX','DI방향','MACD','MACD_경과','볼밴위치','볼밴폭%','ATR%','거래량비율','골든크로스','골든크로스_경과','정배열'];
-const SIG = ['매수점수','매도점수','이론좋음','이론나쁨','와인스타인','파동','파동크기','조정깊이','확인선거리','무효선거리','기본신호','기본경과','신호후등락','보완매수','진입유형','신호후일수','시장상승','웨이브트렌드','이치모쿠일','이치모쿠주','ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','SQZ월색','삼중신호','주간매도선','매도선거리','전략신호','전략신규','보완신호'];
+const SIG = ['매수점수','매도점수','테마점수','이론좋음','이론나쁨','와인스타인','파동','파동크기','조정깊이','확인선거리','무효선거리','기본신호','기본경과','신호후등락','보완매수','진입유형','신호후일수','시장상승','웨이브트렌드','이치모쿠일','이치모쿠주','ST일','ST일_경과','ST주','ST주_경과','ST월','ST월_경과','ST일_거리','SQZ색','SQZ상태','스퀴즈해제후','SQZ주색','SQZ월색','삼중신호','주간매도선','매도선거리','전략신호','전략신규','보완신호'];
 const HOLD = ['매도신호','매도점수','내수익률','평가손익','매수가','수량','손절가','고점대비','ASTRA','보유고점','고점매도선','주간매도선','매도선거리','주간기준선','기준선확정','ST주확정','ST일'];
 const M = {
   kr: {
@@ -436,7 +436,7 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns.filter(c => !['이론','평균거래대금_억','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨', ...(m === 'kr' ? ['ETF','우량'] : [])].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns.filter(c => !['테마들','이론','평균거래대금_억','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨', ...(m === 'kr' ? ['ETF','우량'] : [])].filter(c => !j.columns.includes(c))], rows};
   if (m === 'kr' && !j.columns.includes('평균거래대금_억')) rows.forEach(r => { const v = r['거래대금_억'], k = r['거래량비율']; r['평균거래대금_억'] = k > 0 ? v / k : v; });
   if (m === 'kr') rows.forEach(r => { const t = r['티커']; r['우량'] = META.risk?.kr?.g?.[t] && !META.risk.kr.x?.[t] ? 1 : 0; });
   if (m === 'kr') await allPeaks(m);
@@ -725,8 +725,8 @@ function drawIdx() {
 // ---------- AI TOP 5: 매주 5개를 고르는 방식 250여 가지를 과거 전 종목으로 시험해 고른 규칙(2026-12-28 파동·목표가·업종 분산 추가) ----------
 // 공통: 일·주·월 슈퍼트렌드가 모두 매수, 와인스타인 2단계, 매도 점수 90 미만(국내 95), 위험(회색)·ETF 제외, 거래가 활발한 종목. 미국은 상승 1~5파이면서 2차 목표가까지 20% 이상. 한 업종 2개까지. 국내는 목표가 조건이 과거 성적을 낮춰서 뺐다(2026-12-28). 숫자는 60거래일(코인 60일) 뒤 평균, 비용 뺀 값
 const T5 = {
-  kr: {why: '52주 최고가에 가까운 순서', max: 95, sec: '업종', liq: r => (r['평균거래대금_억'] ?? 0) >= 10, liqT: '하루 평균 거래대금 10억 원 이상', key: r => r['52주고점대비'], tag: r => r['52주고점대비'] >= -.05 ? '52주 최고가' : `최고가까지 ${Math.abs(r['52주고점대비']).toFixed(1)}%`,
-    st: ['60거래일', '+2.3%', '+0.3%', '40%', '44%', '-1.6%', '2017년부터']},
+  kr: {why: '52주 최고가에 가깝고 테마가 강한 순서', max: 95, sec: '업종', th: 1, liq: r => (r['평균거래대금_억'] ?? 0) >= 10, liqT: '하루 평균 거래대금 10억 원 이상', key: (r, L) => { const h = r['52주고점대비']; return h == null ? null : L.filter(x => x['52주고점대비'] <= h).length / L.length * 100 + .5 * (r['테마점수'] ?? 40); }, tag: r => r['52주고점대비'] >= -.05 ? '52주 최고가' : `최고가까지 ${Math.abs(r['52주고점대비']).toFixed(1)}%`,
+    st: ['60거래일', '+3.2%', '+0.3%', '41%', '44%', '-1.7%', '2017년부터']},
   us: {why: '매수 점수와 RS 점수(다른 종목보다 강한 정도)를 더한 순서', max: 90, wave: 1, sec: '섹터', liq: r => r['시총_백만달러'] >= 2000, liqT: '시가총액 20억 달러 이상', key: r => r['매수점수'] + (r['RS점수'] ?? 0), tag: r => `RS ${Math.round(r['RS점수'] ?? 0)}`,
     st: ['60거래일', '+5.5%', '+3.4%', '36%', '27%', '+1.6%', '2018년부터']},
   crypto: {why: '최근 최고가에 가깝고 파동·목표가 점수가 높은 순서', max: 90, liq: r => r['거래대금_백만USDT'] >= 1, liqT: '하루 거래대금 100만 USDT 이상', key: (r, L) => { const h = r['90일고점대비'], w = String(r['파동점수'] || '').split('/').map(Number); return h == null ? null : L.filter(x => x['90일고점대비'] <= h).length / L.length * 100 + ((w[0] || 0) + (w[1] || 0)) * 5; }, tag: r => `최고가까지 ${Math.abs(r['90일고점대비'] ?? 0).toFixed(1)}%`,
@@ -740,6 +740,9 @@ function top5(m) {
   T5C[m] = {rows: D[m].rows, at: META.risk?.at, L}; return L;
 }
 // 파동 이름과 2차 목표가까지 남은 폭
+const themeLine = r => { const L = String(r['테마들'] || '').split('|').filter(Boolean).map(x => { const i = x.lastIndexOf(':'); return `${esc(x.slice(0, i))} ${x.slice(i + 1)}`; }); return L.length ? `<p class="hint" style="margin:6px 0 0"><b>테마 점수 ${r['테마점수']}</b> · ${L.join(' · ')}</p>` : ''; };
+// 돈이 몰리는 세부 테마 (meta.json의 nth: 네이버 테마 260여 개, 정규장 시간마다 갱신)
+const nthBox = () => { const n = META.nth; return !n?.list?.length ? '' : `<details class="t5d"><summary>돈이 몰리는 세부 테마 10개</summary><ol class="nth">${n.list.slice(0, 10).map(x => `<li><b>${esc(x[0])}</b> ${x[1]}점<small>5일 ${pc(x[2])} · 거래대금 평소의 ${x[4]}배 · ${x[6].map(esc).join(', ')}</small></li>`).join('')}</ol><p>${n.n}개 테마를 5일·20일 상승률과 거래대금 증가로 비교했어요. ${esc(n.at)} 기준이에요.</p></details>`; };
 const goalGap = (r, p) => { const c = r['파동'], t = r['파동목표2']; return [1, 2, 3, 4, 5, 12].includes(c) && t > 0 && p > 0 ? (t / p - 1) * 100 : null; };
 const guardOf = (r, p) => Math.max(0, ...[r['샹들리에'], r['ATR추적선'], r['주간매도선']].filter(v => v > 0 && v < p)) || null;
 const t5Wave = (r, p) => { const g = goalGap(r, p), d = guardOf(r, p); return (WV[r['파동']] || WV[0])[0] + (g == null ? '' : g > 0 ? ` · 목표가 ${pc(g)}` : ' · 목표가 지남') + (d ? ` · 방어선 ${pc((d / p - 1) * 100)}` : ''); };
@@ -748,14 +751,14 @@ function drawTop() {
   const el = $('top5'), m = S.m; el.hidden = !!S.tm || !D[m] || !!S.q.trim() || S[m].list !== 'all'; if (el.hidden) return;
   const L = top5(m), f = T5[m], cfg = M[m], shut = S.t5Shut, up = D[m].rows.some(r => r['시장상승'] === 1 && r['ETF'] !== 1), a = T5A[m]?.k === t5Key(m) ? T5A[m] : null, open = el.querySelector('details')?.open, w = m === 'crypto' ? '코인' : '종목';
   el.innerHTML = `<div class="ixh"><h2>AI TOP 5 <small>${esc(f.why)}</small></h2><button type="button" class="lnkb" id="t5T" aria-expanded="${!shut}">${shut ? '펼치기' : '접기'}</button></div>` + (shut ? '' : `
-    ${L.length ? `<ol class="t5">${L.map((r, i) => { const g = r[cfg.chg]; return `<li><button type="button" data-t5="${i}"><b class="n">${i + 1}</b>${avatar(cfg.main(r))}<span class="x"><b>${esc(cfg.main(r))}${m === 'us' && r['종목'] ? ` <i>${esc(r['종목'])}</i>` : ''}</b><small>${esc(f.tag(r))} · 매수 ${Math.round(r['매수점수'])} · <span${r['매도점수'] >= S1 ? ' style="color:var(--up);font-weight:600"' : ''}>매도 ${Math.round(r['매도점수'])}</span>${GD(r).length ? ' · 우량' : ''}</small><small>${esc(t5Wave(r, r[cfg.price]))}</small></span><span class="p">${esc(fmt(r[cfg.price], cfg.price))}<small class="${tone(g, cfg.chg)}">${esc(fmt(g, cfg.chg))}%</small></span></button></li>`; }).join('')}</ol>`
+    ${L.length ? `<ol class="t5">${L.map((r, i) => { const g = r[cfg.chg]; return `<li><button type="button" data-t5="${i}"><b class="n">${i + 1}</b>${avatar(cfg.main(r))}<span class="x"><b>${esc(cfg.main(r))}${m === 'us' && r['종목'] ? ` <i>${esc(r['종목'])}</i>` : ''}</b><small>${esc(f.tag(r))} · 매수 ${Math.round(r['매수점수'])} · <span${r['매도점수'] >= S1 ? ' style="color:var(--up);font-weight:600"' : ''}>매도 ${Math.round(r['매도점수'])}</span>${f.th && r['테마점수'] != null ? ` · 테마 ${r['테마점수']}` : ''}${GD(r).length ? ' · 우량' : ''}</small><small>${esc(t5Wave(r, r[cfg.price]))}</small></span><span class="p">${esc(fmt(r[cfg.price], cfg.price))}<small class="${tone(g, cfg.chg)}">${esc(fmt(g, cfg.chg))}%</small></span></button></li>`; }).join('')}</ol>`
       : `<p class="hint" style="margin:0 0 8px">지금은 조건을 모두 채운 ${w}이 없어요. 억지로 채우지 않고 비워 둬요.</p>`}
     ${L.length && L.length < 5 ? `<p class="hint" style="margin:0 0 6px">조건을 채운 ${w}이 ${L.length}개뿐이에요.</p>` : ''}
     ${L.some(r => r['매도점수'] >= S1) ? '<p class="hint" style="margin:0 0 6px">매도 점수가 빨간 종목은 이미 과열이에요. 따라 사기 전에 눌러서 확인하세요.</p>' : ''}
     ${L.length && !up ? `<p class="hint" style="margin:0 0 6px"><b>지금 시장은 120일선 아래예요.</b> ‘매수 자리’ 조건이 아니라서, 사기보다 지켜볼 목록으로 보세요.</p>` : ''}
     ${sample && L.length ? `<button type="button" class="mode" id="t5Ai" ${a?.on ? 'disabled' : ''}>${a?.on ? '비교하는 중…' : a?.t ? 'AI 비교 다시 보기' : 'AI가 비교해 주기'}</button>` : ''}
     <div class="out" id="t5Out" aria-live="polite" ${a?.t ? '' : 'hidden'}>${esc(a?.t || '')}</div>
-    <details class="t5d" ${open ? 'open' : ''}><summary>어떻게 골랐나요?</summary><ul><li>일·주·월봉 슈퍼트렌드가 모두 매수</li><li>와인스타인 2단계: 오르는 30주선 위</li><li>매도 점수 ${f.max}점 미만, ${f.liqT}</li>${f.wave ? '<li>상승 1~5파이고 파동 목표가까지 20% 넘게 남음</li>' : ''}${f.sec ? `<li>같은 ${f.sec}${f.sec === "업종" ? "은" : "는"} 2개까지</li>` : ''}<li>회색(위험 사유)${m === 'crypto' ? '' : '과 ETF'} 제외</li><li>${esc(f.why)}로 5개</li></ul>
+    <details class="t5d" ${open ? 'open' : ''}><summary>어떻게 골랐나요?</summary><ul><li>일·주·월봉 슈퍼트렌드가 모두 매수</li><li>와인스타인 2단계: 오르는 30주선 위</li><li>매도 점수 ${f.max}점 미만, ${f.liqT}</li>${f.wave ? '<li>상승 1~5파이고 파동 목표가까지 20% 넘게 남음</li>' : ''}${f.sec ? `<li>같은 ${f.sec}${f.sec === "업종" ? "은" : "는"} 2개까지</li>` : ''}<li>회색(위험 사유)${m === 'crypto' ? '' : '과 ETF'} 제외</li><li>${esc(f.why)}로 5개</li></ul>${f.th ? '<p>테마 점수는 같은 테마의 다른 종목들이 최근 5일·20일 얼마나 올랐고 거래대금이 얼마나 늘었는지를 264개 안팎의 테마끼리 비교한 0~100점이에요. 과거 시험은 지금의 테마 명단으로 해서, 실제 효과는 이보다 작을 수 있어요.</p>' : ''}
       <p>목표가는 파동으로 셈한 2차 목표, 방어선은 종가가 그 아래로 끝나면 정리를 생각하는 가격이에요. 둘 다 지금 가격에서 얼마나 떨어져 있는지 보여줘요.</p>
       <p>과거에 매주 이렇게 5개를 골랐다면 ${f.st[0]} 뒤 평균 ${f.st[1]}였어요(같은 때 전체 ${w} 평균 ${f.st[2]}, ${f.st[6]}). 가운데 값은 ${f.st[5]}라 크게 오른 몇 개가 평균을 끌어올린 거예요. 20${m === 'crypto' ? '일' : '거래일'} 안에 10% 넘게 빠진 적은 ${f.st[3]}였어요(전체 ${f.st[4]}).</p>
       <p>${m === 'crypto' ? '코인은 표본이 적고 최근 성적이 나빠서 믿을 만하지 않아요. ' : ''}고르는 방식 250여 가지를 견줘 성적이 좋은 것을 골랐고, 지금 남아 있는 ${w}으로만 시험해서 실제로는 더 낮을 수 있어요. 사라는 뜻이 아니라 먼저 살펴볼 순서예요.</p></details>`);
@@ -879,6 +882,7 @@ function drawTheme() {
   $('thm').innerHTML = `<div class="ts"><p>지금 강한 테마는 ${J(best.slice(0, 3))}, 약한 테마는 ${J(best.slice(-3).reverse())}예요.</p>
       <p class="m">${N}개 테마 중 강세 ${cnt(2)}개, 회복 중 ${cnt(1)}개, 주춤 ${cnt(-1)}개, 약세 ${cnt(-2)}개 · 최근 1개월 코스피(${tPct(T.base.r[2])})보다 오른 테마 ${L.filter(x => x.r[2] > T.base.r[2]).length}개</p>
       ${upm.length ? `<p class="m">일주일 새 크게 올라온 테마: ${mv(upm)}</p>` : ''}${dnm.length ? `<p class="m">일주일 새 크게 밀린 테마: ${mv(dnm)}</p>` : ''}</div>
+    ${nthBox()}
     <div class="tp" role="group" aria-label="순위 기준">${['all', '0', '1', '2', '3'].map(k => `<button type="button" data-tp="${k}" class="${by === k ? 'on' : ''}" aria-pressed="${by === k}">${TP[k]}</button>`).join('')}</div>
     <div class="bar"><span>${i == null ? '종합 점수 순위 · 화살표는 일주일 전과 비교' : `${TP[by]} 수익률 순위`}</span><button type="button" class="lnkb" data-ta>${S.ta ? '약한 순 ↑' : '강한 순 ↓'}</button></div>
     <ul class="tl">${rows.map(x => x[1]).join('')}</ul>
@@ -1405,7 +1409,7 @@ function openSheet(r) {
     <div class="px">${esc(fmt(r[cfg.price], cfg.price))} <small style="font-size:13px;color:var(--mute)">${cfg.cur}</small>
       <span class="${tone(r[cfg.chg], cfg.chg)}" style="font-size:15px;margin-left:6px">${esc(fmt(r[cfg.chg], cfg.chg))}%</span></div>
     ${goldBox(r)}${riskBox(r)}
-    ${scoreBox(r, S.m)}
+    ${scoreBox(r, S.m)}${themeLine(r)}
     ${verdict(r)}
     ${sellPlan(r, r[cfg.price], S.m)}
     ${cwNote(r, r[cfg.price], S.m)}

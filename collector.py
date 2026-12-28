@@ -237,6 +237,9 @@ def kr_naver() -> pd.DataFrame:
             if len(c) > 20:
                 last = c[-1]
                 ret = lambda n: (last / c[-1 - n] - 1) * 100 if len(c) > n else np.nan
+                if len(c) > 60:  # 테마 점수 재료. 저장하기 전에 지운다
+                    va = c * d["volume"].to_numpy(float)
+                    out.update({"_r5": last / c[-6] - 1, "_r20": last / c[-21] - 1, "_v5": va[-5:].mean(), "_v60": va[-60:].mean()})
                 out.update({
                     "수익률1M": ret(21), "수익률3M": ret(63), "수익률12M": ret(250),
                     "RSI14": rsi(c),
@@ -298,6 +301,9 @@ def kr_sector() -> pd.DataFrame | None:
         return None
 
 
+NTH = []  # 세부 테마 순위 (themes.stock_scores)
+
+
 def kr():
     import os
 
@@ -333,6 +339,13 @@ def kr():
         if "업종" in df:
             df["업종"] = df["업종"].astype(object).mask(e, "ETF")
     df = finish_entry(df, mk)
+    try:
+        import themes
+        df, NTH[:] = themes.stock_scores(df, DATA / "theme_map.json")
+        log(f"  테마 점수 {df['테마점수'].notna().sum()}개, 강한 테마 {[x[:2] for x in NTH[:5]]}")
+    except Exception as e:
+        log("  테마 점수 실패:", repr(e)[:200])
+    df = df.drop(columns=["_r5", "_r20", "_v5", "_v60"], errors="ignore")
     return df.sort_values("시총_억", ascending=False), src
 
 
@@ -735,6 +748,8 @@ def main(targets):
     if "kr" in targets:
         try:
             import themes
+            if NTH:
+                meta["nth"] = {"at": f"{datetime.now(KST):%m-%d %H:%M}", "n": len(NTH), "list": NTH[:15]}
             meta["themes"] = themes.build()
         except Exception as e:
             log("테마 순위 실패:", e)
