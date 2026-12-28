@@ -58,7 +58,7 @@ jobs:
       - name: 위험 종목 확인 (하루 한 번)
         if: always()
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 18
         run: python risk.py
 
       - name: 저장

@@ -22,6 +22,7 @@ import requests
 
 from indicators import add_rs, base_rule, entry, extras, finish_entry, ichi_extras, levels, peak_steps, signals
 from score import scorecard
+import theory
 
 DATA = Path(__file__).parent / "data"
 DATA.mkdir(exist_ok=True)
@@ -70,6 +71,10 @@ def stock_rule(mkt, d, w, m) -> dict:
     a, b, c = closed_flags(mkt, d.index[-1])
     out = levels(d, a)
     out.update(scorecard(d, w, m, mkt, b, c))
+    try:
+        out.update(theory.fields(d))
+    except Exception:
+        pass
     out.update(base_rule(d, w, m, ("W-SUN", "M"), a, b, c, lambda t: f"{_end(mkt, t):%y%m%d%H%M}"))
     return out
 
@@ -447,7 +452,7 @@ def us_signals(tickers) -> pd.DataFrame:
                                        group_by="ticker", auto_adjust=True, threads=True, progress=False)
                     for t in chunk:
                         if t in data.columns.get_level_values(0):
-                            x = data[t][["High", "Low", "Close", "Volume"]].dropna(subset=["High", "Low", "Close"])
+                            x = data[t][["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["High", "Low", "Close"])
                             if len(x):
                                 frames[iv][t] = x.rename(columns=str.lower)
                     break
@@ -583,7 +588,7 @@ def crypto_binance() -> pd.DataFrame:
 
     def klines(sym, interval, limit):
         k = get(f"{base}/api/v3/klines", params={"symbol": sym, "interval": interval, "limit": limit}).json()
-        return pd.DataFrame({"high": [float(x[2]) for x in k], "low": [float(x[3]) for x in k],
+        return pd.DataFrame({"open": [float(x[1]) for x in k], "high": [float(x[2]) for x in k], "low": [float(x[3]) for x in k],
                              "close": [float(x[4]) for x in k],
                              "volume": [float(x[7]) for x in k]},  # USDT 거래대금
                             index=pd.to_datetime([x[0] for x in k], unit="ms"))
@@ -615,6 +620,7 @@ def crypto_binance() -> pd.DataFrame:
                 out.update(entry(d, w, m))
                 out.update(levels(d, False))
                 out.update(scorecard(d, w, m, "crypto"))
+                out.update(theory.fields(d, 365))
             except Exception:
                 out.update(signals(d))
             try:  # 1시간·4시간·일봉 규칙 (마지막 봉은 항상 진행 중)

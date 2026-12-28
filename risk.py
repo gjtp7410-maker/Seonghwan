@@ -15,7 +15,8 @@ from collector import BINANCE, DATA, KST, UA, get, log
 
 KIND = "https://kind.krx.co.kr/investwarn/"
 KH = {**UA, "Referer": "https://kind.krx.co.kr/", "X-Requested-With": "XMLHttpRequest"}
-VER = 2  # 기준을 바꾸면 올려서 그날 다시 확인하게 한다
+VER = 3  # 기준을 바꾸면 올려서 그날 다시 확인하게 한다
+CAN = {}  # 캔슬림용 이익 증가율: {종목: [최근 분기 영업이익 1년 전 같은 분기 대비 %, 최근 3개년 EPS 연평균 증가율 %]}. None = 셀 수 없음, 999 = 흑자 전환, -999 = 적자
 norm = lambda s: re.sub(r"\s|\(주\)|㈜", "", html.unescape(str(s))).upper()
 
 
@@ -55,6 +56,27 @@ SHORT = [("반기검토의견|감사의견|감사범위|의견거절|부적정",
 
 def short(t):
     return list(dict.fromkeys(b for a, b in SHORT if re.search(a, t))) or [t[:24]]
+
+
+def quarter(c):
+    """최근 확정 분기 영업이익(없으면 순이익)이 1년 전 같은 분기보다 몇 % 늘었나"""
+    try:
+        f = get(f"https://m.stock.naver.com/api/stock/{c}/finance/quarter", retries=2, timeout=12).json()["financeInfo"]
+        k = max(t["key"] for t in f["trTitleList"] if t["isConsensus"] == "N"); p = str(int(k) - 100)
+        for n in ("영업이익", "당기순이익"):
+            z = next((r["columns"] for r in f["rowList"] if r["title"] == n), {})
+            a, b = (num((z.get(x) or {}).get("value")) for x in (p, k))
+            if a is not None and b is not None:
+                return -999 if b <= 0 else 999 if a <= 0 else round(max(min((b / a - 1) * 100, 998), -99))
+    except Exception:
+        pass
+    return None
+
+
+def growth3(e):
+    if len(e) < 3 or None in e:
+        return None
+    return -999 if e[-1] <= 0 else 999 if e[0] <= 0 else round(max(min(((e[-1] / e[0]) ** .5 - 1) * 100, 998), -99))
 
 
 def kr():
@@ -124,6 +146,7 @@ def kr():
             ks = sorted(t["key"] for t in f["trTitleList"] if t["isConsensus"] == "N")
             es = sorted(t["key"] for t in f["trTitleList"] if t["isConsensus"] == "Y")[:1]  # 올해 증권사 예상
             est = {r["title"]: num((r["columns"].get(es[0]) or {}).get("value")) for r in f["rowList"]} if es else {}
+            CAN[c] = [quarter(c), growth3([num((next((r for r in f["rowList"] if r["title"] == "EPS"), {"columns": {}})["columns"].get(k) or {}).get("value")) for k in ks[-3:]])]
             return c, (ks, est, {r["title"]: [num((r["columns"].get(k) or {}).get("value")) for k in ks] for r in f["rowList"]})
         except Exception:
             return c, None
@@ -235,7 +258,7 @@ def pack(o):
     """카드용으로 줄이기: 사유 글자는 한 번만 저장하고 종목마다 번호로 적는다"""
     t = {}
     ix = lambda L: [t.setdefault(s, len(t)) for s in L]
-    z = {k: {a: {c: ix(v) for c, v in o[k][a].items()} for a in ("x", "w", "g") if o[k].get(a)} for k in ("kr", "us", "crypto") if o.get(k)}
+    z = {k: {a: {c: ix(v) for c, v in o[k][a].items()} for a in ("x", "w", "g") if o[k].get(a)} | ({"c": o[k]["c"]} if o[k].get("c") else {}) for k in ("kr", "us", "crypto") if o.get(k)}
     return {"at": o.get("at"), "t": list(t), **z}
 
 
@@ -262,6 +285,9 @@ def main(force=False):
                     out["retry"] = True
                     continue
             out[k] = {"x": x, "w": w, "g": g}
+            if k == "kr":
+                out[k]["c"] = {t: v for t, v in CAN.items() if v != [None, None]}
+                log("  이익 증가율", len(out[k]["c"]), "분기", sum(v[0] is not None for v in CAN.values()))
         except Exception as e:
             log("위험 종목 실패", k, repr(e)[:200])
             out["retry"] = True
