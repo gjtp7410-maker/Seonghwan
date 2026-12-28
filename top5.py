@@ -6,7 +6,7 @@ from collector import fchart,log
 from indicators import supertrend,sqzmom
 import ewave,zlib,theory as TH
 S.BUY={k:v for k,v in S.BUY.items()}
-AGG={**B.AGG,"volume":"sum"};CFG={}
+AGG={**B.AGG,"volume":"sum"};CFG={};WIN={'kr':500,'us':502,'crypto':500}
 @S.njit
 def _ch(c,a,hi,lo):
     n=len(c);o=np.full(n,np.nan);up=dn=np.nan;d=1
@@ -48,7 +48,7 @@ def work(a):
             if ST[i] or smp or (T[i]==1 and sw[i]==1):
                 x=S.blend(GD[i],htf("W",i),htf("M",i));g=[x[q] for q in S.GN]
             if smp or (T[i]==1 and sw[i]==1):
-                z=ewave.read(h,l,Z,i);p0=c[i];L3=[q for q in(chd[i],atl[i],wl[i]) if q==q and 0<q<p0]
+                z0=max(0,i-CFG['win']+1);h_,l_,c_=h[z0:i+1],l[z0:i+1],c[z0:i+1];z=ewave.read(h_,l_,ewave.zig(h_,l_,c_),len(c_)-1);p0=c[i];L3=[q for q in(chd[i],atl[i],wl[i]) if q==q and 0<q<p0]
                 w3=[z["c"] if z else 0,z["T2"]/p0-1 if z else np.nan,1-max(L3)/p0 if L3 else .1,cw[i],cm[i],col[i]]
             if g[0]==g[0]:
                 wp=S.wave_parts(w3[0],w3[1],w3[2]) if w3[0]==w3[0] else (.3,0,.5,.5);nb,ns=S.raw_scores(dict(zip(S.GN,g)),on[i],age[i],gain[i] if on[i] else 0,dv[i],wp)
@@ -63,7 +63,7 @@ def work(a):
     except Exception as ex: return repr(ex)[:300]
 def main():
     m,a,b=sys.argv[1].split("-");a,b=int(a),int(b);tb=lab.B.load_table;full=tb(m);lab.B.load_table=lambda k:(full.sort_values("시총_백만달러",ascending=False).head(2500) if k=="us" else full).iloc[a::b] if k==m else tb(k)
-    H=lab.load(m);log(m,a,len(H));CFG.update(m=m,lim={"kr":1e9,"us":1e7,"crypto":1e6}[m],w0=260 if m!="crypto" else 210,fee=B.FEE[m],yr=365 if m=="crypto" else 252,mk={})
+    H=lab.load(m);log(m,a,len(H));CFG.update(m=m,lim={"kr":1e9,"us":1e7,"crypto":1e6}[m],w0=260 if m!="crypto" else 210,fee=B.FEE[m],yr=365 if m=="crypto" else 252,win=WIN[m],mk={})
     if m=="kr": CFG["mk"]=full.assign(t=full["티커"].astype(str).str.zfill(6)).set_index("t")["시장"].to_dict();IX={k:(lambda x:pd.Series(x["close"].to_numpy(float),index=pd.to_datetime(x["date"].astype(int).astype(str))))(fchart(k,"day",2700)) for k in("KOSPI","KOSDAQ")}
     elif m=="us": import yfinance as yf;x=yf.Ticker("SPY").history(period="10y")["Close"];x.index=x.index.tz_localize(None).normalize();IX={"us":x}
     else: IX={"crypto":H["BTCUSDT"]["close"]} if "BTCUSDT" in H else {}
