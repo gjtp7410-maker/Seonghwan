@@ -1,5 +1,6 @@
 name: lab
 on: {push: {branches: [lab-top5]}}
+permissions: {contents: write}
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -29,3 +30,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {path: g}
       - run: python -u agg.py
+      - run: |
+          mkdir /tmp/out && cp rows.pkl /tmp/out/ && cd /tmp/out && split -b 45M rows.pkl rows_ && rm rows.pkl
+          git init -q -b lab-top5-out && git config user.name bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm rows
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-top5-out
