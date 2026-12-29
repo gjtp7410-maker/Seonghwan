@@ -1,19 +1,21 @@
 import json,re,time
 from concurrent.futures import ThreadPoolExecutor
-import themes
 from collector import get
-_,L=themes.etf_list();K=[k for k,v in L.items() if v['etfTabCode'] in (1,2,3) and not re.search('인버스|레버리지|2X',v['itemname'])]
+import collector
+codes=json.load(open('codes.json'))
 def f(k):
-    out=[];er=None
-    for s in range(0,2000,100):
-        for i in range(3):
-            try: j=get(f"https://stock.naver.com/api/domestic/detail/{k}/ETFComponent",retries=2,timeout=15,params={"startIdx":s,"pageSize":100}).json();break
-            except Exception as e: j=None;er=repr(e)[:100];time.sleep(1)
-        if not j: break
-        n=[[x.get("componentItemCode"),float(x["weight"]) if x.get("weight") else None] for x in j]
-        if out and n and n[0]==out[0]: break
-        out+=n
-        if len(j)<100: break
-    return k,out,er
-with ThreadPoolExecutor(8) as p: R=list(p.map(f,K))
-print(len(K),sum(1 for r in R if r[1]),[r for r in R if not r[1]][:3]);json.dump({k:o for k,o,_ in R},open('hold.json','w'));open('vol.npz','w').write('')
+    for i in range(3):
+        try:
+            r=get(f"https://navercomp.wisereport.co.kr/v2/company/c1020001.aspx?cmp_cd={k}",retries=1,timeout=20);r.encoding='utf-8';return k,r.text
+        except Exception as e: er=repr(e)[:120];time.sleep(1+i)
+    return k,'ERR '+er
+with ThreadPoolExecutor(6) as p: R=dict(p.map(f,codes))
+bad=[k for k,v in R.items() if v.startswith('ERR')];print(len(R),'실패',len(bad),[R[k] for k in bad[:3]])
+S={k:R[k] for k in ('010950','005930','111710') if k in R}
+def tb(h):
+    out=[]
+    for t in re.findall(r'<table.*?</table>',h,re.S):
+        if '구성비' in t or '매출' in t:
+            rows=[[re.sub(r'<[^>]+>|&nbsp;|\s+',' ',c).strip() for c in re.findall(r'<t[hd].*?</t[hd]>',tr,re.S)] for tr in re.findall(r'<tr.*?</tr>',t,re.S)];out.append(rows)
+    return out
+json.dump({'t':{k:tb(v) for k,v in R.items()},'s':S,'bad':bad},open('hold.json','w'),ensure_ascii=False);open('vol.npz','w').write('')
