@@ -1,12 +1,19 @@
-import numpy as np,time,json
+import json,re,time
 from concurrent.futures import ThreadPoolExecutor
-from collector import fchart
 import themes
-_,L=themes.etf_list();print(len(L),list(L.values())[0]);json.dump(L,open('etflist.json','w'),ensure_ascii=False)
-def f(c):
-    for i in range(3):
-        try: x=fchart(c,'day',1300);return c,x[['date','open','high','low','close','volume']].to_numpy(np.float64)
-        except Exception as e: time.sleep(2)
-    print('실패',c);return c,None
-with ThreadPoolExecutor(12) as p: R=[r for r in p.map(f,L) if r[1] is not None and len(r[1])]
-print(len(R),sum(len(r[1]) for r in R));np.savez_compressed('vol.npz',k=np.repeat([r[0] for r in R],[len(r[1]) for r in R]),v=np.vstack([r[1] for r in R]).astype(np.float64))
+from collector import get
+_,L=themes.etf_list();K=[k for k,v in L.items() if v['etfTabCode'] in (1,2,3) and not re.search('인버스|레버리지|2X',v['itemname'])]
+def f(k):
+    out=[];er=None
+    for s in range(0,2000,100):
+        for i in range(3):
+            try: j=get(f"https://stock.naver.com/api/domestic/detail/{k}/ETFComponent",retries=2,timeout=15,params={"startIdx":s,"pageSize":100}).json();break
+            except Exception as e: j=None;er=repr(e)[:100];time.sleep(1)
+        if not j: break
+        n=[[x.get("componentItemCode"),float(x["weight"]) if x.get("weight") else None] for x in j]
+        if out and n and n[0]==out[0]: break
+        out+=n
+        if len(j)<100: break
+    return k,out,er
+with ThreadPoolExecutor(8) as p: R=list(p.map(f,K))
+print(len(K),sum(1 for r in R if r[1]),[r for r in R if not r[1]][:3]);json.dump({k:o for k,o,_ in R},open('hold.json','w'));open('vol.npz','w').write('')

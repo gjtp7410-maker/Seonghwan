@@ -12,6 +12,6 @@ jobs:
       - run: pip install -q -r requirements-collector.txt numba
       - run: python -u vol.py
       - run: |
-          mkdir /tmp/out && cp vol.npz etflist.json /tmp/out/ && cd /tmp/out
+          mkdir /tmp/out && cp hold.json /tmp/out/ && cd /tmp/out
           git init -q -b lab-etf-out && git config user.name bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm day
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-etf-out
