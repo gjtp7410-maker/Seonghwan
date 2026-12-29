@@ -169,14 +169,16 @@ def update(df, path):
 
 
 # =========================================================
-# 공통점 모델 (국내 TOP 5, 2026-12-29 사용자가 정함): 6/19 뒤 일·주봉 슈퍼트렌드 매수 신호가 나고 50% 넘게 오른 30개가 신호 난 날 함께 보인 모습
-# 매수: KEYS3을 채운 종목을 다음 거래일 시가에. 유명 이론 9가지(THEORY3)는 NEED3개 이상, 나머지는 모두 (12/29 밤 사용자가 9개 모두 → 6개로 낮춤). 매도: 그 30개가 최고점에서 함께 보인 모습(PEAK)이 되면 다음 거래일 시가에. 손절은 없다
-# 그 전의 '새 모델'은 git 기록 e74d22f에 있다
+# 최종 모델 (국내 TOP 5와 매매 필터, 2026-12-30 사용자가 확정): 내 조건 11가지 + 지수 60일선 + 시장 40% + 유명 이론 7가지 중 5가지
+# 과거 시험(2017.4~2026.12, 5종목, 신호 날 시총 기준): 연 +29%, 최대 하락 -11%, 31번 매수 17번 손실. 많은 조합 가운데 고른 것이라 실제는 더 낮게 봐야 한다
+# 매수: 모두 채운 첫날 다음 거래일 시가에 전체 돈의 20%(5종목까지). 산 값보다 20% 오르면 처음의 절반만큼 더 산다
+# 매도: 평균 산 값의 2·3·4배마다 1/4씩, 종가가 120일선 아래거나 평균 산 값보다 4% 내리면 남은 것 모두. 모두 종가로 판단해 다음 거래일 시가에
+# 그 전의 '공통점 모델'은 git 기록 57f2faa에 있다
 # =========================================================
-KEYS3 = ["일봉", "주봉", "첫날", "RSI", "볼린저", "1개월", "RS", "거래량", "SQZ일", "SQZ월", "PBR", "흑자", "파동", "그레이엄",
-         "매물대", "와이코프", "와인스타인", "갠", "캔슬림", "캔들", "패턴", "하모닉", "위험"]
-THEORY3 = ("그레이엄", "매물대", "와이코프", "와인스타인", "갠", "캔슬림", "캔들", "패턴", "하모닉")
-NEED3 = 6
+THEORY4 = ("매물대", "와이코프", "와인스타인", "갠", "캔들", "패턴", "하모닉")
+KEYS4 = KEYS + ["지수", "시장폭", "이론수"] + list(THEORY4)
+NCOND, NEED4, WIDE, SLOTS = len(KEYS) + 3, 5, 40, 5
+STOP4, ADD_AT, ADD, CUTS = .04, .20, .5, (1., 2., 3.)
 TH = ("캔들", "패턴", "매물대", "피보", "다우", "단계", "와이코프", "하모닉", "갠")  # theory.KEYS와 같은 순서
 
 
@@ -191,67 +193,105 @@ def _theory(s):
     return out
 
 
-def canslim(df, risk) -> pd.Series:
-    """카드의 캔슬림 판정(1 좋음, 0 보통, -1 나쁨)과 같은 계산"""
-    g = lambda c: pd.to_numeric(df[c], errors="coerce") if c in df else pd.Series(np.nan, index=df.index)
-    C = ((risk or {}).get("kr") or {}).get("c") or {}
-    q = [C.get(str(t)) or [None, None] for t in df["티커"]]
-    one = lambda x, t: np.where(x.notna(), t.astype(float), np.nan)
-    f = lambda i: pd.Series([float(x[i]) if len(x) > i and x[i] is not None else np.nan for x in q], index=df.index)
-    y, roe = f(1), g("ROE")
-    A = np.column_stack([one(f(0), f(0) >= 25), np.where(y.notna(), (y >= 25).astype(float), one(roe, roe >= 17)), one(g("52주고점대비"), g("52주고점대비") >= -15),
-                         one(g("OBV상태"), g("OBV상태") > 0), one(g("RS점수"), g("RS점수") >= 80), one(g("시장상승"), g("시장상승") == 1)])
-    n, k = np.nansum(A, 1), np.isfinite(A).sum(1)
-    r = n / np.maximum(k, 1)
-    return pd.Series(np.where(k < 4, np.nan, np.where(r >= .8, 1., np.where(r < .5, -1., 0.))), index=df.index)
-
-
-def add3(df, risk) -> pd.DataFrame:
-    """조건마다 1/0/-를 KEYS3 순서로 이은 '공통조건' 열을 붙인다. ETF는 비운다"""
-    df = df.copy()
-    nan = pd.Series(np.nan, index=df.index)
-    g = lambda c: pd.to_numeric(df[c], errors="coerce") if c in df else nan
-    ok = lambda x, t: pd.Series(np.where(x.notna(), t.astype(float), np.nan), index=df.index)
+def market(df, risk) -> dict:
+    """시장 조건: 지수마다 종가가 60일선 위인지, 위험 종목을 뺀 전 종목 중 60일선 위인 비율(%)"""
+    from collector import fchart
+    out = {}
+    for k in ("KOSPI", "KOSDAQ"):
+        try:
+            c = fchart(k, "day", 80)["close"].to_numpy(float)
+            out[k] = round(float(c[-1] / c[-60:].mean() - 1) * 100, 1)
+        except Exception as e:
+            print("지수 60일선 실패", k, repr(e)[:120], flush=True)
+            out[k] = None
     bad = set((((risk or {}).get("kr") or {}).get("x") or {}))
+    x = pd.to_numeric(df["MA60이격"], errors="coerce")[(df["시장"] != "ETF") & ~df["티커"].astype(str).isin(bad)].dropna()
+    out["wide"] = round(float((x > 0).mean() * 100), 1) if len(x) else None
+    return out
+
+
+def add4(df, mk) -> pd.DataFrame:
+    """'최종조건': 조건 14가지(내 조건 11 + 지수·시장폭·이론수)와 이론 7가지를 1/0/-로 이은 글자. '내조건'이 먼저 있어야 한다. ETF는 비운다"""
+    df = df.copy()
     T = [_theory(s) for s in df["이론"]] if "이론" in df else [{}] * len(df)
-    jd = lambda k: pd.Series([t[k][0] if k in t else np.nan for t in T], index=df.index)
-    no = lambda k: pd.Series([t[k][1] if k in t else np.nan for t in T], index=df.index)
-    p, eps, bps = g("종가"), g("EPS"), g("BPS")
-    both = (g("ST일") == 1) & (g("ST주") == 1)
-    first = both & (g("ST주_경과") == 0) & ((g("ST일_경과") == 0) | (g("주봉매수일") == 1))
-    fair = np.sqrt((22.5 * eps * bps).where((eps > 0) & (bps > 0)))
-    cs = canslim(df, risk)
-    P = {"일봉": ok(g("ST일"), g("ST일") == 1), "주봉": ok(g("ST주"), (g("ST주") == 1) & (g("ST주_경과") == 0)), "첫날": ok(g("ST주"), first),
-         "RSI": ok(g("RSI14"), g("RSI14") >= 65), "볼린저": ok(g("볼밴위치"), g("볼밴위치") >= 97), "1개월": ok(g("수익률1M"), g("수익률1M") >= 11),
-         "RS": ok(g("RS점수"), g("RS점수") >= 67), "거래량": ok(g("거래량비율"), g("거래량비율") >= 1.5), "SQZ일": ok(g("SQZ색"), g("SQZ색") == 2),
-         "SQZ월": ok(g("SQZ월색"), g("SQZ월색").abs() == 2), "PBR": ok(bps, (bps > 0) & (p / bps.where(bps > 0) <= 2.5)), "흑자": ok(eps, eps > 0),
-         "파동": ok(g("파동"), g("파동").isin([1, 12, 3])), "그레이엄": ok(eps + bps, fair >= p), "매물대": ok(jd("매물대"), jd("매물대") == 1),
-         "와이코프": ok(no("와이코프"), no("와이코프") == 2), "와인스타인": ok(g("와인스타인"), g("와인스타인") == 1), "갠": ok(jd("갠"), jd("갠") == 1),
-         "캔슬림": ok(cs, cs == 0), "캔들": ok(no("캔들"), no("캔들") == 0), "패턴": ok(no("패턴"), no("패턴") == 0), "하모닉": ok(no("하모닉"), no("하모닉") == 0),
-         "위험": pd.Series([float(str(t) not in bad) for t in df["티커"]], index=df.index)}
-    A = np.column_stack([P[k].to_numpy(float) for k in KEYS3])
-    etf = (df["시장"] == "ETF").to_numpy()
-    df["공통조건"] = [None if e else "".join("-" if x != x else str(int(x)) for x in a) for e, a in zip(etf, A)]
+    f = lambda k, i, v: np.array([np.nan if k not in t else float(t[k][i] == v) for t in T])
+    A = np.column_stack([f("매물대", 0, 1), f("와이코프", 1, 2), f("단계", 1, 1), f("갠", 0, 1), f("캔들", 1, 0), f("패턴", 1, 0), f("하모닉", 1, 0)])
+    n = np.nansum(A, 1)
+    ix = [(mk.get(str(m)) if str(m) in ("KOSPI", "KOSDAQ") else None) for m in df["시장"]]
+    ch = lambda x: "-" if x is None or x != x else str(int(x))
+    w = mk.get("wide")
+    out = []
+    for i, my in enumerate(df["내조건"]):
+        if not isinstance(my, str):
+            out.append(None)
+            continue
+        out.append(my + ch(None if ix[i] is None else ix[i] > 0) + ch(None if w is None else w >= WIDE) + ch(n[i] >= NEED4) + "".join(ch(x) for x in A[i]))
+    df["최종조건"] = out
     return df
 
 
-def met3(v) -> bool:
-    """'공통조건' 글자가 매수 조건을 채웠는지: 이론은 NEED3개 이상, 나머지는 모두"""
-    if not isinstance(v, str) or len(v) != len(KEYS3):
-        return False
-    d = dict(zip(KEYS3, v))
-    return all(d[k] == "1" for k in KEYS3 if k not in THEORY3) and sum(d[k] == "1" for k in THEORY3) >= NEED3
+def met4(v) -> bool:
+    return isinstance(v, str) and len(v) == len(KEYS4) and set(v[:NCOND]) == {"1"}
 
 
-def peak(df) -> pd.Series:
-    """고점 모습(PEAK): 일·주봉 슈퍼트렌드 매수, 주봉 SQZMOM 연초록, 이치모쿠 일봉 삼역호전, RS 98 이상, 1년 저점의 2.2배 이상"""
-    g = lambda c: pd.to_numeric(df[c], errors="coerce") if c in df else pd.Series(np.nan, index=df.index)
-    return (g("ST일") == 1) & (g("ST주") == 1) & (g("SQZ주색") == 2) & (g("이치모쿠일") == 1) & (g("RS점수") >= 98) & (g("저점대비") >= 120)
+def follow(p, key, o, c, fin):
+    """매매 하나를 산 날부터 끝까지 다시 따라간다. key·o·c = 일봉의 날짜(yymmdd)·시가·종가, fin = 종가가 확정된 봉 수.
+    처음 산 돈을 1로 둔다: pa 넣은 돈, go 판 돈, u 남은 수량(지금 가격을 곱하면 돈), av 평균 산 값, act 다음 시가에 할 일"""
+    for k in ("b", "bp", "av", "pa", "go", "u", "ad", "ct", "act", "x", "q", "qp", "w", "c", "r"):
+        p.pop(k, None)
+    i = np.flatnonzero(key > p["s"])
+    i = i[o[i] > 0]
+    if not len(i):
+        return p
+    i0, hf = int(i[0]), FEE / 2
+    bp = float(o[i0])
+    u0 = u = (1 - hf) / bp
+    pa, go, av, ad, ct, todo = 1., 0., bp / (1 - hf), None, [], []
+    ma = pd.Series(c).rolling(120).mean().to_numpy()
+    p.update(b=int(key[i0]), bp=bp)
+    for t in range(i0, len(c)):
+        if t > i0 and o[t] > 0:
+            for a in todo:  # 어제 종가로 정한 일을 오늘 시가에
+                if a == "더 사기":
+                    pa, u, u0, ad = pa + ADD, u + ADD * (1 - hf) / o[t], u0 + ADD * (1 - hf) / o[t], [int(key[t]), float(o[t])]
+                    av = pa / u0
+                elif a == "1/4 매도":
+                    v = min(u, u0 / 4)
+                    go, u = go + v * o[t] * (1 - hf), u - v
+                    ct.append([int(key[t]), float(o[t])])
+                else:
+                    go += u * o[t] * (1 - hf)
+                    p.update(q=int(key[t]), qp=float(o[t]), w=a)
+                    u = 0.
+            todo = []
+        if "q" in p or t >= fin:
+            break
+        g = c[t] / av - 1
+        if g <= -STOP4:
+            todo = ["손절"]
+        elif ma[t] == ma[t] and c[t] < ma[t]:
+            todo = ["120일선 아래"]
+        else:
+            todo = []
+            if len(ct) < len(CUTS) and g >= CUTS[len(ct)]:
+                todo.append("1/4 매도")
+            if ad is None and c[t] / bp - 1 >= ADD_AT:
+                todo.append("더 사기")
+        if todo and todo[0] in ("손절", "120일선 아래"):
+            p["x"] = int(key[t])
+    last = p.get("qp", float(c[-1]))
+    p.update(av=round(av, 2), pa=round(pa, 4), go=round(go, 5), u=float(f"{u:.8g}"), c=float(last), r=round(((go + u * c[-1]) / pa - 1) * 100, 1))
+    if ad:
+        p["ad"] = ad
+    if ct:
+        p["ct"] = ct
+    if todo and "q" not in p:
+        p["act"] = todo
+    return p
 
 
-def step3(L, df, bars, today, closed):
-    """공통점 모델 기록 갱신. h=1은 과거 시험으로 채운 매매"""
-    top = {str(t) for t, x in zip(df["티커"], peak(df)) if x}
+def step4(L, df, bars, today, closed):
+    """최종 모델 기록 갱신. h=1은 과거 시험의 매매, k=1은 5자리 안에서 산 것"""
     for p in L["log"]:
         if p.get("q"):
             continue
@@ -260,49 +300,40 @@ def step3(L, df, bars, today, closed):
         except Exception:
             continue
         key = np.array([ymd(x) for x in b.index])
-        o, c = b["open"].to_numpy(float), b["close"].to_numpy(float)
-        i = np.flatnonzero(key > p["s"])
-        if not len(i):
-            continue
-        if "b" not in p:
-            p.update(b=int(key[i[0]]), bp=float(o[i[0]]))
-        if closed and "x" not in p and today >= p["b"] and p["t"] in top:
-            p.update(x=today, w="고점 모습")
-        z = np.flatnonzero(key > p["x"]) if "x" in p else []
-        last = o[z[0]] if len(z) else c[-1]
-        if len(z):
-            p.update(q=int(key[z[0]]), qp=float(o[z[0]]))
-        p.update(c=float(last), r=round(float(last * (1 - FEE / 2) / (p["bp"] * (1 + FEE / 2)) - 1) * 100, 1))
-    if closed and L.get("day") != today:
-        L["day"] = today
-        held = {p["t"] for p in L["log"] if not p.get("q")}
-        s = df[np.array([met3(v) for v in df["공통조건"]], bool)].sort_values("RS점수", ascending=False)
+        follow(p, key, b["open"].to_numpy(float), b["close"].to_numpy(float), len(b) - (0 if closed or key[-1] != today else 1))
+    if closed:
+        if L.get("day") != today:
+            L.update(day=today, pon=L.get("on"))
+        s = df[np.array([met4(v) for v in df["최종조건"]], bool)].sort_values("RS점수", ascending=False)
+        L["on"] = [str(t) for t in s["티커"]]
+        if L["pon"] is None:  # 기록을 시작한 첫날: 전날 상태를 모르므로 오늘 채운 종목은 새 신호로 세지 않는다
+            L["pon"] = L["on"]
+        have = {p["t"] for p in L["log"] if not p.get("q")}
+        room = SLOTS - sum(1 for p in L["log"] if not p.get("q") and p.get("k"))
         for r in s.to_dict("records"):
-            if str(r["티커"]) not in held:
-                L["log"].append({"t": str(r["티커"]), "n": r["종목"], "s": today, "sp": r["종가"]})
-    L["log"] = L["log"][-600:]
+            t = str(r["티커"])
+            if t not in have and t not in L["pon"]:
+                L["log"].append({"t": t, "n": r["종목"], "s": today, "sp": r["종가"], "k": int(room > 0)})
+                room -= 1
+    L["log"] = L["log"][-400:]
     return L
 
 
-def update3(df, path):
+def update4(df, path):
     from pathlib import Path
 
     from collector import closed_flags, fchart
 
-    def bars(code, n=260):
+    def bars(code, n=900):
         x = fchart(code, "day", n)
         return x.set_index(pd.to_datetime(x["date"].astype(int).astype(str)))
 
     try:
         L = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:  # 처음에는 최근 6개월 과거 시험 매매로 채운다
-        L = {"log": json.loads((Path(__file__).parent / "mine3_seed.json").read_text(encoding="utf-8")), "from": ymd(datetime.now(KST))}
-    if L.get("need") != NEED3:
-        seed = json.loads((Path(__file__).parent / "mine3_seed.json").read_text(encoding="utf-8"))
-        L["log"], L["need"] = seed + [p for p in L["log"] if not p.get("h")], NEED3
-        L.pop("day", None)  # 마지막 장 마감 신호를 새 규칙으로 다시 적는다
+    except Exception:  # 처음에는 과거 시험의 매매로 채운다
+        L = {"log": json.loads((Path(__file__).parent / "mine4_seed.json").read_text(encoding="utf-8")), "from": ymd(datetime.now(KST))}
     last = bars("KOSPI", 5).index[-1]
     today, now = ymd(last), ymd(datetime.now(KST))
-    L = step3(L, df, bars, today, today < now or bool(closed_flags("kr", last)[0]))
+    L = step4(L, df, bars, today, today < now or bool(closed_flags("kr", last)[0]))
     path.write_text(json.dumps(L, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return L
