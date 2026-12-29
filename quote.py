@@ -49,6 +49,7 @@ def one(k):
             mk = mine.market(df, meta.get("risk"))
             df = mine.add4(mine.add(df, meta.get("risk")), mk)
             m["mk"] = mk
+            (OUT / "top5.json").write_text(json.dumps(mine.widget(df, mk, (meta.get("mine4") or {}).get("log") or [], meta.get("risk")), ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
         except Exception as e:
             print("내 조건 실패", repr(e)[:200], flush=True)
     df = tidy(df)

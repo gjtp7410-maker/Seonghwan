@@ -337,3 +337,33 @@ def update4(df, path):
     L = step4(L, df, bars, today, today < now or bool(closed_flags("kr", last)[0]))
     path.write_text(json.dumps(L, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return L
+
+
+NAMES4 = ("일봉 매수", "주봉 매수", "월봉 연초록", "시가총액", "위험", "흔들림", "당일 상승", "120일선 거리", "RS", "9·1운", "값 묶임", "지수 60일선", "시장 40%", "이론")
+
+
+def widget(df, mk, log, risk) -> dict:
+    """아이폰 위젯이 읽는 top5.json. 카드의 국내 TOP 5(web/index.html의 L·nwHeld·nwNear)와 같은 종목을 같은 차례로 담는다"""
+    bad = set((((risk or {}).get("kr") or {}).get("x") or {}))
+    num = lambda v: float(v) if isinstance(v, (int, float, np.number)) and v == v else None
+    R = [r for r in df.to_dict("records") if isinstance(r.get("최종조건"), str)]
+    allr = {str(r["티커"]): r for r in df.to_dict("records")}
+    rs = lambda r: -(num(r.get("RS점수")) or 0)
+    miss = lambda r, skip=(): [i for i, x in enumerate(r["최종조건"][:NCOND]) if x != "1" and i not in skip]
+    base = lambda r, k: {"k": k, "t": str(r["티커"]), "n": r["종목"], "p": num(r["종가"])}
+    rows = [base(r, "buy") for r in sorted((r for r in R if not miss(r) and str(r["티커"]) not in bad), key=rs)[:5]]
+    got = {x["t"] for x in rows}
+    for p in sorted((p for p in log if not p.get("q") and p.get("k") and p["t"] in allr and p["t"] not in got), key=lambda p: -p["s"])[:5]:
+        r = allr[p["t"]]
+        x = {**base(r, "hold"), "s": int(p["s"])}
+        if p.get("b") and x["p"]:
+            d = num(r.get("MA120이격"))
+            x["r"] = round(((p["go"] + p["u"] * x["p"] * (1 - FEE / 2)) / p["pa"] - 1) * 100, 1)
+            x["out"] = round(max(p["av"] * (1 - STOP4), x["p"] / (1 + d / 100) if d is not None else 0))
+            x["act"] = p.get("act") or []
+        rows.append(x)
+    near = [r for r in R if miss(r) and len(miss(r, (11, 12))) <= 2 and r["최종조건"][0] == r["최종조건"][1] == r["최종조건"][9] == "1" and str(r["티커"]) not in bad]
+    near.sort(key=lambda r: (len(miss(r, (11, 12))), len(miss(r)), rs(r)))
+    rows += [{**base(r, "near"), "m": [NAMES4[i] for i in miss(r)]} for r in near[:5]]
+    done = sorted((p for p in log if p.get("q")), key=lambda p: p["s"])[-20:]
+    return {"at": datetime.now(KST).isoformat(timespec="seconds"), "mk": mk, "rows": rows, "log": [{"s": int(p["s"]), "r": num(p["r"]), "h": int(bool(p.get("h")))} for p in done]}
