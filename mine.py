@@ -170,11 +170,13 @@ def update(df, path):
 
 # =========================================================
 # 공통점 모델 (국내 TOP 5, 2026-12-29 사용자가 정함): 6/19 뒤 일·주봉 슈퍼트렌드 매수 신호가 나고 50% 넘게 오른 30개가 신호 난 날 함께 보인 모습
-# 매수: KEYS3을 모두 채운 종목을 다음 거래일 시가에. 매도: 그 30개가 최고점에서 함께 보인 모습(PEAK)이 되면 다음 거래일 시가에. 손절은 없다
+# 매수: KEYS3을 채운 종목을 다음 거래일 시가에. 유명 이론 9가지(THEORY3)는 NEED3개 이상, 나머지는 모두 (12/29 밤 사용자가 9개 모두 → 6개로 낮춤). 매도: 그 30개가 최고점에서 함께 보인 모습(PEAK)이 되면 다음 거래일 시가에. 손절은 없다
 # 그 전의 '새 모델'은 git 기록 e74d22f에 있다
 # =========================================================
 KEYS3 = ["일봉", "주봉", "첫날", "RSI", "볼린저", "1개월", "RS", "거래량", "SQZ일", "SQZ월", "PBR", "흑자", "파동", "그레이엄",
          "매물대", "와이코프", "와인스타인", "갠", "캔슬림", "캔들", "패턴", "하모닉", "위험"]
+THEORY3 = ("그레이엄", "매물대", "와이코프", "와인스타인", "갠", "캔슬림", "캔들", "패턴", "하모닉")
+NEED3 = 6
 TH = ("캔들", "패턴", "매물대", "피보", "다우", "단계", "와이코프", "하모닉", "갠")  # theory.KEYS와 같은 순서
 
 
@@ -233,6 +235,14 @@ def add3(df, risk) -> pd.DataFrame:
     return df
 
 
+def met3(v) -> bool:
+    """'공통조건' 글자가 매수 조건을 채웠는지: 이론은 NEED3개 이상, 나머지는 모두"""
+    if not isinstance(v, str) or len(v) != len(KEYS3):
+        return False
+    d = dict(zip(KEYS3, v))
+    return all(d[k] == "1" for k in KEYS3 if k not in THEORY3) and sum(d[k] == "1" for k in THEORY3) >= NEED3
+
+
 def peak(df) -> pd.Series:
     """고점 모습(PEAK): 일·주봉 슈퍼트렌드 매수, 주봉 SQZMOM 연초록, 이치모쿠 일봉 삼역호전, RS 98 이상, 1년 저점의 2.2배 이상"""
     g = lambda c: pd.to_numeric(df[c], errors="coerce") if c in df else pd.Series(np.nan, index=df.index)
@@ -266,11 +276,11 @@ def step3(L, df, bars, today, closed):
     if closed and L.get("day") != today:
         L["day"] = today
         held = {p["t"] for p in L["log"] if not p.get("q")}
-        s = df[np.array([isinstance(v, str) and set(v) == {"1"} for v in df["공통조건"]], bool)].sort_values("RS점수", ascending=False)
+        s = df[np.array([met3(v) for v in df["공통조건"]], bool)].sort_values("RS점수", ascending=False)
         for r in s.to_dict("records"):
             if str(r["티커"]) not in held:
                 L["log"].append({"t": str(r["티커"]), "n": r["종목"], "s": today, "sp": r["종가"]})
-    L["log"] = L["log"][-300:]
+    L["log"] = L["log"][-600:]
     return L
 
 
@@ -287,6 +297,10 @@ def update3(df, path):
         L = json.loads(path.read_text(encoding="utf-8"))
     except Exception:  # 처음에는 최근 6개월 과거 시험 매매로 채운다
         L = {"log": json.loads((Path(__file__).parent / "mine3_seed.json").read_text(encoding="utf-8")), "from": ymd(datetime.now(KST))}
+    if L.get("need") != NEED3:
+        seed = json.loads((Path(__file__).parent / "mine3_seed.json").read_text(encoding="utf-8"))
+        L["log"], L["need"] = seed + [p for p in L["log"] if not p.get("h")], NEED3
+        L.pop("day", None)  # 마지막 장 마감 신호를 새 규칙으로 다시 적는다
     last = bars("KOSPI", 5).index[-1]
     today, now = ymd(last), ymd(datetime.now(KST))
     L = step3(L, df, bars, today, today < now or bool(closed_flags("kr", last)[0]))

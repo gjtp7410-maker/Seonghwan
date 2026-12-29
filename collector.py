@@ -761,8 +761,8 @@ def main(targets):
                     df = mine.add3(df, meta.get("risk"))
                     L3 = mine.update3(df, DATA / "mine3.json")
                     meta.pop("mine2", None)
-                    meta["mine3"] = {"from": L3.get("from"), "log": L3["log"][-80:]}
-                    log(f"  공통점 모델: 모두 충족 {(df['공통조건'].fillna('0').str.count('1') == len(mine.KEYS3)).sum()}개, 기록 {len(L3['log'])}개")
+                    meta["mine3"] = {"from": L3.get("from"), "log": L3["log"][-250:]}
+                    log(f"  공통점 모델: 모두 충족 {df['공통조건'].map(mine.met3).sum()}개, 기록 {len(L3['log'])}개")
                     log(f"  내 조건: 모두 충족 {(df['내조건'].fillna('0').str.count('1') == len(mine.KEYS)).sum()}개, 기록 {len(L['log'])}개")
                 except Exception as e:
                     log("  내 조건 실패:", repr(e)[:300])
