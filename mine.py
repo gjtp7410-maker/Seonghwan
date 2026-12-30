@@ -172,15 +172,15 @@ def update(df, path):
 # 최종 모델 (국내 TOP 5와 매매 필터, 2026-12-30 사용자가 확정): 내 조건 11가지 + 지수 60일선 + 시장 40% + 유명 이론 7가지 중 5가지
 # 과거 시험(2017.4~2026.12, 5종목, 신호 날 시총 기준): 연 +29%, 최대 하락 -11%, 31번 매수 17번 손실. 많은 조합 가운데 고른 것이라 실제는 더 낮게 봐야 한다
 # 매수: 모두 채운 첫날 다음 거래일 시가에 전체 돈의 20%(5종목까지). 산 값보다 20% 오르면 처음의 절반만큼 더 산다
-# 매도: 평균 산 값의 2·3·4배마다 1/4씩. 종가가 120일선 아래거나, 평균 산 값보다 4% 내리고 일봉 슈퍼트렌드도 매도거나, 10% 내리면 남은 것 모두. 모두 종가로 판단해 다음 거래일 시가에
+# 매도: 평균 산 값의 2·3·4배마다 1/4씩. 평균 산 값보다 4% 내리면 절반(한 번만). 종가가 120일선 아래거나, 4% 내리고 일봉 슈퍼트렌드도 매도거나, 10% 내리면 남은 것 모두. 모두 종가로 판단해 다음 거래일 시가에
 # 그 전의 '공통점 모델'은 git 기록 57f2faa에 있다
 # =========================================================
 THEORY4 = ("매물대", "와이코프", "와인스타인", "갠", "캔들", "패턴", "하모닉")
 KEYS4 = KEYS + ["지수", "시장폭", "이론수"] + list(THEORY4)
 NCOND, NEED4, WIDE, SLOTS = len(KEYS) + 3, 5, 40, 5
-STOP4, HARD4, ADD_AT, ADD, CUTS = .04, .10, .20, .5, (1., 2., 3.)  # 손절: 4% 내리고 일봉도 매도, 또는 10% 내림
-LOG4 = 2  # 매도 규칙이 바뀌면 올린다(기록을 새 과거 시험부터 다시 채운다)
-RULE = {"fee": FEE, "stop": HARD4, "soft": STOP4, "ma": 120, "trail": None}  # 시장별 매도 규칙(미국·코인은 model.py)
+STOP4, HARD4, ADD_AT, ADD, CUTS = .04, .10, .20, .5, (1., 2., 3.)  # 손절: 4% 내리면 절반, 4% 내리고 일봉도 매도거나 10% 내리면 모두
+LOG4 = 3  # 매도 규칙이 바뀌면 올린다(기록을 새 과거 시험부터 다시 채운다)
+RULE = {"fee": FEE, "stop": HARD4, "soft": STOP4, "half": .5, "ma": 120, "trail": None}  # 시장별 매도 규칙(미국·코인은 model.py)
 TH = ("캔들", "패턴", "매물대", "피보", "다우", "단계", "와이코프", "하모닉", "갠")  # theory.KEYS와 같은 순서
 
 
@@ -239,7 +239,7 @@ def met4(v) -> bool:
 def follow(p, key, o, c, fin, R=RULE, ma=None, weak=None, st=None):
     """매매 하나를 산 날부터 끝까지 다시 따라간다. key·o·c = 일봉의 날짜(yymmdd)·시가·종가, fin = 종가가 확정된 봉 수.
     R = 매도 규칙, ma = 이동평균(없으면 여기서 계산), weak = 시장이 약해 모두 파는 날, st = 일봉 슈퍼트렌드(1 매수, -1 매도). 처음 산 돈을 1로 둔다: pa 넣은 돈, go 판 돈, u 남은 수량(지금 가격을 곱하면 돈), av 평균 산 값, act 다음 시가에 할 일"""
-    for k in ("b", "bp", "av", "pa", "go", "u", "ad", "ct", "act", "x", "q", "qp", "w", "c", "r", "tl"):
+    for k in ("b", "bp", "av", "pa", "go", "u", "ad", "ct", "act", "x", "q", "qp", "w", "c", "r", "tl", "hc"):
         p.pop(k, None)
     i = np.flatnonzero(key > p["s"])
     i = i[o[i] > 0]
@@ -248,7 +248,7 @@ def follow(p, key, o, c, fin, R=RULE, ma=None, weak=None, st=None):
     i0, hf = int(i[0]), R["fee"] / 2
     bp = float(o[i0])
     u0 = u = (1 - hf) / bp
-    pa, go, av, ad, ct, todo = 1., 0., bp / (1 - hf), None, [], []
+    pa, go, av, ad, ct, hc, todo = 1., 0., bp / (1 - hf), None, [], None, []
     ma = pd.Series(c).rolling(R["ma"]).mean().to_numpy() if ma is None else ma
     hi = bp
     p.update(b=int(key[i0]), bp=bp)
@@ -262,6 +262,13 @@ def follow(p, key, o, c, fin, R=RULE, ma=None, weak=None, st=None):
                     v = min(u, u0 / 4)
                     go, u = go + v * o[t] * (1 - hf), u - v
                     ct.append([int(key[t]), float(o[t])])
+                    if u <= u0 * 1e-6:  # 반 손절 뒤에는 나눠 파는 것만으로 다 팔릴 수 있다
+                        p.update(q=int(key[t]), qp=float(o[t]), w="나눠 팔기 끝")
+                        u = 0.
+                        break
+                elif a == "반 손절":
+                    v = min(u, u0 * R["half"])
+                    go, u, hc = go + v * o[t] * (1 - hf), u - v, [int(key[t]), float(o[t])]
                 else:
                     go += u * o[t] * (1 - hf)
                     p.update(q=int(key[t]), qp=float(o[t]), w=a)
@@ -278,6 +285,8 @@ def follow(p, key, o, c, fin, R=RULE, ma=None, weak=None, st=None):
             todo = [out]
         else:
             todo = []
+            if R.get("half") and hc is None and g <= -R["soft"]:
+                todo.append("반 손절")
             if len(ct) < len(CUTS) and g >= CUTS[len(ct)]:
                 todo.append("1/4 매도")
             if ad is None and c[t] / bp - 1 >= ADD_AT:
@@ -290,6 +299,8 @@ def follow(p, key, o, c, fin, R=RULE, ma=None, weak=None, st=None):
         p["ad"] = ad
     if ct:
         p["ct"] = ct
+    if hc:
+        p["hc"] = hc
     if R["trail"] and "q" not in p and hi >= av * (1 + R["trail"][1]):
         p["tl"] = float(f"{hi * (1 - R['trail'][0]):.6g}")  # 고점을 따라 올라온 매도선
     if todo and "q" not in p:
@@ -367,7 +378,9 @@ def widget(df, mk, log, risk) -> dict:
         if p.get("b") and x["p"]:
             d = num(r.get("MA120이격"))
             x["r"] = round(((p["go"] + p["u"] * x["p"] * (1 - FEE / 2)) / p["pa"] - 1) * 100, 1)
-            x["out"] = round(max(p["av"] * (1 - (HARD4 if r.get("ST일") == 1 else STOP4)), x["p"] / (1 + d / 100) if d is not None else 0))
+            full = max(p["av"] * (1 - (HARD4 if r.get("ST일") == 1 else STOP4)), x["p"] / (1 + d / 100) if d is not None else 0)
+            x["half"] = int(not p.get("hc") and p["av"] * (1 - STOP4) > full)  # 1이면 out은 절반만 파는 선
+            x["out"] = round(p["av"] * (1 - STOP4) if x["half"] else full)
             x["act"] = p.get("act") or []
         rows.append(x)
     done = sorted((p for p in log if p.get("q")), key=lambda p: p["s"])[-20:]
