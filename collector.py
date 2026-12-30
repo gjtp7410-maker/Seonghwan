@@ -247,7 +247,7 @@ def kr_naver() -> pd.DataFrame:
                 out.update({
                     "수익률1M": ret(21), "수익률3M": ret(63), "수익률12M": ret(250),
                     "RSI14": rsi(c),
-                    "MA20이격": (last / c[-20:].mean() - 1) * 100,
+                    "_종가": last, "MA20이격": (last / c[-20:].mean() - 1) * 100,
                     "MA60이격": (last / c[-60:].mean() - 1) * 100 if len(c) >= 60 else np.nan,
                     "MA120이격": (last / c[-120:].mean() - 1) * 100 if len(c) >= 120 else np.nan,
                 })
@@ -507,6 +507,7 @@ def us_signals(tickers) -> pd.DataFrame:
         except Exception:
             pass
         try:
+            row["_종가"] = last
             row["MA120이격"] = (last / c[-120:].mean() - 1) * 100 if len(c) >= 120 else np.nan
             row.update(model.raw(d, frames["1wk"].get(t), "us"))
         except Exception:
@@ -645,6 +646,7 @@ def crypto_binance() -> pd.DataFrame:
                 out.update(scorecard(d, w, m, "crypto"))
                 out.update(total.base(d, 365))
                 out.update(theory.fields(d, 365))
+                out["_종가"] = last
                 out["MA60이격"] = (last / c[-60:].mean() - 1) * 100 if len(c) >= 60 else np.nan
                 out.update(model.raw(d, w, "crypto"))
             except Exception:
@@ -748,6 +750,12 @@ def main(targets):
                 (DATA / f"peaks_{key}.json").write_text(json.dumps(pk, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
                 df = df.drop(columns="_고점")
             df = found_at(df, key)
+            if "_종가" in df:  # 시세 목록과 일봉을 받은 때가 달라 가격이 다르면, 이동평균선 자리가 맞도록 이격을 고친다
+                k = pd.to_numeric(df["현재가" if key == "crypto" else "종가"], errors="coerce") / df["_종가"]
+                for c in ("MA60이격", "MA120이격"):
+                    if c in df:
+                        df[c] = ((1 + df[c] / 100) * k.where(k.between(.5, 2), 1.) - 1) * 100
+                df = df.drop(columns="_종가")
             try:  # 종합 점수와, 총점이 80을 넘은 날 기록
                 try:
                     j = json.loads((DATA / f"{key}.json").read_text(encoding="utf-8"))
