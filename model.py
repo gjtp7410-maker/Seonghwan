@@ -1,7 +1,7 @@
 """미국·코인 최종 모델 (2026-12-30). 국내 최종 모델(mine.py)의 틀을 시장에 맞게 바꾸고 과거 자료로 시험해 정했다
 미국  과거 시험 2013.6~2026.12, 5종목: 연 +28%, 최대 하락 -19%, 212번 매수. 종목을 무작위로 반만 쓰면 가운데 값이 연 +16%, -30%라 운이 섞여 있다. 같은 때 SPY는 연 +14%, -34%
-코인  9운 이괘(☲: 불·빛·화면·정보·꾸밈·유행·가상)에 맞는 AI, 밈, 게임·NFT, 팬·콘텐츠 코인만 산다. 디파이·스테이블·결제·메인넷·인프라는 뺀다
-      과거 시험 2019.1~2026.12, 5종목(상장폐지된 코인 포함): 연 +16%, 최대 하락 -20%, 20번 매수(종목을 반만 쓰면 연 +8%). 같은 규칙으로 모든 코인을 사면 연 +19%, -47%. 비트코인은 연 +38%, -77%
+코인  과거 시험 2019.1~2026.12, 5종목(상장폐지된 코인 포함): 연 +26%, 최대 하락 -24%, 35번 매수(종목을 반만 쓰면 연 +13%). 같은 때 비트코인은 연 +38%, -77%
+      9운 이괘에 맞는 코인만 사는 모델도 시험했지만(연 +16%, -20%, 20번) 쓰지 않는다. 종류는 표시만 한다
 매수: 조건을 모두 채운 종목 중 RS가 높은 순서로, 빈자리(5개)만큼 다음 봉 시가에 20%씩. 20% 오르면 처음의 절반만큼 더 산다
 매도: 평균 산 값의 2·3·4배마다 1/4씩. 손절, 이동평균선 이탈, 고점에서 떨어짐(코인은 비트코인 120일선 이탈도)이면 남은 것 모두
 미국 신호는 마지막 봉(장중이면 지금 값), 코인 신호는 마지막으로 마감된 일봉(한국 오전 9시 마감)으로 판단한다
@@ -20,7 +20,7 @@ from mine import SLOTS, _theory, follow, week_age, ymd
 NC = 10  # 앞의 조건 수. 그 뒤에 이론 7가지가 붙는다
 M = {
     "us": {"n": 260, "ix": 100, "wide": 40, "need": 3, "week": 16, "rule": {"fee": .001, "stop": .10, "ma": 120, "trail": (.15, .20)}},
-    "crypto": {"v": 2, "n": 210, "ix": 120, "wide": 40, "need": 4, "week": 61, "rule": {"fee": .002, "stop": .20, "ma": 60, "trail": (.25, .30)}},
+    "crypto": {"v": 3, "n": 210, "ix": 120, "wide": 40, "need": 4, "week": 61, "rule": {"fee": .002, "stop": .20, "ma": 60, "trail": (.25, .30)}},
 }
 K9 = {"AI": {"AI"}, "밈": {"Meme"}, "게임·NFT": {"Gaming", "NFT"}, "팬·콘텐츠": {"fan_token"}}  # 이괘에 맞는 바이낸스 분류
 K0 = {"주식 토큰": {"bStocks"}, "스테이블": {"stablecoin"}, "디파이": {"defi"}, "결제": {"Payments"}, "실물자산": {"RWA"}, "저장": {"storage-zone"}, "메인넷": {"Layer1_Layer2", "pos", "mining-zone"}, "인프라": {"Infrastructure"}}
@@ -98,8 +98,7 @@ def market(df, key, s=None) -> dict:
     if key == "us":
         d60 = d60[pd.to_numeric(df["시총_백만달러"], errors="coerce").rank(ascending=False) <= 3000]
     d60 = d60.dropna()
-    return {"ix": round(float(s.iloc[-1] / s.iloc[-k:].mean() - 1) * 100, 1), "wide": round(float((d60 > 0).mean() * 100), 1) if len(d60) else None,
-            **({"ix50": round(float(s.iloc[-1] / s.iloc[-50:].mean() - 1) * 100, 1)} if key == "crypto" else {})}
+    return {"ix": round(float(s.iloc[-1] / s.iloc[-k:].mean() - 1) * 100, 1), "wide": round(float((d60 > 0).mean() * 100), 1) if len(d60) else None}
 
 
 def add(df, key, mk, risk) -> pd.DataFrame:
@@ -128,15 +127,12 @@ def add(df, key, mk, risk) -> pd.DataFrame:
             read = lambda p: json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
             G, B = read(here / "luck_crypto.json"), read(Path("data") / "coin_tag.json")
             df["운"] = [coin_kind(str(b), B.get(str(b)), G.get(str(b))) for b in df["코인"]]
-            nine = df["운"].str.startswith("9:").to_numpy()
+            new = ((D >= 0) & (D < 21) & (W >= 1) & (W <= 21)) | ((W >= 1) & (W <= 60) & (((D >= 0) & (D <= 1)) | ((D >= 0) & (X["돌파"] == 1))))
             own = ~df["코인"].astype(str).isin(SAME).to_numpy()
-            C = [(D >= 0) & (D <= 1) & (W >= 1) & (W <= 60), nine, (X["거래대금"] >= 1) & own, safe, X["MA120"] > 0, X["묶임폭"] >= 3, np.array([x[:1] == "1" for x in th])]
+            C = [new, (rs >= 70), (X["거래대금"] >= 1) & own] + tail
     ch = lambda v: "-" if v is None else str(int(v))
     ix, wide = mk.get("ix"), mk.get("wide")
-    if key == "us":
-        m = ch(None if ix is None else ix > 0) + ch(None if wide is None else wide >= P["wide"])
-    else:
-        m = ch(None if mk.get("ix50") is None else mk["ix50"] > 0) + ch(None if ix is None else ix > 0)
+    m = ch(None if ix is None else ix > 0) + ch(None if wide is None else wide >= P["wide"])
     df["최종조건"] = ["".join(str(int(c[i])) for c in C) + m + str(int(n[i] >= P["need"])) + th[i] if ok[i] else None for i in range(len(df))]
     return df
 
