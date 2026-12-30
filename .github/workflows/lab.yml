@@ -4,28 +4,14 @@ permissions: {contents: write}
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        s: [us-0-12, us-1-12, us-2-12, us-3-12, us-4-12, us-5-12, us-6-12, us-7-12, us-8-12, us-9-12, us-10-12, us-11-12, crypto-0-2, crypto-1-2]
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip, cache-dependency-path: requirements-collector.txt}
       - run: pip install -q -r requirements-collector.txt numba
-      - run: python -u mx.py ${{ matrix.s }}
-      - uses: actions/upload-artifact@v4
-        with: {name: "g-${{ matrix.s }}", path: "out.npz"}
-  agg:
-    needs: t
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/download-artifact@v4
-        with: {path: g}
+      - run: python -u ind.py
       - run: |
-          mkdir /tmp/out && for d in g/*/; do n=$(basename $d); split -b 45M $d/out.npz /tmp/out/$n.; done; cd /tmp/out && ls -la
-          git init -q -b lab-mx-out && git config user.name bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm mx
-          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-mx-out
+          mkdir /tmp/out && cp ind.json /tmp/out/ && cd /tmp/out
+          git init -q -b lab-ind-out && git config user.name bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm ind
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-ind-out
