@@ -260,7 +260,7 @@ def kr_naver() -> pd.DataFrame:
                 w_, w = w, w.tail(200)  # 보조 신호의 레인지필터만 시험과 같은 길이를 쓴다
                 wc = week_closed("kr", d.index[-1])
                 out.update(signals(d, w, m, wc))
-                out["_고점"] = peak_steps(d)
+                out["_고점"], out["_차트"] = peak_steps(d), chart_code(d)
                 out.update(ichi_extras(d, w, wc))
                 out.update(mine.base(d, w, out.get("ST주"), out.get("ST주_경과")))
                 out["보조"] = mine.aux(d, w_, m, out.get("ST주"), out.get("SQZ월색"))
@@ -502,7 +502,7 @@ def us_signals(tickers) -> pd.DataFrame:
         try:
             w, m, wc = frames["1wk"].get(t), frames["1mo"].get(t), week_closed("us", d.index[-1])
             row.update(signals(d, w, m, wc))
-            row["_고점"] = peak_steps(d)
+            row["_고점"], row["_차트"] = peak_steps(d), chart_code(d)
             row.update(ichi_extras(d, w, wc))
             row.update(entry(d, w, m))
             row.update(stock_rule("us", d, w, m))
@@ -641,7 +641,7 @@ def crypto_binance() -> pd.DataFrame:
             try:
                 w, m = klines(sym, "1w", 200), klines(sym, "1M", 120)
                 out.update(signals(d, w, m))
-                out["_고점"] = peak_steps(d)
+                out["_고점"], out["_차트"] = peak_steps(d), chart_code(d)
                 out.update(ichi_extras(d, w))
                 out.update(entry(d, w, m))
                 out.update(levels(d, False))
@@ -735,6 +735,22 @@ def found_at(df, key):
     return df
 
 
+def chart_code(d, n=120):
+    """카드의 작은 차트: '마지막 날짜(yymmdd),최저,최고,값들'. 값은 종가를 최저~최고 사이 0~1295로 바꿔 두 글자(36진수)로 적는다"""
+    try:
+        s = d["close"].dropna().tail(n)
+        if len(s) < 20:
+            return None
+        c, lo, hi = s.to_numpy(float), float(s.min()), float(s.max())
+        D = "0123456789abcdefghijklmnopqrstuvwxyz"
+        v = np.rint((c - lo) / ((hi - lo) or 1) * 1295).astype(int)
+        t = d["date"].iloc[-1] if "date" in getattr(d, "columns", []) else s.index[-1]
+        t = f"{pd.Timestamp(str(int(t))) if isinstance(t, (int, np.integer, float)) else pd.Timestamp(t):%y%m%d}"
+        return f"{t},{lo:.6g},{hi:.6g}," + "".join(D[x // 36] + D[x % 36] for x in v)
+    except Exception:
+        return None
+
+
 def main(targets):
     meta_path = DATA / "meta.json"
     try:
@@ -749,6 +765,12 @@ def main(targets):
             df, src = fn()
             if "_고점" in df:  # 산 날짜 이후 최고 종가용 기록은 따로 저장 (카드의 보유 탭에서만 읽음)
                 pk = df.dropna(subset=["_고점"]).set_index("티커")["_고점"].to_dict()
+                if "_차트" in df:  # 카드의 작은 차트. 미국은 파일이 커져서 시총 10억 달러 이상만
+                    x = df.dropna(subset=["_차트"])
+                    if key == "us":
+                        x = x[pd.to_numeric(x["시총_백만달러"], errors="coerce") >= 1000]
+                    pk["_c"] = x.set_index("티커")["_차트"].to_dict()
+                    df = df.drop(columns="_차트")
                 (DATA / f"peaks_{key}.json").write_text(json.dumps(pk, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
                 df = df.drop(columns="_고점")
             df = found_at(df, key)

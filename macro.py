@@ -15,7 +15,7 @@ Y = [("환율", "원/달러", "KRW=X", 1, "원"), ("환율", "달러인덱스", 
      ("해외", "나스닥100 선물", "NQ=F", 0, ""), ("해외", "S&P500 선물", "ES=F", 0, ""), ("해외", "반도체지수", "^SOX", 0, ""),
      ("해외", "VIX 공포지수", "^VIX", 1, ""), ("해외", "니케이225", "^N225", 0, ""), ("해외", "한국 ETF(EWY)", "EWY", 2, "달러"),
      ("원자재", "금", "GC=F", 0, "달러"), ("원자재", "은", "SI=F", 2, "달러"), ("원자재", "WTI 유가", "CL=F", 2, "달러"), ("원자재", "구리", "HG=F", 2, "달러"),
-     ("금리", "미국 10년", "^TNX", 2, "%"), ("금리", "미국 2년", "2YY=F", 2, "%")]
+     ("금리", "미국 10년", "^TNX", 2, "%"), ("금리", "미국 2년", "2Y", 2, "%")]
 
 
 def tile(k, n, s, dg, u, rate=False):
@@ -31,15 +31,42 @@ def tile(k, n, s, dg, u, rate=False):
 
 
 def yahoo(sym):
+    import time
+
     import yfinance as yf
-    s = yf.Ticker(sym).history(period="4mo", interval="1d")["Close"]
+    for i in range(4):  # 여러 개를 함께 받으면 야후 시간대 저장 파일이 잠깐 잠긴다
+        try:
+            s = yf.Ticker(sym).history(period="4mo", interval="1d")["Close"].dropna()
+            if len(s) >= 5 or i == 3:
+                break
+        except Exception:
+            if i == 3:
+                raise
+        time.sleep(1 + 2 * i)
     s.index = s.index.tz_localize(None).normalize()
     return s
 
 
+def two_year():
+    """미국 2년 국채 금리 (미국 재무부 자료, 하루 늦음)"""
+    import io
+
+    from collector import get
+    y = datetime.now(KST).year
+    L = []
+    for a in (y - 1, y):
+        try:
+            t = get(f"https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/{a}/all", params={"type": "daily_treasury_yield_curve", "field_tdr_date_value": a, "page": "", "_format": "csv"}, retries=2, timeout=15).text
+            d = pd.read_csv(io.StringIO(t))
+            L.append(pd.Series(d["2 Yr"].astype(float).to_numpy(), index=pd.to_datetime(d["Date"])))
+        except Exception as e:
+            print("재무부", a, repr(e)[:100], flush=True)
+    return pd.concat(L).sort_index().tail(80)
+
+
 def one(a):
     k, n, sym, dg, u = a
-    s = yahoo(sym)
+    s = two_year() if sym == "2Y" else yahoo(sym)
     if sym == "JPYKRW=X":
         s = s * 100
     return tile(k, n, s, dg, u, rate=k == "금리"), s
@@ -91,7 +118,7 @@ def build():
     with ThreadPoolExecutor(8) as p:
         list(p.map(run, jobs))
     T = ([got["fut"]] if "fut" in got else []) + [got[("y", i)][0] for i in range(len(Y)) if ("y", i) in got]
-    a, b = (next((got[("y", i)][1] for i, x in enumerate(Y) if x[2] == s and ("y", i) in got), None) for s in ("^TNX", "2YY=F"))
+    a, b = (next((got[("y", i)][1] for i, x in enumerate(Y) if x[2] == s and ("y", i) in got), None) for s in ("^TNX", "2Y"))
     if a is not None and b is not None:  # 장단기 금리차 = 10년 - 2년 (둘 다 있는 날만)
         s = pd.concat([a, b], axis=1).dropna()
         try:
