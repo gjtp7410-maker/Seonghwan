@@ -11,7 +11,7 @@ o={};bad=[]
 for no,g in G.items():
     for n,L in g.items():
         for i in L:
-            c=0;off=0
+            c=0;off=0;i=i.replace(" - ","—")
             while True:
                 r=None
                 for a in range(3):
