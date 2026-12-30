@@ -786,6 +786,9 @@ def main(targets):
                         L5 = mine.update5(df, DATA / "mine5.json")
                         meta["mine5"] = {"from": L5.get("from"), "on": L5.get("on"), "log": L5["log"][-200:]}
                         log(f"  보조 신호: 모두 충족 {len(L5.get('on') or [])}개, 기록 {len(L5['log'])}개")
+                        L6 = mine.update6(df, DATA / "mine6.json")
+                        meta["mine6"] = {"from": L6.get("from"), "on": L6.get("on"), "log": L6["log"][-200:]}
+                        log(f"  보조 모델 2: 모두 충족 {len(L6.get('on') or [])}개, 기록 {len(L6['log'])}개")
                     except Exception as e:
                         log("  보조 신호 실패:", repr(e)[:200])
                     log(f"  내 조건: 모두 충족 {(df['내조건'].fillna('0').str.count('1') == len(mine.KEYS)).sum()}개, 기록 {len(L['log'])}개")
