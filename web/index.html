@@ -1065,7 +1065,7 @@ function stoBox(r) {
   return `<div class="sto"><div class="sth"><b>스토캐스틱</b><span class="${c}">${t}</span></div><div class="stg">${cell('단기', a[0])}${cell('중기', a[1])}${cell('장기', a[2])}</div>
     <p class="hint">단기 5일, 중기 10일, 장기 20일 기준이에요. 국내 종목 8년 시험에서 이 신호만으로 사고팔면 손해였으니 참고로만 보세요.</p></div>`;
 }
-function board(r) {
+function board(r, top) {
   const has = k => r[k] != null && !Number.isNaN(r[k]);
   // 1) 일·주·월 신호표
   const ichi = v => v === 1 ? ['lime', 1, '좋음'] : v === 0 ? ['', 0, '중간'] : v === -1 ? ['red', 1, '구름 아래'] : null;
@@ -1090,7 +1090,7 @@ function board(r) {
   if (r['정배열'] === 1) x.push('<span class="pc"><b class="lime">▲ 이평선 정배열</b></span>');
   if (r['SQZ상태'] === 1) x.push('<span class="pc"><b>스퀴즈 중</b> (곧 크게 움직일 수 있음)</span>');
   if (!mx && !gs) return '';
-  return `${stoBox(r)}<div class="bd">${mx ? `<div class="mx"><div class="mxr h"><span></span><small>일봉</small><small>주봉</small><small>월봉</small></div>${mx}</div>` : ''}
+  return `${top ? '' : stoBox(r)}<div class="bd">${mx ? `<div class="mx"><div class="mxr h"><span></span><small>일봉</small><small>주봉</small><small>월봉</small></div>${mx}</div>` : ''}
     ${gs ? `<div class="ggs">${gs}</div>` : ''}
     ${ma.length ? `<div class="grp">가격이 이동평균선보다</div><div class="pcs">${ma.join('')}</div>` : ''}${x.length ? `<div class="pcs" style="margin-top:6px">${x.join('')}</div>` : ''}</div>`;
 }
@@ -1578,11 +1578,12 @@ function openSheet(r) {
     ${goldBox(r)}${riskBox(r)}
     ${nwList(r)}${myBox(r)}${totalBox(r, S.m)}${scoreBox(r, S.m)}${themeLine(r)}
     ${verdict(r)}
+    ${stoBox(r)}
     ${sellPlan(r, r[cfg.price], S.m)}
     ${cwNote(r, r[cfg.price], S.m)}
     ${waveBox(r, r[cfg.price], S.m)}
     ${theoryBox(r, r[cfg.price], S.m)}
-    ${board(r)}
+    ${board(r, 1)}
     ${S.m === 'crypto' && r['ST1시간'] != null ? `<div class="pcs" style="margin-top:8px">${[['1시간봉', 'ST1시간'], ['4시간봉', 'ST4시간']].filter(x => r[x[1]]).map(([n, k]) => `<span class="pc">${n} <b class="${r[k] === 1 ? 'lime' : 'red'}">${r[k] === 1 ? '▲ 매수' : '▼ 매도'}</b></span>`).join('')}${r['SQZ1시간색'] ? `<span class="pc">1시간 SQZMOM <b class="${sqBox(r['SQZ1시간색'])[0]}">${sqBox(r['SQZ1시간색'])[2]}</b></span>` : ''}</div>` : ''}
     ${buyBox(r)}
     ${planBox(r)}
