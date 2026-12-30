@@ -795,6 +795,12 @@ def main(targets):
                 try:
                     p = DATA / "theme_map.json"
                     df["운"] = mine.luck(df, json.loads(p.read_text(encoding="utf-8")) if p.exists() else [])
+                    try:  # 업종 분류와 상장 목록의 변화를 날짜로 남긴다
+                        import history
+                        meta["hist"] = history.update(df, DATA / "hist.json")
+                        log(f"  분류 기록: {meta['hist']}")
+                    except Exception as e:
+                        log("  분류 기록 실패:", repr(e)[:200])
                     df = mine.add(df, meta.get("risk"))
                     L = mine.update(df, DATA / "mine.json")
                     meta["mine"] = {"from": L.get("from"), "log": L["log"][-80:], "all": len(L["log"])}
