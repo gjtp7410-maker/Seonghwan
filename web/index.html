@@ -421,7 +421,7 @@ const M = {
     },
     link: r => `https://www.binance.com/en/trade/${r['코인']}_USDT`,
     presets: {
-      'AI 최종 모델': [['최종부족','=',0]], '최종 모델 1~2개 부족': [['최종부족','>=',1],['최종부족','<=',2]], ...TOT(['거래대금_백만USDT','>=',10]), ...STRAT, ...TA('등락률24H', ['거래대금_백만USDT','>=',5]),
+      'AI 최종 모델': [['최종부족','=',0]], '최종 모델 1~2개 부족': [['최종부족','>=',1],['최종부족','<=',2]], '9운 코인': [['9운','=',1]], ...TOT(['거래대금_백만USDT','>=',10]), ...STRAT, ...TA('등락률24H', ['거래대금_백만USDT','>=',5]),
       '업비트 원화 상장': [['업비트','=',1]], '거래대금 상위': [['거래대금_백만USDT','>=',10]],
       '과매도': [['RSI14','<=',30],['거래대금_백만USDT','>=',1]],
       '과매수': [['RSI14','>=',70],['거래대금_백만USDT','>=',1]],
@@ -454,10 +454,10 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns.filter(c => !['내조건','공통조건','최종조건','최종값','최종RS','고점20','이평20','운','묶임폭','주봉매수일','테마들','이론','평균거래대금_억','총점항목','총점진입','저점대비','돈비율','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨','총점경과','최종부족', ...(m === 'kr' ? ['ETF','우량'] : [])].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns.filter(c => !['내조건','공통조건','최종조건','최종값','최종RS','고점20','이평20','운','묶임폭','주봉매수일','테마들','이론','평균거래대금_억','총점항목','총점진입','저점대비','돈비율','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨','총점경과','최종부족', ...(m === 'kr' ? ['ETF','우량'] : m === 'crypto' ? ['9운'] : [])].filter(c => !j.columns.includes(c))], rows};
   if (m === 'kr' && !j.columns.includes('평균거래대금_억')) rows.forEach(r => { const v = r['거래대금_억'], k = r['거래량비율']; r['평균거래대금_억'] = k > 0 ? v / k : v; });
   if (m === 'kr') rows.forEach(r => { const t = r['티커']; r['우량'] = META.risk?.kr?.g?.[t] && !META.risk.kr.x?.[t] ? 1 : 0; });
-  rows.forEach(r => { r['최종부족'] = typeof r['최종조건'] === 'string' ? nwN(r) : null; r['총점경과'] = r['총점진입'] ? totDays(r['총점진입']) : null; if (m === 'kr') r['평균거래대금'] = r['평균거래대금_억']; });
+  rows.forEach(r => { r['최종부족'] = typeof r['최종조건'] === 'string' ? nwN(r) : null; if (m === 'crypto') r['9운'] = String(r['운'] || '').startsWith('9:') ? 1 : 0; r['총점경과'] = r['총점진입'] ? totDays(r['총점진입']) : null; if (m === 'kr') r['평균거래대금'] = r['평균거래대금_억']; });
   if (m === 'kr') await allPeaks(m);
   rows.forEach(r => { const p = r[M[m].price]; fixHigh(r, PK[m]?.[r['티커']], p); const tc = thJudge(r, m, p); r['이론좋음'] = tc ? tc[0] : null; r['이론나쁨'] = tc ? tc[2] : null; waveMeta(r, p); const o = cwave(r, p); r['파동크기'] = degOf(r)?.i ?? null; r['조정깊이'] = o?.ret != null ? Math.round(o.ret * 1000) / 10 : null; r['확인선거리'] = o?.conf ? (o.conf / p - 1) * 100 : null; r['무효선거리'] = o && r['파동'] < 10 && r['파동무효'] > 0 ? (r['파동무효'] / p - 1) * 100 : null; });
   await needPeaks(m);
@@ -777,7 +777,7 @@ function drawIdx() {
 const T5 = {
   kr: {why: '최종 모델: 내 조건 + 시장 + 이론', liq: r => capOK(r, 'kr') && (r['평균거래대금_억'] ?? 0) >= 10, tag: r => `RS ${Math.round(r['RS점수'] ?? 0)} · ${luck(r)}`},
   us: {why: '최종 모델: 국내 틀을 미국에 맞춤', liq: r => capOK(r, 'us'), tag: r => [`RS ${Math.round(r['최종RS'] ?? 0)}`, luck(r)].filter(Boolean).join(' · ')},
-  crypto: {why: '최종 모델: 국내 틀을 코인에 맞춤', liq: r => capOK(r, 'crypto'), tag: r => `RS ${Math.round(r['최종RS'] ?? 0)}`}};
+  crypto: {why: '최종 모델: 9운 코인만', liq: r => capOK(r, 'crypto'), tag: r => `RS ${Math.round(r['최종RS'] ?? 0)} · 9운 ${coinK(r)}`}};
 const T5C = {}, T5A = {};
 // 최종 모델(2026-12-30 확정): '최종조건' = 매수 조건(국내 14가지 mine.py의 KEYS4, 미국·코인 10가지 model.py) + 이론 7가지, 저마다 1/0/-
 const nwV = (r, k) => thRead(r)?.[k], nwTc = r => [...r['최종조건'].slice(-7)].filter(x => x === '1').length;
@@ -801,11 +801,14 @@ const FM = {
     when: '아래를 모두 채운 종목 가운데 RS가 높은 순서로, 5자리 중 빈자리만큼 다음 거래일 시가에 전체 돈의 20%씩', ix: ['S&P500(SPY)', 100],
     past: () => '<p>2013년 6월부터 2026년 12월까지 5종목에 나눠 샀을 때예요. 가장 크게 줄었을 때는 -19%였어요. 같은 때 S&P500(SPY)은 1년에 +14%, 가장 크게 줄었을 때 -34%였어요.</p><p>산 212번 가운데 이긴 건 절반이 안 되고(46%), 이길 때는 평균 +29%, 질 때는 평균 -8%였어요. 아래는 가장 최근 매매예요.</p>', cagr: 28,
     trust: '<p>운이 섞인 숫자예요. 종목을 무작위로 반만 써서 24번 다시 시험하면 가운데 값이 1년에 +16%, 가장 크게 줄었을 때 -30%였어요. 그래서 +28%보다 +16%에 가깝게 기대하는 게 맞아요.</p><p>국내 모델 조건을 그대로 쓰면 1년에 +8%로 S&P500보다 낮아서 조건을 바꿨어요. 9운·1운 업종만 사게 하면 1년 +18%, 가장 크게 줄었을 때 -40%로 나빠져서 매수 조건에서는 빼고 종목 옆에 표시만 해요.</p><p>지금 남아 있는 종목으로만 시험했고, 옛날 시가총액은 지금 주식 수로 어림했어요. 위험 종목은 시험에 넣지 못했어요.</p>'},
-  crypto: {NW: [['일봉·주봉 매수이고 새 신호 (둘 다 3주 안, 일봉이 막 바뀜, 55일 최고 종가 돌파 중 하나)', r => { const x = nwX(r); return x[0] < 0 || x[1] < 0 ? '지금 매도' : `일봉 ${x[0] + 1}일째${x[2] ? ', 돌파' : ''}`; }], ['RS 70 이상', r => Math.round(r['최종RS'] ?? 0)], ['하루 거래대금 100만 USDT 이상 (WBTC처럼 다른 코인을 따라가는 코인 제외)', r => { const v = nwX(r)[7]; return v >= 100 ? `${(v / 100).toFixed(1)}억` : v >= 1 ? `${Math.round(v * 100).toLocaleString('ko-KR')}만` : `${Math.round(v * 100)}만`; }], ...nwMid, ['비트코인이 120일선 위', nwIxP], ['전체 코인의 40% 이상이 60일선 위', nwWide], ['유명 이론 7가지 중 4가지 이상 좋음', r => `${nwTc(r)}가지`], ...NWT.map(([t], i) => [t, nwOK(i)])],
-    S: ['새 신호', 'RS', '거래대금', '위험', '흔들림', '120일선 거리', '값 묶임', '비트코인 120일선', '시장 40%', '이론'], sk: [7, 8], stop: .20, ma: 60, trail: [25, 30], weak: 1, keep: .999, cost: '0.2%', unit: ' USDT', nm: '코인', next: '다음 날 오전 9시 시가', rs: '최종RS', log: () => META.model?.crypto, at: '마지막으로 마감된 일봉(오전 9시 마감) 기준',
-    when: '아래를 모두 채운 코인 가운데 RS가 높은 순서로, 5자리 중 빈자리만큼 다음 날 오전 9시 시가에 전체 돈의 20%씩', ix: ['비트코인', 120],
-    past: () => '<p>2019년 1월부터 2026년 12월까지, 상장폐지된 코인도 넣어 5개에 나눠 샀을 때예요. 가장 크게 줄었을 때는 -24%였어요. 비트코인을 그냥 들고 있었다면 1년에 +38%였지만 가장 크게 줄었을 때 -77%였어요.</p><p>산 35번 가운데 이긴 건 43%였어요. 아래는 가장 최근 매매예요.</p>', cagr: 26,
-    trust: '<p>코인은 덜 믿어야 해요. 8년 동안 35번밖에 안 샀고, 2024년 한 해가 수익의 큰 몫이에요. 코인을 무작위로 반만 써서 다시 시험하면 가운데 값이 1년에 +13%였어요.</p><p>같은 8년 동안 비트코인 하나만 120일선 위에서 들고 아래로 마감하면 판 경우가 1년에 +62%, 가장 크게 줄었을 때 -32%로 이 모델보다 나았어요. 여러 코인을 고르는 게 꼭 유리하지는 않았다는 뜻이에요.</p><p>국내 모델 조건을 그대로 쓰면 8년 동안 한 번도 사지 못해서 조건을 바꿨어요. 9운으로 보면 코인은 모두 디지털 금융(9운)이라 따로 거르지 않아요.</p>'}};
+  crypto: {NW: [['일봉이 막 매수로 바뀜(이틀 안), 주봉도 매수', r => { const x = nwX(r); return x[0] < 0 ? '일봉 매도' : x[1] < 0 ? '주봉 매도' : `일봉 ${x[0] + 1}일째`; }], ['9운 이괘(☲)에 맞는 코인: AI, 밈, 게임·NFT, 팬·콘텐츠', r => coinK(r)], ['하루 거래대금 100만 USDT 이상 (WBTC처럼 다른 코인을 따라가는 코인 제외)', r => { const v = nwX(r)[7]; return v >= 100 ? `${(v / 100).toFixed(1)}억` : v >= 1 ? `${Math.round(v * 100).toLocaleString('ko-KR')}만` : `${Math.round(v * 100)}만`; }],
+      nwMid[0], ['120일선 위', nwMid[2][1]], nwMid[3], ['매물대: 위에 쌓인 거래 20% 이하 (꼭 맞아야 함)', nwOK(0)], ['비트코인이 50일선 위', () => nwMk().ix50 == null ? '–' : pc(nwMk().ix50)], ['비트코인이 120일선 위', nwIxP], ['유명 이론 7가지 중 4가지 이상 좋음', r => `${nwTc(r)}가지`], ...NWT.map(([t], i) => [t, nwOK(i)])],
+    S: ['일봉 새 매수', '9운', '거래대금', '위험', '120일선', '값 묶임', '매물대', '비트코인 50일선', '비트코인 120일선', '이론'], sk: [7, 8], stop: .20, ma: 60, trail: [25, 30], weak: 1, keep: .999, cost: '0.2%', unit: ' USDT', nm: '코인', next: '다음 날 오전 9시 시가', rs: '최종RS', log: () => META.model?.crypto, at: '마지막으로 마감된 일봉(오전 9시 마감) 기준',
+    when: '아래를 모두 채운 코인 가운데 RS가 높은 순서로, 5자리 중 빈자리만큼 다음 날 오전 9시 시가에 전체 돈의 20%씩',
+    mkt: k => { const t = (n, v) => `${n}일선 <b class="${v > 0 ? 'lime' : 'red'}">${v > 0 ? '위' : '아래'}</b> (${pc(v)})`; return k.ix50 == null || k.ix == null ? '' : [k.ix > 0 && k.ix50 > 0, `비트코인이 ${t(50, k.ix50)}, ${t(120, k.ix)}에 있어요. 둘 다 위여야 새로 사요.`]; },
+    past: () => '<p>2019년 1월부터 2026년 12월까지, 9운에 맞는 코인만(상장폐지된 코인 포함) 5개에 나눠 샀을 때예요. 가장 크게 줄었을 때는 -20%였어요. 비트코인을 그냥 들고 있었다면 1년에 +38%였지만 가장 크게 줄었을 때 -77%였어요.</p><p>산 20번 가운데 12번 이겼어요.</p>', cagr: 16,
+    trust: '<p><b>9운 분류는 해석이에요.</b> 이괘(☲)는 불·빛·화면·정보·꾸밈·유행·가상을 뜻해서 AI, 밈, 게임·NFT, 팬·콘텐츠를 9운으로 봤어요. 디파이·결제는 돈이 흐르는 물, 스테이블은 멈춰 있는 산에 가깝고, 메인넷·인프라는 바탕을 받치는 땅에 가깝다고 보고 뺐어요. 코인 종류는 바이낸스 분류를 따르고, 두 종류에 걸친 코인은 하나라도 맞으면 넣어요.</p><p><b>덜 믿어야 해요.</b> 8년 동안 20번밖에 안 샀고 2024년 한 해에 크게 벌었어요. 코인을 무작위로 반만 써서 다시 시험하면 가운데 값이 1년에 +8%였어요. 지금의 코인 분류를 과거에도 썼어요.</p><p>같은 규칙으로 모든 코인을 사면 1년에 +19%였지만 가장 크게 줄었을 때 -47%였어요. 9운만 사면 덜 벌고 훨씬 덜 줄었어요. 비트코인 하나만 120일선 위에서 들고 아래로 마감하면 판 경우는 1년에 +62%, -32%였어요.</p>'}};
+const coinK = r => String(r['운'] || '').split('|').filter(Boolean).map(x => x.split(':')[1]).join('·') || '분류 없음';
 const nwF = () => FM[S.m];
 const nwN = r => { const v = r['최종조건']; return typeof v === 'string' ? [...v.slice(0, -7)].filter(x => x !== '1').length : 99; };
 // 시장 조건 두 가지(지수·시장폭)를 뺀 부족 개수
@@ -822,7 +825,7 @@ const nwMa = r => { const d = r[`MA${nwF().ma}이격`], p = r[M[S.m].price]; ret
 // 보유 중 다음 기준값: 더 살 값, 1/4 팔 값, 모두 팔 값(손절·이동평균선·고점 추적선 중 높은 것)
 const nwLv = (av, bp, ct, ad, r, tl) => { const F = nwF(); return [ad ? '' : `더 사기 ${px_(bp * 1.2)} 이상`, ct < 3 ? `1/4 팔기 ${px_(av * (ct + 2))} 이상` : '', `모두 팔기 ${px_(Math.max(av * (1 - F.stop), nwMa(r), tl || 0))} 아래`, F.trail && !tl ? `${F.trail[1]}% 오른 뒤에는 고점에서 ${F.trail[0]}% 내리면 모두 팔기` : ''].filter(Boolean); };
 const nwHeld = () => { const Q = new Map(D[S.m].rows.map(r => [r['티커'], r])); return nwLog().filter(x => !x.q && x.k && Q.has(x.t)).sort((a, b) => b.s - a.s).map(x => ({x, r: Q.get(x.t)})); };
-const nwMkt = () => { const k = nwMk(), F = nwF(); if (F.ix) return k.ix == null ? '' : `<p class="hint" style="margin:0 0 8px"><b>${k.ix > 0 && k.wide >= 40 ? '시장 조건은 맞아요.' : '지금은 새로 사는 걸 쉬는 때예요.'}</b> ${F.ix[0]}이 ${F.ix[1]}일선 <b class="${k.ix > 0 ? 'lime' : 'red'}">${k.ix > 0 ? '위' : '아래'}</b> (${pc(k.ix)}), 전체 ${F.nm}의 ${Math.round(k.wide ?? 0)}%가 60일선 위에 있어요. 둘 다 맞아야(40% 이상) 새로 사요.</p>`;
+const nwMkt = () => { const k = nwMk(), F = nwF(); if (F.mkt) { const x = F.mkt(k); return x && `<p class="hint" style="margin:0 0 8px"><b>${x[0] ? '시장 조건은 맞아요.' : '지금은 새로 사는 걸 쉬는 때예요.'}</b> ${x[1]}</p>`; } if (F.ix) return k.ix == null ? '' : `<p class="hint" style="margin:0 0 8px"><b>${k.ix > 0 && k.wide >= 40 ? '시장 조건은 맞아요.' : '지금은 새로 사는 걸 쉬는 때예요.'}</b> ${F.ix[0]}이 ${F.ix[1]}일선 <b class="${k.ix > 0 ? 'lime' : 'red'}">${k.ix > 0 ? '위' : '아래'}</b> (${pc(k.ix)}), 전체 ${F.nm}의 ${Math.round(k.wide ?? 0)}%가 60일선 위에 있어요. 둘 다 맞아야(40% 이상) 새로 사요.</p>`;
   const t = (n, v) => v == null ? '' : `${n} <b class="${v > 0 ? 'lime' : 'red'}">${v > 0 ? '위' : '아래'}</b> (${pc(v)})`, off = [k.KOSPI, k.KOSDAQ].every(v => v != null && v <= 0) || (k.wide != null && k.wide < 40); return k.KOSPI == null && k.wide == null ? '' : `<p class="hint" style="margin:0 0 8px"><b>${off ? '지금은 새로 사는 걸 쉬는 때예요.' : k.KOSPI <= 0 ? '지금은 코스닥 종목만 새로 살 수 있어요.' : k.KOSDAQ <= 0 ? '지금은 코스피 종목만 새로 살 수 있어요.' : '시장 조건은 맞아요.'}</b> 60일선 기준으로 ${[t('코스피', k.KOSPI), t('코스닥', k.KOSDAQ)].filter(Boolean).join(', ')}, 전체 종목의 ${Math.round(k.wide ?? 0)}%가 위에 있어요.</p>`; };
 const nwRow = (t, v, ok) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span><b class="${ok === '1' ? 'lime' : 'red'}">${ok === '1' ? '✓' : ok === '-' ? '–' : '✗'}</b> ${esc(t)}</span><span style="color:var(--mute);text-align:right">${esc(v)}</span></div>`;
 function nwBox() {

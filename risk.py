@@ -256,6 +256,11 @@ def crypto():
         z = get("https://www.binance.com/bapi/asset/v2/public/asset-service/product/get-products", params={"includeEtf": "true"}).json()["data"]
         mon = {x["b"] for x in z if "Monitoring" in (x.get("tags") or [])}
         src["바이낸스 모니터링"] = len(mon)
+        T = {}
+        for x in z:
+            T.setdefault(x["b"], set()).update(t for t in x.get("tags") or [] if t)
+        if len(T) > 200:  # 코인 종류(AI·밈·디파이…). model.py가 9운에 맞는 코인을 가를 때 쓴다
+            (DATA / "coin_tag.json").write_text(json.dumps({b: sorted(t) for b, t in T.items() if t}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     except Exception as e:
         log("  바이낸스 태그 실패", repr(e)[:150]); mon = set(); src["바이낸스 모니터링"] = None
     try:
