@@ -24,7 +24,13 @@ T9 = {"AI·반도체": ["의료AI", "AI 챗봇", "클라우드 컴퓨팅", "지�
 U9 = {"AI·반도체": ["반도체 제조업", "소프트웨어 개발", "자료처리, 호스팅", "컴퓨터 프로그래밍"], "전력·에너지": ["일차전지", "전동기, 발전기", "절연선 및 케이블", "전기업"],
       "미디어·콘텐츠": ["오디오물 출판", "영화, 비디오물", "텔레비전 방송업"], "바이오·의료": ["자연과학 및 공학", "기초 의약물질", "의료용 기기"],
       "우주·항공·방산": ["항공기,우주선", "무기 및 총포탄", "사진장비 및 광학"], "뷰티·패션": ["봉제의복", "가죽, 가방"], "교육·지식": ["일반 교습 학원", "기타 정보 서비스업"]}
+# 원인이 이어지는 파생 테마(2026-12-31 사용자 의견): 직접 맞는 업종에서 한 단계만 이어진 것. 이름의 화살표가 까닭이다
+T9["통신"] = ["통신장비", "5G(", "광통신", "NI(", "통신"]
+TD9 = {"파생 보안(AI→해킹)": ["보안주(물리)", "CCTV"], "파생 원재료(전력·전지→구리·리튬)": ["비철금속", "희귀금속", "리튬", "니켈", "폐배터리"], "파생 전기차 안전": ["전기차 화재", "전기차(충전"], "파생 화면·빛": ["OLED", "LED(", "LED장비", "마이크로 LED"], "파생 건강·장수": ["건강기능식품", "고령화"]}
+TD1 = {"파생 포장(유통→택배)": ["골판지"], "파생 여행": ["여행", "항공/저가"], "파생 LNG(조선→보냉)": ["LNG"]}
+T9.update(TD9)
 T1 = {"유통": ["소매유통", "백화점", "편의점", "홈쇼핑", "면세점", "종합상사", "렌터카", "쿠팡", "마켓컬리"], "해운·조선": ["해운", "조선", "조선기자재"], "물류·수산·물": ["종합 물류", "콜드체인", "수산", "수자원", "주류업"]}
+T1.update(TD1)
 U1 = {"유통": ["종합 소매업", "기타 전문 도매업", "상품 종합 도매업", "상품 중개업", "생활용품 도매업", "기계장비 및 관련 물품 도매업", "음·식료품 및 담배 도매업", "기타 상품 전문 소매업", "섬유, 의복, 신발 및 가죽제품 소매업", "운송장비 임대업"],
       "해운·조선": ["해상 운송업", "선박 및 보트"], "물류·수산·물": ["도로 화물", "기타 운송관련", "비알코올음료", "알코올음료"]}
 
@@ -169,17 +175,23 @@ def update(df, path):
 
 
 # =========================================================
-# 최종 모델 (국내 TOP 5와 매매 필터, 2026-12-30 사용자가 확정): 내 조건 11가지 + 지수 60일선 + 시장 40% + 유명 이론 7가지 중 5가지
-# 과거 시험(2017.4~2026.12, 5종목, 신호 날 시총 기준): 연 +29%, 최대 하락 -11%, 31번 매수 17번 손실. 많은 조합 가운데 고른 것이라 실제는 더 낮게 봐야 한다
+# 최종 모델 (국내 TOP 5와 매매 필터, 2026-12-30 사용자가 확정): 내 조건(9운·1운 빼고 10가지) + 지수 60일선 + 시장 40% + (유명 이론 7가지 중 좋은 수 + 9운·1운 가산점)이 7 이상
+# 과거 시험(2017.4~2026.12, 5종목, 신호 날 시총 기준): 연 +32%, 최대 하락 -11%, 25번 매수 13번 손실. 많은 조합 가운데 고른 것이라 실제는 더 낮게 봐야 한다
 # 매수: 모두 채운 첫날 다음 거래일 시가에 전체 돈의 20%(5종목까지). 산 값보다 20% 오르면 처음의 절반만큼 더 산다
 # 매도: 평균 산 값의 2·3·4배마다 1/4씩. 평균 산 값보다 4% 내리면 절반(한 번만). 종가가 120일선 아래거나, 4% 내리고 일봉 슈퍼트렌드도 매도거나, 10% 내리면 남은 것 모두. 모두 종가로 판단해 다음 거래일 시가에
 # 그 전의 '공통점 모델'은 git 기록 57f2faa에 있다
 # =========================================================
 THEORY4 = ("매물대", "와이코프", "와인스타인", "갠", "캔들", "패턴", "하모닉")
 KEYS4 = KEYS + ["지수", "시장폭", "이론수"] + list(THEORY4)
-NCOND, NEED4, WIDE, SLOTS = len(KEYS) + 3, 5, 40, 5
+NCOND, NEED4, WIDE, SLOTS = len(KEYS) + 3, 7, 40, 5
+# 9운·1운은 필수가 아니라 가산점이다(2026-12-31 사용자 결정): 좋은 이론 수 + 가산점이 7 이상. 근거가 여러 자료에 있는 업종 2점(이론 5가지면 통과), 일부 자료에만 있는 업종 1점(6가지), 나머지 0점(7가지 모두)
+# 로봇·자동화와 보안은 괘의 근거는 없지만 AI에서 이어진 파생 테마로 1점. 기준표는 프로젝트의 '현공풍수-공부노트'에 고정했다. 결과를 보고 고치지 않는다
+LUCK2 = {"9:AI·반도체", "9:전력·에너지", "9:미디어·콘텐츠", "9:바이오·의료", "9:우주·항공·방산", "9:뷰티·패션", "9:통신", "1:해운·조선", "1:물류·수산·물"}
+LUCK1 = {"9:디지털 금융", "9:교육·지식", "1:유통", "9:보안", "9:로봇·자동화"} | {f"9:{k}" for k in TD9} | {f"1:{k}" for k in TD1}
+LUCK_U2 = ("의약품", "의료용품")
+LUCK_U1 = ("기초 화학", "합성고무", "기타 화학", "화학섬유", "석유 정제", "연료용 가스", "광고업")
 STOP4, HARD4, ADD_AT, ADD, CUTS = .04, .10, .20, .5, (1., 2., 3.)  # 손절: 4% 내리면 절반, 4% 내리고 일봉도 매도거나 10% 내리면 모두
-LOG4 = 3  # 매도 규칙이 바뀌면 올린다(기록을 새 과거 시험부터 다시 채운다)
+LOG4 = 4  # 매도 규칙이 바뀌면 올린다(기록을 새 과거 시험부터 다시 채운다)
 RULE = {"fee": FEE, "stop": HARD4, "soft": STOP4, "half": .5, "ma": 120, "trail": None}  # 시장별 매도 규칙(미국·코인은 model.py)
 RULE6 = {**RULE, "ma": None, "week": True}  # 보조 모델 2: 이동평균 대신 마감된 주봉 슈퍼트렌드 매도
 TH = ("캔들", "패턴", "매물대", "피보", "다우", "단계", "와이코프", "하모닉", "갠")  # theory.KEYS와 같은 순서
@@ -213,13 +225,23 @@ def market(df, risk) -> dict:
     return out
 
 
+def luck_pt(luck, sector) -> int:
+    """9운·1운 가산점: 2, 1, 0"""
+    g = set(luck.split("|")) if isinstance(luck, str) else set()
+    u = sector if isinstance(sector, str) else ""
+    return 2 if g & LUCK2 or u.startswith(LUCK_U2) else 1 if g & LUCK1 or u.startswith(LUCK_U1) else 0
+
+
 def add4(df, mk) -> pd.DataFrame:
     """'최종조건': 조건 14가지(내 조건 11 + 지수·시장폭·이론수)와 이론 7가지를 1/0/-로 이은 글자. '내조건'이 먼저 있어야 한다. ETF는 비운다"""
     df = df.copy()
     T = [_theory(s) for s in df["이론"]] if "이론" in df else [{}] * len(df)
     f = lambda k, i, v: np.array([np.nan if k not in t else float(t[k][i] == v) for t in T])
     A = np.column_stack([f("매물대", 0, 1), f("와이코프", 1, 2), f("단계", 1, 1), f("갠", 0, 1), f("캔들", 1, 0), f("패턴", 1, 0), f("하모닉", 1, 0)])
-    n = np.nansum(A, 1)
+    nan = [None] * len(df)
+    df["운점"] = [luck_pt(a, b) for a, b in zip(df["운"] if "운" in df else nan, df["업종"] if "업종" in df else nan)]
+    n = np.nansum(A, 1) + df["운점"].to_numpy(float)
+    li = KEYS.index("운")
     ix = [(mk.get(str(m)) if str(m) in ("KOSPI", "KOSDAQ") else None) for m in df["시장"]]
     ch = lambda x: "-" if x is None or x != x else str(int(x))
     w = mk.get("wide")
@@ -228,7 +250,7 @@ def add4(df, mk) -> pd.DataFrame:
         if not isinstance(my, str):
             out.append(None)
             continue
-        out.append(my + ch(None if ix[i] is None else ix[i] > 0) + ch(None if w is None else w >= WIDE) + ch(n[i] >= NEED4) + "".join(ch(x) for x in A[i]))
+        out.append(my[:li] + "1" + my[li + 1:] + ch(None if ix[i] is None else ix[i] > 0) + ch(None if w is None else w >= WIDE) + ch(n[i] >= NEED4) + "".join(ch(x) for x in A[i]))
     df["최종조건"] = out
     return df
 
@@ -243,10 +265,10 @@ def met4(v) -> bool:
 # 매도는 최종 모델과 같다. 알림과 위젯에는 넣지 않는다
 # =========================================================
 KEYS5 = ["이치모쿠", "UT Bot", "웨이브트렌드", "주봉 슈퍼트렌드", "레인지필터", "월봉 SQZMOM"]
-LOG5 = 1
+LOG5 = 2
 # 보조 모델 2 (2026-12-30): 주봉 레인지필터가 3주 안에 새로 매수 + 월봉 SQZMOM 연초록 + 최종 모델의 나머지 조건. 매도는 120일선 대신 마감된 주봉 슈퍼트렌드가 매도면 모두
 # 과거 시험(2017.4~2026.12): 연 +47%, 최대 하락 -29%, 129번 매수 42번 이익. 전체 기간을 보고 고른 것이고 종목을 반만 쓰면 가운데 값 연 +36%, -25%
-LOG6 = 1
+LOG6 = 2
 
 
 def aux(d, w, m, st_w, sq_m) -> str:
@@ -363,7 +385,7 @@ def step4(L, df, bars, today, closed, on=None, rule=RULE):
     if closed:
         if L.get("day") != today:
             L.update(day=today, pon=L.get("on"))
-        s = df[np.array([met4(v) for v in df["최종조건"]], bool) if on is None else on].sort_values("RS점수", ascending=False)
+        s = df[np.array([met4(v) for v in df["최종조건"]], bool) if on is None else on].sort_values(["운점", "RS점수"], ascending=False)
         L["on"] = [str(t) for t in s["티커"]]
         if L["pon"] is None:  # 기록을 시작한 첫날: 전날 상태를 모르므로 오늘 채운 종목은 새 신호로 세지 않는다
             L["pon"] = L["on"]
@@ -432,7 +454,7 @@ def widget(df, mk, log, risk) -> dict:
     num = lambda v: float(v) if isinstance(v, (int, float, np.number)) and v == v else None
     R = [r for r in df.to_dict("records") if isinstance(r.get("최종조건"), str)]
     allr = {str(r["티커"]): r for r in df.to_dict("records")}
-    rs = lambda r: -(num(r.get("RS점수")) or 0)
+    rs = lambda r: (-(num(r.get("운점")) or 0), -(num(r.get("RS점수")) or 0))
     base = lambda r, k: {"k": k, "t": str(r["티커"]), "n": r["종목"], "p": num(r["종가"])}
     rows = [base(r, "buy") for r in sorted((r for r in R if met4(r["최종조건"]) and str(r["티커"]) not in bad), key=rs)[:5]]
     got = {x["t"] for x in rows}
