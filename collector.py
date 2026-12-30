@@ -255,13 +255,15 @@ def kr_naver() -> pd.DataFrame:
                     out.update(extras(d))
                 except Exception:
                     pass
-                w, m = fchart(code, "week", 200), fchart(code, "month", 120)
+                w, m = fchart(code, "week", 301), fchart(code, "month", 120)
                 d, w, m = (x.set_index(pd.to_datetime(x["date"].astype(int).astype(str))) for x in (d, w, m))
+                w_, w = w, w.tail(200)  # 보조 신호의 레인지필터만 시험과 같은 길이를 쓴다
                 wc = week_closed("kr", d.index[-1])
                 out.update(signals(d, w, m, wc))
                 out["_고점"] = peak_steps(d)
                 out.update(ichi_extras(d, w, wc))
                 out.update(mine.base(d, w, out.get("ST주"), out.get("ST주_경과")))
+                out["보조"] = mine.aux(d, w_, m, out.get("ST주"), out.get("SQZ월색"))
                 out.update(entry(d, w, m))
                 out.update(stock_rule("kr", d, w, m))
         except Exception:
@@ -780,6 +782,12 @@ def main(targets):
                     meta.pop("mine3", None)
                     meta["mine4"] = {"from": L4.get("from"), "mk": mk, "log": L4["log"][-200:]}
                     log(f"  최종 모델: 모두 충족 {df['최종조건'].map(mine.met4).sum()}개, 기록 {len(L4['log'])}개, 시장 {mk}")
+                    try:
+                        L5 = mine.update5(df, DATA / "mine5.json")
+                        meta["mine5"] = {"from": L5.get("from"), "on": L5.get("on"), "log": L5["log"][-200:]}
+                        log(f"  보조 신호: 모두 충족 {len(L5.get('on') or [])}개, 기록 {len(L5['log'])}개")
+                    except Exception as e:
+                        log("  보조 신호 실패:", repr(e)[:200])
                     log(f"  내 조건: 모두 충족 {(df['내조건'].fillna('0').str.count('1') == len(mine.KEYS)).sum()}개, 기록 {len(L['log'])}개")
                 except Exception as e:
                     log("  내 조건 실패:", repr(e)[:300])

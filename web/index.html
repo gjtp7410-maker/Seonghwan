@@ -100,7 +100,7 @@ tbody tr:hover td{background:var(--hov)}
 .tn{border-top:1px solid var(--line);margin-top:12px}.tn summary{cursor:pointer;font-weight:600;padding:12px 0;font-size:14px}.tn[open] summary{padding-bottom:6px}
 .t10{display:grid;grid-template-columns:minmax(84px,auto) auto 1fr;gap:0 10px;font-size:13px}.t10>div{display:contents}.t10 span,.t10 b{padding:7px 0;border-bottom:1px solid var(--line)}.t10 span:last-child{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}.t10 b{font-weight:600;white-space:nowrap}
 .t5{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.t5 li+li{border-top:1px solid var(--line)}.t5 button{display:flex;align-items:center;gap:9px;width:100%;min-height:54px;padding:8px 12px;border:0;background:var(--bg);color:inherit;font:inherit;text-align:left;cursor:pointer}.t5 .n{flex:0 0 14px;color:var(--mute);font-size:14px;text-align:center}.t5 .x{flex:1;min-width:0}.t5 .x b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t5 .x i{font-style:normal;font-weight:400;font-size:12.5px;color:var(--mute)}.t5 small{display:block;font-size:12px;color:var(--mute);font-weight:400}.t5 .p{flex:none;text-align:right;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}.t5 .p small.up{color:var(--up)}.t5 .p small.dn{color:var(--dn)}
-#top5{margin:0 0 14px}#top5 .out{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:13.5px;line-height:1.65;white-space:pre-wrap}.t5d{margin-top:6px;font-size:13px}.t5d summary{cursor:pointer;color:var(--acc);padding:6px 0}.t5d ul{margin:2px 0 6px;padding-left:18px}.t5d p{margin:0 0 6px;color:var(--mute)}
+#top5{margin:0 0 14px}.axb{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.axb h3{margin:0 0 8px;font-size:15.5px}.axb h3 small{font-weight:500;font-size:12.5px;color:var(--mute);margin-left:4px}#top5 .out{margin-top:8px;padding:10px 12px;border-radius:10px;background:var(--bg2);font-size:13.5px;line-height:1.65;white-space:pre-wrap}.t5d{margin-top:6px;font-size:13px}.t5d summary{cursor:pointer;color:var(--acc);padding:6px 0}.t5d ul{margin:2px 0 6px;padding-left:18px}.t5d p{margin:0 0 6px;color:var(--mute)}
 .ixh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .ixh h2{font-size:13px;margin:0;font-weight:600}
 .ixh h2 small{font-weight:400;color:var(--mute);font-size:12px}
@@ -458,7 +458,7 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns.filter(c => !['내조건','공통조건','최종조건','최종값','최종RS','고점20','이평20','운','묶임폭','주봉매수일','테마들','이론','평균거래대금_억','총점항목','총점진입','저점대비','돈비율','스토','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨','총점경과','최종부족', ...(m === 'kr' ? ['ETF','우량'] : m === 'crypto' ? ['9운'] : [])].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns.filter(c => !['내조건','공통조건','최종조건','보조','최종값','최종RS','고점20','이평20','운','묶임폭','주봉매수일','테마들','이론','평균거래대금_억','총점항목','총점진입','저점대비','돈비율','스토','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨','총점경과','최종부족', ...(m === 'kr' ? ['ETF','우량'] : m === 'crypto' ? ['9운'] : [])].filter(c => !j.columns.includes(c))], rows};
   if (m === 'kr' && !j.columns.includes('평균거래대금_억')) rows.forEach(r => { const v = r['거래대금_억'], k = r['거래량비율']; r['평균거래대금_억'] = k > 0 ? v / k : v; });
   if (m === 'kr') rows.forEach(r => { const t = r['티커']; r['우량'] = META.risk?.kr?.g?.[t] && !META.risk.kr.x?.[t] ? 1 : 0; });
   rows.forEach(r => { r['최종부족'] = typeof r['최종조건'] === 'string' ? nwN(r) : null; if (m === 'crypto') r['9운'] = String(r['운'] || '').startsWith('9:') ? 1 : 0; r['총점경과'] = r['총점진입'] ? totDays(r['총점진입']) : null; if (m === 'kr') r['평균거래대금'] = r['평균거래대금_억']; });
@@ -832,10 +832,38 @@ const nwHeld = () => { const Q = new Map(D[S.m].rows.map(r => [r['티커'], r]))
 const nwMkt = () => { const k = nwMk(), F = nwF(); if (F.ix) return k.ix == null ? '' : `<p class="hint" style="margin:0 0 8px"><b>${k.ix > 0 && k.wide >= 40 ? '시장 조건은 맞아요.' : '지금은 새로 사는 걸 쉬는 때예요.'}</b> ${F.ix[0]}이 ${F.ix[1]}일선 <b class="${k.ix > 0 ? 'lime' : 'red'}">${k.ix > 0 ? '위' : '아래'}</b> (${pc(k.ix)}), 전체 ${F.nm}의 ${Math.round(k.wide ?? 0)}%가 60일선 위에 있어요. 둘 다 맞아야(40% 이상) 새로 사요.</p>`;
   const t = (n, v) => v == null ? '' : `${n} <b class="${v > 0 ? 'lime' : 'red'}">${v > 0 ? '위' : '아래'}</b> (${pc(v)})`, off = [k.KOSPI, k.KOSDAQ].every(v => v != null && v <= 0) || (k.wide != null && k.wide < 40); return k.KOSPI == null && k.wide == null ? '' : `<p class="hint" style="margin:0 0 8px"><b>${off ? '지금은 새로 사는 걸 쉬는 때예요.' : k.KOSPI <= 0 ? '지금은 코스닥 종목만 새로 살 수 있어요.' : k.KOSDAQ <= 0 ? '지금은 코스피 종목만 새로 살 수 있어요.' : '시장 조건은 맞아요.'}</b> 60일선 기준으로 ${[t('코스피', k.KOSPI), t('코스닥', k.KOSDAQ)].filter(Boolean).join(', ')}, 전체 종목의 ${Math.round(k.wide ?? 0)}%가 위에 있어요.</p>`; };
 const nwRow = (t, v, ok) => `<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span><b class="${ok === '1' ? 'lime' : 'red'}">${ok === '1' ? '✓' : ok === '-' ? '–' : '✗'}</b> ${esc(t)}</span><span style="color:var(--mute);text-align:right">${esc(v)}</span></div>`;
-function nwBox() {
-  const F = nwF(), m = S.m, C = F.S.length, L = nwLog().slice().sort((a, b) => b.s - a.s), w = v => m === 'kr' ? Math.round(v).toLocaleString('ko-KR') : px_(v), old = L.filter(x => x.h), nu = L.filter(x => !x.h), Y = v => `${String(v).slice(0, 2)}년 ${ymd(v)}`, P = new Map(D[m].rows.map(r => [r['티커'], r[M[m].price]])), from = F.log()?.from;
+const NWUL = 'style="list-style:none;margin:4px 0;padding:0"';
+function nwLi(x, P) {
+  const F = nwF(), m = S.m, w = v => m === 'kr' ? Math.round(v).toLocaleString('ko-KR') : px_(v), Y = v => `${String(v).slice(0, 2)}년 ${ymd(v)}`;
   const st = x => !x.b ? `${ymd(x.s)} 신호 · ${nwAct(x)}` : [[x.b, x.bp, '삼'], x.ad && [...x.ad, '더 삼'], x.hc && [...x.hc, '반 팖 (손절)'], ...(x.ct || []).map(c => [...c, '1/4 팖']), x.q && x.w !== '나눠 팔기 끝' && [x.q, x.qp, `모두 팖 (${x.w})`]].filter(Boolean).sort((a, b) => a[0] - b[0]).map(([d, v, t], i, A) => `${i && String(d).slice(0, 2) === String(A[i - 1][0]).slice(0, 2) ? ymd(d) : Y(d)} ${w(v)}${F.unit}에 ${t}`).concat(x.q ? [] : nwAct(x) || '보유 중').join(' · ');
-  const li = x => `<li style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(m === 'us' ? x.t : x.n)}</b> ${nwPct(x.q ? x.r : nwRet(x, P.get(x.t)))}${x.k ? '' : ' <small>자리 없음</small>'}<br><small style="color:var(--mute)">${esc(st(x))}</small></li>`, ul = 'style="list-style:none;margin:4px 0;padding:0"';
+  return `<li style="padding:6px 0;border-top:1px solid var(--line)"><b>${esc(m === 'us' ? x.t : x.n)}</b> ${nwPct(x.q ? x.r : nwRet(x, P.get(x.t)))}${x.k ? '' : ' <small>자리 없음</small>'}<br><small style="color:var(--mute)">${esc(st(x))}</small></li>`;
+}
+// 보조 신호(국내, 참고용): mine.py의 KEYS5. 지표 조합 시험에서 1등을 한 6가지 + 최종 모델에서 일·주·월봉 조건을 뺀 나머지
+const AX = ['일봉 이치모쿠가 15일 안에 새로 좋아짐', '일봉 UT Bot이 매도가 아님', '일봉 웨이브트렌드가 53보다 높음', '주봉 슈퍼트렌드 매수', '주봉 레인지필터가 3주 안에 새로 매수', '월봉 SQZMOM이 진초록이 아님'];
+const axS = r => typeof r['보조'] === 'string' && r['보조'].length === 6 && typeof r['최종조건'] === 'string' ? r['보조'] : null;
+const axOK = r => { const s = axS(r); return s === '111111' && [...r['최종조건'].slice(3, 14)].every(x => x === '1') && !RK(r).length; };
+const axLog = () => META.mine5?.log || [];
+const axRow = (r, sub, right, i) => { const c = M.kr; return `<li><button type="button" data-nt="${esc(r['티커'])}"><b class="n">${i + 1}</b>${avatar(c.main(r))}<span class="x"><b>${esc(c.main(r))}</b>${sub}</span><span class="p">${esc(fmt(r[c.price], c.price))}<small>${right}</small></span></button></li>`; };
+function axBox() {
+  if (S.m !== 'kr' || !META.mine5) return ''; const c = M.kr, Q = new Map(D.kr.rows.map(r => [r['티커'], r])), P = new Map(D.kr.rows.map(r => [r['티커'], r[c.price]]));
+  const L = D.kr.rows.filter(axOK).sort(nwOrd('RS점수')).slice(0, 5), H = axLog().filter(x => !x.q && x.k && Q.has(x.t)).sort((a, b) => b.s - a.s).filter(x => !L.includes(Q.get(x.t))).slice(0, 5), G = axLog().slice().sort((a, b) => b.s - a.s), nu = G.filter(x => !x.h), old = G.filter(x => x.h);
+  return `<div class="axb"><h3>보조 신호 <small>참고용 · 지표 6가지 조합</small></h3>
+    ${L.length ? `<ol class="t5">${L.map((r, i) => axRow(r, `<small>${esc(T5.kr.tag(r))}</small><small>보조 조건을 모두 채움${nwN(r) === 0 ? ' · TOP 5와 겹침' : ''}</small>`, `<span class="${tone(r[c.chg], c.chg)}">${esc(fmt(r[c.chg], c.chg))}%</span>`, i)).join('')}</ol>` : '<p class="hint" style="margin:0 0 8px">지금 보조 조건을 모두 채운 종목은 없어요.</p>'}
+    ${H.length ? `<p class="hint" style="margin:0 0 2px"><b>보조 신호로 보유 중 ${H.length}개</b>${H.some(x => x.h) ? ' (과거 시험에서 이어짐)' : ''}</p><ol class="t5">${H.map((x, i) => { const r = Q.get(x.t); return axRow(r, `<small>${ymd(x.s)} 신호${x.b ? ` · 평균 산 값 ${px_(x.av)}` : ''}</small><small>${nwAct(x) ? `<b class="${nwAll(x) ? 'red' : 'lime'}">${nwAct(x)}</b>` : esc(x.b ? nwLv(x.av, x.bp, (x.ct || []).length, x.ad, r, x.tl, x.hc).slice(0, 4).join(' · ') : '')}</small>`, x.b ? nwPct(nwRet(x, r[c.price])) : '', i); }).join('')}</ol>` : ''}
+    <details class="t5d" data-t="ax0" ${openT.ax0 ? 'open' : ''}><summary>TOP 5와 무엇이 다른가요?</summary><p>최종 모델에서 일·주·월봉 조건 세 가지만 아래 여섯 가지로 바꿨어요. 시가총액, RS, 9·1운, 시장, 이론 조건과 파는 방법은 TOP 5와 같아요.</p><ul>${AX.map(x => `<li>${x}</li>`).join('')}</ul><p>신호는 더 자주 뜨지만 하락도 더 커요. 휴대폰 알림과 위젯은 TOP 5만 알려줘요.</p></details>
+    <details class="t5d" data-t="ax1" ${openT.ax1 ? 'open' : ''}><summary>과거 시험 1년에 ${nwPct(41.4)}, 하락은 두 배</summary><p>2017년 4월부터 2026년 12월까지 5종목에 나눠 샀을 때예요. 가장 크게 줄었을 때는 -22%로 TOP 5(-11%)의 두 배였고, 최근 6개월은 -15%였어요. 산 55번 가운데 18번만 이익이었어요.</p><p>지표 조합 12만 8천 가지를 2022년까지 성적만 보고 골랐어요. 고르는 데 쓰지 않은 2023년부터는 1년에 +38%, 가장 크게 줄었을 때 -20%였어요. 종목을 반만 써서 다시 시험하면 가운데 값이 1년에 +25%, -22%라서 앞으로는 이 정도로 낮춰 보는 게 맞아요.</p>${old.length ? `<ul ${NWUL}>${old.map(x => nwLi(x, P)).join('')}</ul>` : ''}</details>
+    <details class="t5d" data-t="ax2" ${openT.ax2 ? 'open' : ''}><summary>실제 신호 기록 ${nu.length}건</summary>${nu.length ? `<ul ${NWUL}>${nu.slice(0, 30).map(x => nwLi(x, P)).join('')}</ul>` : ''}<p>${META.mine5.from ? `${ymd(META.mine5.from)}부터 ` : ''}장이 끝난 뒤 새로 뜬 신호를 적어요.</p></details></div>`;
+}
+// 종목 카드 안의 보조 신호
+function axList(r) {
+  const s = S.m === 'kr' && axS(r); if (!s) return ''; const n = [...s].filter(x => x === '1').length, ok = axOK(r), b = axLog().find(x => x.t === r['티커'] && !x.q && x.b), rest = [...r['최종조건'].slice(3, 14)].filter(x => x !== '1').length;
+  return `<div class="aibox" style="margin-bottom:12px"><div style="font-weight:600;margin-bottom:6px">보조 신호 <span class="${ok ? 'lime' : 'sq'}">${ok ? '조건 모두 충족' : `지표 6개 중 ${n}개`}</span></div>
+    ${b ? `<p style="font-size:13px;margin:0 0 6px"><b>${ymd(b.s)} 보조 신호</b> · 평균 산 값 ${px_(b.av)} · 지금 ${nwPct(nwRet(b, r[M.kr.price]))}${nwAct(b) ? `<br><b class="${nwAll(b) ? 'red' : 'lime'}">${nwAct(b)}</b>` : ''}</p>` : ''}${n === 6 && !ok ? `<p style="font-size:13px;margin:0 0 6px;color:var(--mute)">지표는 다 맞지만 ${RK(r).length ? '위험 종목이에요' : `시가총액·RS·시장 같은 나머지 조건이 ${rest}개 부족해요`}.</p>` : ''}
+    <details class="tn" data-t="axl" ${openT.axl || ok ? 'open' : ''}><summary>지표별로 보기</summary>${AX.map((t, i) => nwRow(t, s[i] === '1' ? '맞음' : s[i] === '-' ? '자료 부족' : '아님', s[i])).join('')}</details></div>`;
+}
+function nwBox() {
+  const F = nwF(), m = S.m, C = F.S.length, L = nwLog().slice().sort((a, b) => b.s - a.s), old = L.filter(x => x.h), nu = L.filter(x => !x.h), P = new Map(D[m].rows.map(r => [r['티커'], r[M[m].price]])), from = F.log()?.from;
+  const li = x => nwLi(x, P), ul = NWUL;
   return `<details class="t5d" data-t="nw0" ${openT.nw0 ? 'open' : ''}><summary>매수·매도 방법 보기</summary><p><b style="color:var(--ink)">살 때</b> ${F.when}</p><ul>${F.NW.slice(0, C).map(x => `<li>${esc(x[0])}</li>`).join('')}</ul><p>이론 7가지: ${F.NW.slice(C).map(x => esc(x[0])).join(', ')}</p>
       <p><b style="color:var(--ink)">더 살 때</b> 종가가 처음 산 값보다 20% 이상 오르면 처음의 절반(전체 돈의 10%)만큼 한 번 더</p>
       <p><b style="color:var(--ink)">팔 때</b> 종가로 확인하고 ${F.next}에</p><ul><li>평균 산 값의 2배, 3배, 4배가 될 때마다 1/4씩</li><li>종가가 ${F.ma}일선 아래면 남은 것 모두</li>${F.trail ? `<li>평균 산 값보다 ${F.trail[1]}% 이상 오른 뒤, 가장 높았던 종가에서 ${F.trail[0]}% 내리면 모두</li>` : ''}${F.weak ? '<li>비트코인이 120일선 아래로 마감하면 모두</li>' : ''}${F.half ? `<li>종가가 평균 산 값보다 ${Math.round(F.soft * 100)}% 이상 내리면 절반 (손절, 한 번만)</li><li>${Math.round(F.soft * 100)}% 이상 내린 채 일봉 슈퍼트렌드도 매도면 남은 것 모두</li>` : ''}<li>종가가 평균 산 값보다 ${Math.round(F.stop * 100)}% 이상 내리면 ${F.soft ? '일봉이 매수여도 ' : ''}모두 (손절)</li></ul></details>
@@ -873,7 +901,7 @@ function drawTop() {
     ${L.some(r => r['매도점수'] >= S1) ? '<p class="hint" style="margin:0 0 6px">매도 점수가 빨간 종목은 이미 과열이에요. 따라 사기 전에 눌러서 확인하세요.</p>' : ''}
     ${sample && L.length ? `<button type="button" class="mode" id="t5Ai" ${a?.on ? 'disabled' : ''}>${a?.on ? '비교하는 중…' : a?.t ? 'AI 비교 다시 보기' : 'AI가 비교해 주기'}</button>` : ''}
     <div class="out" id="t5Out" aria-live="polite" ${a?.t ? '' : 'hidden'}>${esc(a?.t || '')}</div>
-    ${nwBox()}`);
+    ${nwBox()}${axBox()}`);
 }
 async function t5Ai() {
   const m = S.m, L = top5(m), cfg = M[m], k = t5Key(m); if (!sample || !L.length || T5A[m]?.on) return;
@@ -1576,7 +1604,7 @@ function openSheet(r) {
     <div class="px">${esc(fmt(r[cfg.price], cfg.price))} <small style="font-size:13px;color:var(--mute)">${cfg.cur}</small>
       <span class="${tone(r[cfg.chg], cfg.chg)}" style="font-size:15px;margin-left:6px">${esc(fmt(r[cfg.chg], cfg.chg))}%</span></div>
     ${goldBox(r)}${riskBox(r)}
-    ${nwList(r)}${myBox(r)}${totalBox(r, S.m)}${scoreBox(r, S.m)}${themeLine(r)}
+    ${nwList(r)}${axList(r)}${myBox(r)}${totalBox(r, S.m)}${scoreBox(r, S.m)}${themeLine(r)}
     ${verdict(r)}
     ${stoBox(r)}
     ${sellPlan(r, r[cfg.price], S.m)}

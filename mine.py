@@ -236,6 +236,39 @@ def met4(v) -> bool:
     return isinstance(v, str) and len(v) == len(KEYS4) and set(v[:NCOND]) == {"1"}
 
 
+# =========================================================
+# 보조 신호 (국내, 참고용, 2026-12-30): 지표 조합 12만 8천 가지를 2022년까지 성적으로 고른 1등. 최종 모델의 일·주·월봉 조건 자리만 아래 6가지로 바꾼 것
+# 과거 시험(2017.4~2026.12): 연 +41%, 최대 하락 -22%, 55번 매수 18번 이익. 고르는 데 쓰지 않은 2023~2026년만 보면 연 +38%, -20%
+# 매도는 최종 모델과 같다. 알림과 위젯에는 넣지 않는다
+# =========================================================
+KEYS5 = ["이치모쿠", "UT Bot", "웨이브트렌드", "주봉 슈퍼트렌드", "레인지필터", "월봉 SQZMOM"]
+LOG5 = 1
+
+
+def aux(d, w, m, st_w, sq_m) -> str:
+    """보조 신호 6가지를 KEYS5 순서로 1/0/- : 일봉 이치모쿠가 15일 안에 새로 좋아짐, 일봉 UT Bot이 매도 아님, 일봉 웨이브트렌드 53 초과,
+    주봉 슈퍼트렌드 매수, 주봉 레인지필터가 3주 안에 새로 매수, 월봉 SQZMOM이 진초록 아님"""
+    from score import BN, SN, ind40
+    ch = lambda x: "-" if x is None else str(int(bool(x)))
+    col = lambda f: {k: f[k].to_numpy(float) for k in ("open", "high", "low", "close", "volume")}
+    a = [None] * 3
+    if len(d) >= 60:
+        b, s, _, _ = ind40(col(d))
+        x = b[-16:, BN.index("이치모쿠")]
+        a = [x[-1] and not x.all(), not s[-1, SN.index("UT Bot")], s[-1, SN.index("웨이브트렌드")]]
+    rf = None
+    if w is not None and len(w) >= 30:
+        y = ind40(col(w))[0][:, BN.index("레인지필터")]
+        rf = y[-1] and not y[-4]
+    ok = lambda v: v is not None and v == v
+    return "".join(ch(x) for x in a + [st_w == 1 if ok(st_w) else None, rf, not (ok(sq_m) and sq_m == 1)])
+
+
+def met5(v, six) -> bool:
+    """보조 신호: 6가지와, 최종 모델에서 일·주·월봉 조건 3가지를 뺀 나머지를 모두 채웠는지"""
+    return isinstance(v, str) and isinstance(six, str) and six == "1" * len(KEYS5) and len(v) == len(KEYS4) and set(v[3:NCOND]) == {"1"}
+
+
 def follow(p, key, o, c, fin, R=RULE, ma=None, weak=None, st=None):
     """매매 하나를 산 날부터 끝까지 다시 따라간다. key·o·c = 일봉의 날짜(yymmdd)·시가·종가, fin = 종가가 확정된 봉 수.
     R = 매도 규칙, ma = 이동평균(없으면 여기서 계산), weak = 시장이 약해 모두 파는 날, st = 일봉 슈퍼트렌드(1 매수, -1 매도). 처음 산 돈을 1로 둔다: pa 넣은 돈, go 판 돈, u 남은 수량(지금 가격을 곱하면 돈), av 평균 산 값, act 다음 시가에 할 일"""
@@ -308,8 +341,8 @@ def follow(p, key, o, c, fin, R=RULE, ma=None, weak=None, st=None):
     return p
 
 
-def step4(L, df, bars, today, closed):
-    """최종 모델 기록 갱신. h=1은 과거 시험의 매매, k=1은 5자리 안에서 산 것"""
+def step4(L, df, bars, today, closed, on=None):
+    """모델 기록 갱신. on = 조건을 모두 채운 종목(없으면 최종 모델). h=1은 과거 시험의 매매, k=1은 5자리 안에서 산 것"""
     from indicators import supertrend
     for p in L["log"]:
         if p.get("q"):
@@ -324,7 +357,7 @@ def step4(L, df, bars, today, closed):
     if closed:
         if L.get("day") != today:
             L.update(day=today, pon=L.get("on"))
-        s = df[np.array([met4(v) for v in df["최종조건"]], bool)].sort_values("RS점수", ascending=False)
+        s = df[np.array([met4(v) for v in df["최종조건"]], bool) if on is None else on].sort_values("RS점수", ascending=False)
         L["on"] = [str(t) for t in s["티커"]]
         if L["pon"] is None:  # 기록을 시작한 첫날: 전날 상태를 모르므로 오늘 채운 종목은 새 신호로 세지 않는다
             L["pon"] = L["on"]
@@ -339,7 +372,7 @@ def step4(L, df, bars, today, closed):
     return L
 
 
-def update4(df, path):
+def update4(df, path, on=None, seed="mine4_seed.json", ver=LOG4):
     from pathlib import Path
 
     from collector import closed_flags, fchart
@@ -352,14 +385,20 @@ def update4(df, path):
         L = json.loads(path.read_text(encoding="utf-8"))
     except Exception:
         L = {"from": ymd(datetime.now(KST)), "log": []}
-    if L.get("v") != LOG4:  # 처음이거나 매도 규칙이 바뀌면 과거 시험의 매매로 다시 채운다. 실제로 뜬 신호와 어제 상태는 그대로 둔다
-        seed = json.loads((Path(__file__).parent / "mine4_seed.json").read_text(encoding="utf-8"))
-        L.update(v=LOG4, log=seed + [p for p in L["log"] if not p.get("h")])
+    if L.get("v") != ver:  # 처음이거나 매도 규칙이 바뀌면 과거 시험의 매매로 다시 채운다. 실제로 뜬 신호와 어제 상태는 그대로 둔다
+        old = json.loads((Path(__file__).parent / seed).read_text(encoding="utf-8"))
+        L.update(v=ver, log=old + [p for p in L["log"] if not p.get("h")])
     last = bars("KOSPI", 5).index[-1]
     today, now = ymd(last), ymd(datetime.now(KST))
-    L = step4(L, df, bars, today, today < now or bool(closed_flags("kr", last)[0]))
+    L = step4(L, df, bars, today, today < now or bool(closed_flags("kr", last)[0]), on)
     path.write_text(json.dumps(L, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return L
+
+
+def update5(df, path):
+    """보조 신호 기록"""
+    six = df["보조"] if "보조" in df else [None] * len(df)
+    return update4(df, path, np.array([met5(v, x) for v, x in zip(df["최종조건"], six)], bool), "mine5_seed.json", LOG5)
 
 
 def widget(df, mk, log, risk) -> dict:
