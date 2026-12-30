@@ -129,6 +129,9 @@ tbody tr:hover td{background:var(--hov)}
 .tri i.lime.on,.mxr em.lime.on{background:var(--lime);border-color:var(--lime);color:var(--bg)}.tri i.red.on,.mxr em.red.on{background:var(--up);border-color:var(--up);color:var(--bg)}
 .rsi{display:inline-grid;gap:3px;width:38px}.rsi b{font-weight:600}.rsi s{height:3px;border-radius:2px;background:var(--line);overflow:hidden;display:block}.rsi u{display:block;height:100%;background:var(--mute)}
 .bd{border:1px solid var(--line);border-radius:12px;padding:12px}
+.sto{margin:16px 0 14px}.sth{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;margin-bottom:8px;font-size:14.5px}.sth span{font-size:13.5px;color:var(--mute);font-weight:600}.sth span.lime{color:var(--lime)}.sth span.red{color:var(--up)}
+.stg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stc{background:var(--bg2);border-radius:10px;padding:9px 8px;text-align:center;display:grid;gap:3px;align-content:start}.stc small{font-size:13px;color:var(--mute)}.stc b{font-size:16px;color:var(--mute);white-space:nowrap}.stc.u b{color:var(--lime)}.stc.d b{color:var(--up)}.stc span{font-size:12.5px;color:var(--mute)}
+.stk{position:relative;height:6px;border-radius:3px;background:var(--line);margin:5px 4px 2px}.stk i{position:absolute;top:0;bottom:0;width:1.5px;background:var(--mute);opacity:.6}.stk u{position:absolute;top:-3px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink)}
 .mxr{display:grid;grid-template-columns:minmax(74px,1fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600}
 .mxr.h{margin-bottom:4px}.mxr small{text-align:center;font-weight:500;font-size:12px;color:var(--mute)}
 .mxr em{font-style:normal;text-align:center;font-size:13px;padding:6px 2px;border-radius:7px;border:1.5px solid currentColor;color:var(--mute);white-space:nowrap}
@@ -455,7 +458,7 @@ async function load(m) {
   if (D[m]) return D[m];
   const j = await (await fetch(`data/${m}.json`)).json();
   const rows = j.data.map(a => { const o = {}; j.columns.forEach((c, i) => o[c] = a[i]); return o; });
-  D[m] = {cols: [...j.columns.filter(c => !['내조건','공통조건','최종조건','최종값','최종RS','고점20','이평20','운','묶임폭','주봉매수일','테마들','이론','평균거래대금_억','총점항목','총점진입','저점대비','돈비율','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨','총점경과','최종부족', ...(m === 'kr' ? ['ETF','우량'] : m === 'crypto' ? ['9운'] : [])].filter(c => !j.columns.includes(c))], rows};
+  D[m] = {cols: [...j.columns.filter(c => !['내조건','공통조건','최종조건','최종값','최종RS','고점20','이평20','운','묶임폭','주봉매수일','테마들','이론','평균거래대금_억','총점항목','총점진입','저점대비','돈비율','스토','파동점수','파동점','파동극값','큰파동','큰파동점','파동정점'].includes(c)), ...['추세3','모멘텀3','매매표시','신호후등락','매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호','파동크기','조정깊이','확인선거리','무효선거리','이론좋음','이론나쁨','총점경과','최종부족', ...(m === 'kr' ? ['ETF','우량'] : m === 'crypto' ? ['9운'] : [])].filter(c => !j.columns.includes(c))], rows};
   if (m === 'kr' && !j.columns.includes('평균거래대금_억')) rows.forEach(r => { const v = r['거래대금_억'], k = r['거래량비율']; r['평균거래대금_억'] = k > 0 ? v / k : v; });
   if (m === 'kr') rows.forEach(r => { const t = r['티커']; r['우량'] = META.risk?.kr?.g?.[t] && !META.risk.kr.x?.[t] ? 1 : 0; });
   rows.forEach(r => { r['최종부족'] = typeof r['최종조건'] === 'string' ? nwN(r) : null; if (m === 'crypto') r['9운'] = String(r['운'] || '').startsWith('9:') ? 1 : 0; r['총점경과'] = r['총점진입'] ? totDays(r['총점진입']) : null; if (m === 'kr') r['평균거래대금'] = r['평균거래대금_억']; });
@@ -1051,6 +1054,17 @@ $('sheet').addEventListener('click', e => {
 
 // ---------- 상세 ----------
 const clamp = v => Math.max(0, Math.min(100, v));
+// 스토캐스틱 단기·중기·장기: '날수:값' 세 칸. 날수 +3 = 상승 3일째, -2 = 하락 2일째
+function stoBox(r) {
+  const a = String(r['스토'] || '').split('|').map(x => x ? x.split(':').map(Number) : null); if (a.length < 3 || !a.some(Boolean)) return '';
+  const day = n => n === 1 ? '오늘 바뀜' : `${n}일째`, lv = v => v >= 80 ? '높은 자리' : v <= 20 ? '낮은 자리' : '중간 자리';
+  const cell = (n, x) => `<div class="stc ${x ? x[0] > 0 ? 'u' : 'd' : ''}"><small>${n}</small><b>${x ? x[0] > 0 ? '▲ 상승' : '▼ 하락' : '–'}</b><span>${x ? day(Math.abs(x[0])) : '봉이 부족'}</span>${x ? `<div class="stk" role="img" aria-label="${n} 값 ${x[1]}"><i style="left:20%"></i><i style="left:80%"></i><u style="left:${Math.max(0, Math.min(100, x[1]))}%"></u></div><span>${lv(x[1])}</span>` : ''}</div>`;
+  const u = a.map(x => x ? x[0] > 0 : null), [t, c] = u.includes(null) ? ['자료가 모자라 셋을 함께 볼 수 없어요', '']
+    : u.every(Boolean) ? ['셋 다 상승이에요', 'lime'] : !u.some(Boolean) ? ['셋 다 하락이에요', 'red']
+    : !u[1] ? [u[2] ? '중기가 하락으로 꺾였어요' : u[0] ? '단기만 상승이에요' : '중기가 하락이에요', 'red'] : !u[0] ? [u[2] ? '중기·장기는 상승, 단기만 쉬는 중이에요' : '중기만 상승이에요', ''] : ['단기·중기는 상승, 장기는 아직 하락이에요', ''];
+  return `<div class="sto"><div class="sth"><b>스토캐스틱</b><span class="${c}">${t}</span></div><div class="stg">${cell('단기', a[0])}${cell('중기', a[1])}${cell('장기', a[2])}</div>
+    <p class="hint">단기 5일, 중기 10일, 장기 20일 기준이에요. 국내 종목 8년 시험에서 이 신호만으로 사고팔면 손해였으니 참고로만 보세요.</p></div>`;
+}
 function board(r) {
   const has = k => r[k] != null && !Number.isNaN(r[k]);
   // 1) 일·주·월 신호표
@@ -1076,7 +1090,7 @@ function board(r) {
   if (r['정배열'] === 1) x.push('<span class="pc"><b class="lime">▲ 이평선 정배열</b></span>');
   if (r['SQZ상태'] === 1) x.push('<span class="pc"><b>스퀴즈 중</b> (곧 크게 움직일 수 있음)</span>');
   if (!mx && !gs) return '';
-  return `<div class="bd">${mx ? `<div class="mx"><div class="mxr h"><span></span><small>일봉</small><small>주봉</small><small>월봉</small></div>${mx}</div>` : ''}
+  return `${stoBox(r)}<div class="bd">${mx ? `<div class="mx"><div class="mxr h"><span></span><small>일봉</small><small>주봉</small><small>월봉</small></div>${mx}</div>` : ''}
     ${gs ? `<div class="ggs">${gs}</div>` : ''}
     ${ma.length ? `<div class="grp">가격이 이동평균선보다</div><div class="pcs">${ma.join('')}</div>` : ''}${x.length ? `<div class="pcs" style="margin-top:6px">${x.join('')}</div>` : ''}</div>`;
 }

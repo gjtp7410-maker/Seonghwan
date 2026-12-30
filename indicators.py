@@ -205,6 +205,26 @@ def adx(h, l, c, n=14):
     return rma(dx, n)[-1], pdi[-1], mdi[-1]
 
 
+def stoch3(h, l, c) -> str:
+    """스토캐스틱 단기(5-3-3)·중기(10-6-6)·장기(20-12-12). 칸마다 '날수:값'이고 |로 잇는다.
+    날수: +3 = %K가 %D 위(상승)로 바뀐 지 3일째, -2 = 아래(하락)로 바뀐 지 2일째. 값: %K 0~100. 봉이 모자라면 빈칸"""
+    H, L, C = pd.Series(h), pd.Series(l), pd.Series(c)
+    o = []
+    for n, a, b in ((5, 3, 3), (10, 6, 6), (20, 12, 12)):
+        lo, hi = L.rolling(n).min(), H.rolling(n).max()
+        f = ((C - lo) / (hi - lo).where(hi > lo) * 100).where(hi.isna() | (hi > lo), 50.0)
+        k = f.rolling(a).mean()
+        ok = k.rolling(b).mean().notna()
+        up = (k > k.rolling(b).mean())[ok].to_numpy()
+        if len(up) < 2:
+            o.append("")
+            continue
+        d = np.flatnonzero(up != up[-1])
+        n_ = len(up) - (d[-1] + 1 if len(d) else 0)
+        o.append(f"{n_ if up[-1] else -n_}:{k.iloc[-1]:.0f}")
+    return "|".join(o)
+
+
 def extras(day: pd.DataFrame, rs_bars=(63, 126, 189, 252), vol_now=None) -> dict:
     """
     day: 시간순 high/low/close(+volume) 일봉. 반환 열
@@ -216,6 +236,7 @@ def extras(day: pd.DataFrame, rs_bars=(63, 126, 189, 252), vol_now=None) -> dict
       볼밴위치    볼린저(20, 2) 안 위치 0 = 하단, 100 = 상단 · 볼밴폭% = 밴드 폭 ÷ 중심선 × 100
       골든크로스  1 = 50일선 > 200일선, -1 = 아래 · 골든크로스_경과 = 교차 후 봉 수
       정배열      1 = 종가 > 20일 > 60일 > 120일선
+      스토        스토캐스틱 단기·중기·장기 방향과 값 (stoch3)
       _rs         상대강도 원점수 (시장 안 순위 RS점수로 바꿔 씀)
     vol_now: 오늘 거래량을 따로 줄 때 (코인처럼 마지막 봉이 진행 중일 때)
     """
@@ -250,6 +271,8 @@ def extras(day: pd.DataFrame, rs_bars=(63, 126, 189, 252), vol_now=None) -> dict
         out["MACD"] = int(state[-1])
         out["MACD_경과"] = _since_cross(state)
         out["MACD히스토%"] = (macd[-1] - sig[-1]) / last * 100
+
+    out["스토"] = stoch3(h, l, c)
 
     mid = s.rolling(20).mean().to_numpy()
     sd = s.rolling(20).std(ddof=0).to_numpy()
