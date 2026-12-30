@@ -1,25 +1,27 @@
-"""주봉·월봉 긴 시세 받기(시험용)"""
+"""긴 일봉을 받아 주봉·월봉으로 묶기(시험용)"""
 import json
 from concurrent.futures import ThreadPoolExecutor
-import numpy as np
+import numpy as np, pandas as pd
 from collector import fchart
 K = json.load(open("codes1976.json"))
-def f(a):
-    k, tf, n = a
+def f(k):
     for _ in range(3):
         try:
-            d = fchart(k, tf, n)
-            return k, tf, d[["date", "open", "high", "low", "close", "volume"]].to_numpy(float)
-        except Exception:
-            pass
-    return k, tf, np.zeros((0, 6))
+            d = fchart(k, "day", 5000)
+            x = d[["open", "high", "low", "close", "volume"]].set_index(pd.to_datetime(d["date"].astype(int).astype(str)))
+            r = {}
+            for tf, p in (("week", "W"), ("month", "M")):
+                g = x.assign(dd=x.index).groupby(x.index.to_period(p)).agg(dict(open="first", high="max", low="min", close="last", volume="sum", dd="last"))
+                r[tf] = np.column_stack([g["dd"].dt.strftime("%Y%m%d").astype(int), g[["open", "high", "low", "close", "volume"]].to_numpy(float)])
+            return r
+        except Exception as e:
+            err = e
+    return {tf: np.zeros((0, 6)) for tf in ("week", "month")}
 with ThreadPoolExecutor(8) as p:
-    R = list(p.map(f, [(k, tf, n) for k in K for tf, n in (("week", 760), ("month", 300))]))
+    R = list(p.map(f, K))
 o = {}
 for tf in ("week", "month"):
-    r = [x for x in R if x[1] == tf]
-    o[tf + "_n"] = np.array([len(x[2]) for x in r], np.int32)
-    v = np.vstack([x[2] for x in r])
-    o[tf + "_d"] = v[:, 0].astype(np.int32); o[tf] = v[:, 1:].astype(np.float32)
-    print(tf, len(r), (o[tf + "_n"] == 0).sum(), v[:, 0].min(), v[:, 0].max())
+    v = np.vstack([x[tf] for x in R]); n = np.array([len(x[tf]) for x in R], np.int32)
+    o[tf + "_n"] = n; o[tf + "_d"] = v[:, 0].astype(np.int32); o[tf] = v[:, 1:].astype(np.float32)
+    print(tf, (n == 0).sum(), np.percentile(n, [5, 25, 50, 75, 95]), v[:, 0].min())
 np.savez_compressed("wm.npz", **o)
