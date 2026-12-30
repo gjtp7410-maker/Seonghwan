@@ -176,6 +176,8 @@ except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴
         res["themes"] = meta["themes"]
 if meta.get("mine"):  # 내 매매 조건의 신호 기록
     res["mine"] = meta["mine"]
+    if meta.get("mine5"):  # 보조 신호 기록
+        res["mine5"] = meta["mine5"]
     res["mine4"] = {**(meta.get("mine4") or {}), **({"mk": res["kr"]["mk"]} if res.get("kr", {}).get("mk") else {})}
 if meta.get("model"):  # 미국·코인 최종 모델의 기록
     res["model"] = meta["model"]
