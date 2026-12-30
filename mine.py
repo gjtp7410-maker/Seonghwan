@@ -179,6 +179,7 @@ THEORY4 = ("매물대", "와이코프", "와인스타인", "갠", "캔들", "패
 KEYS4 = KEYS + ["지수", "시장폭", "이론수"] + list(THEORY4)
 NCOND, NEED4, WIDE, SLOTS = len(KEYS) + 3, 5, 40, 5
 STOP4, ADD_AT, ADD, CUTS = .04, .20, .5, (1., 2., 3.)
+RULE = {"fee": FEE, "stop": STOP4, "ma": 120, "trail": None}  # 시장별 매도 규칙(미국·코인은 model.py)
 TH = ("캔들", "패턴", "매물대", "피보", "다우", "단계", "와이코프", "하모닉", "갠")  # theory.KEYS와 같은 순서
 
 
@@ -234,20 +235,21 @@ def met4(v) -> bool:
     return isinstance(v, str) and len(v) == len(KEYS4) and set(v[:NCOND]) == {"1"}
 
 
-def follow(p, key, o, c, fin):
+def follow(p, key, o, c, fin, R=RULE, ma=None, weak=None):
     """매매 하나를 산 날부터 끝까지 다시 따라간다. key·o·c = 일봉의 날짜(yymmdd)·시가·종가, fin = 종가가 확정된 봉 수.
-    처음 산 돈을 1로 둔다: pa 넣은 돈, go 판 돈, u 남은 수량(지금 가격을 곱하면 돈), av 평균 산 값, act 다음 시가에 할 일"""
-    for k in ("b", "bp", "av", "pa", "go", "u", "ad", "ct", "act", "x", "q", "qp", "w", "c", "r"):
+    R = 매도 규칙, ma = 이동평균(없으면 여기서 계산), weak = 시장이 약해 모두 파는 날. 처음 산 돈을 1로 둔다: pa 넣은 돈, go 판 돈, u 남은 수량(지금 가격을 곱하면 돈), av 평균 산 값, act 다음 시가에 할 일"""
+    for k in ("b", "bp", "av", "pa", "go", "u", "ad", "ct", "act", "x", "q", "qp", "w", "c", "r", "tl"):
         p.pop(k, None)
     i = np.flatnonzero(key > p["s"])
     i = i[o[i] > 0]
     if not len(i):
         return p
-    i0, hf = int(i[0]), FEE / 2
+    i0, hf = int(i[0]), R["fee"] / 2
     bp = float(o[i0])
     u0 = u = (1 - hf) / bp
     pa, go, av, ad, ct, todo = 1., 0., bp / (1 - hf), None, [], []
-    ma = pd.Series(c).rolling(120).mean().to_numpy()
+    ma = pd.Series(c).rolling(R["ma"]).mean().to_numpy() if ma is None else ma
+    hi = bp
     p.update(b=int(key[i0]), bp=bp)
     for t in range(i0, len(c)):
         if t > i0 and o[t] > 0:
@@ -266,25 +268,28 @@ def follow(p, key, o, c, fin):
             todo = []
         if "q" in p or t >= fin:
             break
-        g = c[t] / av - 1
-        if g <= -STOP4:
-            todo = ["손절"]
-        elif ma[t] == ma[t] and c[t] < ma[t]:
-            todo = ["120일선 아래"]
+        g, hi = c[t] / av - 1, max(hi, c[t])
+        out = ("손절" if g <= -R["stop"] else f"{R['ma']}일선 아래" if ma[t] == ma[t] and c[t] < ma[t]
+               else f"고점에서 {R['trail'][0]:.0%} 하락" if R["trail"] and hi >= av * (1 + R["trail"][1]) and c[t] <= hi * (1 - R["trail"][0])
+               else "시장 약세" if weak is not None and weak[t] else None)
+        if out:
+            todo = [out]
         else:
             todo = []
             if len(ct) < len(CUTS) and g >= CUTS[len(ct)]:
                 todo.append("1/4 매도")
             if ad is None and c[t] / bp - 1 >= ADD_AT:
                 todo.append("더 사기")
-        if todo and todo[0] in ("손절", "120일선 아래"):
+        if out:
             p["x"] = int(key[t])
     last = p.get("qp", float(c[-1]))
-    p.update(av=round(av, 2), pa=round(pa, 4), go=round(go, 5), u=float(f"{u:.8g}"), c=float(last), r=round(((go + u * c[-1]) / pa - 1) * 100, 1))
+    p.update(av=round(av, 2) if av >= 100 else float(f"{av:.6g}"), pa=round(pa, 4), go=round(go, 5), u=float(f"{u:.8g}"), c=float(last), r=round(((go + u * c[-1]) / pa - 1) * 100, 1))
     if ad:
         p["ad"] = ad
     if ct:
         p["ct"] = ct
+    if R["trail"] and "q" not in p and hi >= av * (1 + R["trail"][1]):
+        p["tl"] = float(f"{hi * (1 - R['trail'][0]):.6g}")  # 고점을 따라 올라온 매도선
     if todo and "q" not in p:
         p["act"] = todo
     return p

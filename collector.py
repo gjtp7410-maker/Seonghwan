@@ -23,6 +23,7 @@ import requests
 from indicators import add_rs, base_rule, entry, extras, finish_entry, ichi_extras, levels, peak_steps, signals
 from score import scorecard
 import mine
+import model
 import theory
 import total
 
@@ -505,6 +506,11 @@ def us_signals(tickers) -> pd.DataFrame:
             row.update(stock_rule("us", d, w, m))
         except Exception:
             pass
+        try:
+            row["MA120이격"] = (last / c[-120:].mean() - 1) * 100 if len(c) >= 120 else np.nan
+            row.update(model.raw(d, frames["1wk"].get(t), "us"))
+        except Exception:
+            pass
         if len(row) > 1:
             rows.append(row)
     return pd.DataFrame(rows)
@@ -639,6 +645,8 @@ def crypto_binance() -> pd.DataFrame:
                 out.update(scorecard(d, w, m, "crypto"))
                 out.update(total.base(d, 365))
                 out.update(theory.fields(d, 365))
+                out["MA60이격"] = (last / c[-60:].mean() - 1) * 100 if len(c) >= 60 else np.nan
+                out.update(model.raw(d, w, "crypto"))
             except Exception:
                 out.update(signals(d))
             try:  # 1시간·4시간·일봉 규칙 (마지막 봉은 항상 진행 중)
@@ -768,6 +776,13 @@ def main(targets):
                 except Exception as e:
                     log("  내 조건 실패:", repr(e)[:300])
                     meta["mine4"] = {**(meta.get("mine4") or {}), "err": repr(e)[:100]}  # alarm.py가 실패를 알 수 있게
+            if key in model.M:  # 미국·코인 최종 모델과 그 기록
+                try:
+                    df, meta.setdefault("model", {})[key] = model.update(df, key, DATA / f"model_{key}.json", meta.get("risk"))
+                    log(f"  최종 모델: 모두 충족 {df['최종조건'].map(model.met).sum()}개, 시장 {meta['model'][key]['mk']}, 기록일 {meta['model'][key]['day']}")
+                except Exception as e:
+                    traceback.print_exc()
+                    meta.setdefault("model", {})[key] = {**(meta.get("model", {}).get(key) or {}), "err": repr(e)[:100]}
             df = tidy(df)
             df.to_csv(DATA / f"{key}.csv", index=False, encoding="utf-8-sig")
             df.to_json(DATA / f"{key}.json", orient="split", index=False, force_ascii=False)

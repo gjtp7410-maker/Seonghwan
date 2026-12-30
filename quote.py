@@ -8,6 +8,7 @@ import pandas as pd
 
 import live
 import mine
+import model
 import themes
 import total
 from collector import fill_sector, rsi, stock_rule, tidy, week_closed
@@ -52,6 +53,12 @@ def one(k):
             (OUT / "top5.json").write_text(json.dumps(mine.widget(df, mk, (meta.get("mine4") or {}).get("log") or [], meta.get("risk")), ensure_ascii=False, separators=(",", ":"), allow_nan=False), encoding="utf-8")
         except Exception as e:
             print("내 조건 실패", repr(e)[:200], flush=True)
+    if k in model.M and "최종값" in df:  # 미국·코인 최종 모델
+        try:
+            m["mk"] = mk = model.market(df, k)
+            df = model.add(df, k, mk, meta.get("risk"))
+        except Exception as e:
+            print("최종 모델 실패", k, repr(e)[:200], flush=True)
     df = tidy(df)
     df.to_json(OUT / f"{k}.json", orient="split", index=False, force_ascii=False, double_precision=10)
     return k, m
@@ -170,6 +177,8 @@ except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴
 if meta.get("mine"):  # 내 매매 조건의 신호 기록
     res["mine"] = meta["mine"]
     res["mine4"] = {**(meta.get("mine4") or {}), **({"mk": res["kr"]["mk"]} if res.get("kr", {}).get("mk") else {})}
+if meta.get("model"):  # 미국·코인 최종 모델의 기록
+    res["model"] = meta["model"]
 if meta.get("nth"):  # 세부 테마 순위
     res["nth"] = meta["nth"]
 if meta.get("risk"):  # 회색으로 표시할 위험 종목

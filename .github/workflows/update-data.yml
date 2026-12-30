@@ -1,6 +1,6 @@
 name: 데이터 자동 수집
 
-# 매시간 실행. 코인은 항상, 국내·미국은 장중과 마감 직후에만 수집한다.
+# 매시간 실행. 코인은 항상, 국내·미국은 장중과, 마감 뒤 신호를 아직 적지 못했을 때 수집한다(need.py).
 # 결과는 data 브랜치에 최신본 한 벌만 둔다(기록을 쌓지 않아 저장소가 커지지 않음).
 on:
   schedule:
@@ -46,9 +46,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           if [ "$EVENT" = "schedule" ]; then
-            H=$((10#$(date -u +%H))); D=$(date -u +%u); T="crypto"
-            if [ "$D" -le 5 ] && [ "$H" -le 12 ]; then T="kr $T"; fi                      # 평일 09~21시 KST (예약이 늦게 돌아도 마감 뒤 한 번은 받게)
-            if [ "$D" -le 5 ] && [ "$H" -ge 13 ] && [ "$H" -le 22 ]; then T="us $T"; fi   # 미국 장중~마감 직후
+            T=$(python need.py)
           else
             T="${INPUT:-kr us crypto}"
           fi
