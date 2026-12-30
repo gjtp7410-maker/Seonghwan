@@ -7,6 +7,7 @@ from pathlib import Path
 import pandas as pd
 
 import live
+import macro
 import mine
 import model
 import themes
@@ -156,7 +157,8 @@ def indices():
     return out
 
 
-with ThreadPoolExecutor(max_workers=6) as ex:
+with ThreadPoolExecutor(max_workers=7) as ex:
+    mac = ex.submit(macro.build)
     idx, ndq, thm = ex.submit(indices), ex.submit(us_index, "나스닥", "^IXIC"), ex.submit(themes.build)
     res = dict(ex.map(one, ("kr", "us", "crypto")))
 try:
@@ -168,6 +170,11 @@ try:  # 나스닥은 매수 규칙의 시장 조건(S&P500)이 아니라 참고�
     res["index2"] = [ndq.result()]
 except Exception as e:
     print("나스닥 실패", repr(e)[:200], flush=True)
+try:  # 홈 화면: 환율·선물·금리·원자재, 투자자별 매매, 공포·탐욕
+    res["mac"] = mac.result()
+    print("홈 자료", len(res["mac"]["tiles"]), res["mac"]["flow"], res["mac"]["fg"], flush=True)
+except Exception as e:
+    print("홈 자료 전체 실패", repr(e)[:300], flush=True)
 try:
     res["themes"] = thm.result()
 except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴다
