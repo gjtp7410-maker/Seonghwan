@@ -767,6 +767,7 @@ def main(targets):
                     log(f"  내 조건: 모두 충족 {(df['내조건'].fillna('0').str.count('1') == len(mine.KEYS)).sum()}개, 기록 {len(L['log'])}개")
                 except Exception as e:
                     log("  내 조건 실패:", repr(e)[:300])
+                    meta["mine4"] = {**(meta.get("mine4") or {}), "err": repr(e)[:100]}  # alarm.py가 실패를 알 수 있게
             df = tidy(df)
             df.to_csv(DATA / f"{key}.csv", index=False, encoding="utf-8-sig")
             df.to_json(DATA / f"{key}.json", orient="split", index=False, force_ascii=False)
