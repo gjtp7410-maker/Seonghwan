@@ -339,10 +339,11 @@ def update4(df, path):
 
     try:
         L = json.loads(path.read_text(encoding="utf-8"))
-        if L.get("v") != LOG4:
-            raise ValueError("매도 규칙 바뀜")
-    except Exception:  # 처음에는 과거 시험의 매매로 채운다
-        L = {"v": LOG4, "log": json.loads((Path(__file__).parent / "mine4_seed.json").read_text(encoding="utf-8")), "from": ymd(datetime.now(KST))}
+    except Exception:
+        L = {"from": ymd(datetime.now(KST)), "log": []}
+    if L.get("v") != LOG4:  # 처음이거나 매도 규칙이 바뀌면 과거 시험의 매매로 다시 채운다. 실제로 뜬 신호와 어제 상태는 그대로 둔다
+        seed = json.loads((Path(__file__).parent / "mine4_seed.json").read_text(encoding="utf-8"))
+        L.update(v=LOG4, log=seed + [p for p in L["log"] if not p.get("h")])
     last = bars("KOSPI", 5).index[-1]
     today, now = ymd(last), ymd(datetime.now(KST))
     L = step4(L, df, bars, today, today < now or bool(closed_flags("kr", last)[0]))
