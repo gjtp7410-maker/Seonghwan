@@ -1,0 +1,12 @@
+{
+ "고정한 날": "2026-12-31",
+ "코드 커밋": "a1d1fab0690755c5ee459915e1cb29ea419bfb2b",
+ "뜻": "2027년 전향 검증용. 이 커밋의 국내 최종·보조1·보조2 매수·매도 규칙과 업종 분류를 고정한 판으로 본다. 규칙을 바꾸면 새 판으로 따로 적는다",
+ "파일 sha256": {
+  "mine.py": "890c041508c601b6781958172d76f13d0a4915116de3f0bbc587ca77508b0b7b",
+  "mine4_seed.json": "f87fc3974fa10d12185131adf9086ce95f7b0c0bcf93894a82298a99cba3d2ae",
+  "mine5_seed.json": "626eae70af0f43b4dd0d482d2adad334644f5b1b3c4e20a1cd9330f72d8b9d29",
+  "mine6_seed.json": "642ffde625ac6a82d21760c7fc95073947b8f78ef1f1291e882ced1a88bd9a10",
+  "history/base.json": "7bdba7728f948473b97b006fe40b252a0071693b33e47816fabe020ee64981af"
+ }
+}
