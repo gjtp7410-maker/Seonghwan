@@ -49,10 +49,14 @@ def searched():
     from collector import get
     t = get("https://finance.naver.com/sise/lastsearch2.naver", retries=2, timeout=10).content.decode("euc-kr", "replace")
     out = []
-    for m in re.finditer(r'code=([0-9A-Z]{6})"[^>]*class="tltle">([^<]+)</a>\s*</td>\s*<td class="number">([\d.]+)%', t):
-        out.append([m[1], m[2].strip(), float(m[3])])
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S):
+        a = re.search(r'code=([0-9A-Z]{6})"[^>]*>([^<]+)</a>', tr)
+        p = re.search(r"([\d.]+)%", tr)
+        if a and p:
+            out.append([a[1], a[2].strip(), float(p[1])])
     if len(out) < 5:
-        raise RuntimeError(f"검색 상위를 {len(out)}개만 읽음")
+        i = t.find("code=")
+        raise RuntimeError(f"검색 상위를 {len(out)}개만 읽음 {len(t)} {t[max(0, i - 200):i + 500]!r}")
     return out[:10]
 
 
@@ -71,7 +75,7 @@ def build(src=Path("data")):
     try:
         out["hot"] = searched()
     except Exception as e:
-        print("검색 상위 실패", repr(e)[:160], flush=True)
+        print("검색 상위 실패", repr(e)[:900], flush=True)
     if len(got) >= 15:
         T = json.loads((src / "theme_map.json").read_text(encoding="utf-8")) if (src / "theme_map.json").exists() else []
         j = json.loads((src / "kr.json").read_text(encoding="utf-8"))
@@ -90,6 +94,9 @@ def build(src=Path("data")):
             L.append({"n": n, "e": s, "r": [round((c.iloc[-1] / c.iloc[-1 - k] - 1) * 100, 1) for k in (1, 5, 21, 63)], "v": round(float(v.iloc[-5:].mean() / v.iloc[-65:-5].mean()), 2),
                       "c": [float(f"{x:.5g}") for x in c.tail(40)], "t": f"{c.index[-1]:%y%m%d}", "kr": related(keys, T, R), **({"lk": lk} if lk else {})})
         q = lambda f: pd.Series([f(x) for x in L]).rank(pct=True) * 100
+        md = pd.Series([x["v"] for x in L]).median()  # 연휴처럼 시장 전체 거래가 줄어드는 때가 있어, 테마 가운데 값과 비교한다
+        for x in L:
+            x["v"] = round(x["v"] / md, 2)
         sc = q(lambda x: x["r"][1]) * .3 + q(lambda x: x["r"][2]) * .4 + q(lambda x: x["v"]) * .3
         for x, z in zip(L, sc):
             x["s"] = round(float(z))
