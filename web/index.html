@@ -1984,10 +1984,12 @@ function easyView() {
   const m = S.m, st = S[m], [L, i] = rkOf(m), [, k, d] = L[i], R = computed(); if (st.list !== 'all' || S.q.trim()) return R;
   return R.filter(r => r['ETF'] !== 1 && r[k] != null && LQ[m](r) && !(k === 'PER' && !(r[k] > 0)) && !(['총점', '배당률', '수익률1M', '수익률30D'].includes(k) && RK(r).length)).sort((a, b) => (a[k] - b[k]) * d);
 }
+// 달러 금액을 우리말 단위로: 백만 달러 → 억·조 달러
+const cap1 = (v, k) => { if (v == null || !/백만/.test(k)) return esc(fmt(v, k)); const a = v / 100; return `${a >= 1e4 ? `${(a / 1e4).toFixed(1)}조` : a >= 10 ? `${Math.round(a).toLocaleString('ko-KR')}억` : `${a.toFixed(1)}억`} 달러`; };
 function subOf(m, r) {
   const st = S[m], [L, i] = rkOf(m), [n, k] = L[i], cap = m === 'kr' ? '시총_억' : m === 'us' ? '시총_백만달러' : '거래대금_백만USDT', b = m === 'crypto' ? '하루 거래대금' : '시총', v = r[k];
   if (st.list === 'hold') { const d = doNow(m, r); return d ? `<b class="dn">${d.t}${qtx(m, d.q) ? ` · ${qtx(m, d.q)}` : ''}</b>` : `${qtx(m, r['수량'] || 0) || '수량 안 적음'} · 산 값 ${won1(m, +r['매수가'].toPrecision(6))}`; }
-  if (st.list !== 'all' || S.q.trim() || k === cap || k === M[m].chg) return k === '거래대금_억' || k === M[m].chg || st.list !== 'all' || S.q.trim() ? `${b} ${esc(fmt(r[cap], cap))}` : `${b} ${esc(fmt(v, k))}`;
+  if (st.list !== 'all' || S.q.trim() || k === cap || k === M[m].chg) return k === '거래대금_억' || k === M[m].chg || st.list !== 'all' || S.q.trim() ? `${b} ${cap1(r[cap], cap)}` : `${b} ${cap1(v, k)}`;
   return k === '거래대금_억' ? `거래대금 ${esc(fmt(v, k))}` : k === '총점' ? `종합 ${Math.round(v)}점` : k === 'RS점수' ? `100점 중 ${Math.round(v)}점` : k === 'PER' ? `PER ${v.toFixed(1)}배` : k === '배당률' ? `1년 배당 ${v.toFixed(1)}%` : `${n.replace(' 상승', '')} ${pc2(v)}`;
 }
 function drawEasy() {
