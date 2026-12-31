@@ -817,6 +817,12 @@ def main(targets):
                         L6 = mine.update6(df, DATA / "mine6.json")
                         meta["mine6"] = {"from": L6.get("from"), "on": L6.get("on"), "log": L6["log"][-200:]}
                         log(f"  보조 모델 2: 모두 충족 {len(L6.get('on') or [])}개, 기록 {len(L6['log'])}개")
+                        import forward  # 고정한 세 모델의 2027년 실제 성적
+                        ix = fchart("KOSPI", "day", 5)
+                        td = int(str(int(ix["date"].iloc[-1]))[2:])
+                        if L4.get("day") == td == L6.get("day"):  # 장이 끝난 뒤의 기록일 때만
+                            meta["fwd"] = forward.brief(forward.update({"mine4": L4["log"], "mine5": L5["log"], "mine6": L6["log"]}, DATA / "forward.json", td, float(ix["close"].iloc[-1])))
+                            log(f"  2027년 성적판: {len(meta['fwd']['days'])}일")
                     except Exception as e:
                         log("  보조 신호 실패:", repr(e)[:200])
                     log(f"  내 조건: 모두 충족 {(df['내조건'].fillna('0').str.count('1') == len(mine.KEYS)).sum()}개, 기록 {len(L['log'])}개")

@@ -201,6 +201,8 @@ if meta.get("mine"):  # 내 매매 조건의 신호 기록
     res["mine4"] = {**(meta.get("mine4") or {}), **({"mk": res["kr"]["mk"]} if res.get("kr", {}).get("mk") else {})}
 if meta.get("model"):  # 미국·코인 최종 모델의 기록
     res["model"] = meta["model"]
+if meta.get("fwd"):  # 고정한 세 모델의 2027년 실제 성적
+    res["fwd"] = meta["fwd"]
 if meta.get("nth"):  # 세부 테마 순위
     res["nth"] = meta["nth"]
 if meta.get("risk"):  # 회색으로 표시할 위험 종목

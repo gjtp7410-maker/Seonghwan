@@ -314,6 +314,10 @@ details.fold>summary{list-style:none;cursor:pointer;display:flex;justify-content
 .kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.kpi div{background:var(--bg2);border-radius:14px;padding:11px 10px}.kpi span{display:block;font-size:12.5px;color:var(--mute)}.kpi b{display:block;font-size:16.5px;font-variant-numeric:tabular-nums;letter-spacing:-.4px;white-space:nowrap}
 .banner{border-radius:16px;padding:14px 16px;font-size:15px;font-weight:600;background:var(--accbg);color:var(--ink);margin-top:14px;line-height:1.5}.banner.r{background:color-mix(in srgb,var(--dn) 12%,transparent)}.banner small{display:block;font-weight:500;font-size:13.5px;color:var(--mute)}
 @media (max-width:374px){.hero .pr{font-size:31px}.say{font-size:21px}.tw1{padding-left:14px;padding-right:14px;gap:9px}.tw1 .n b{font-size:15.5px}.kpi b{font-size:14.5px}}
+body:not(.exp) .pill.add,body:not(.exp) .pill.clr{display:none}.pill{border:0;border-radius:99px;min-height:38px;padding:5px 8px 5px 14px;font-size:14px}.pill.add{background:var(--card)}
+.t5d summary,.tn summary{list-style:none;display:flex;align-items:center;gap:3px;flex-wrap:nowrap}.t5d summary::-webkit-details-marker,.tn summary::-webkit-details-marker{display:none}.t5d summary::after,.tn summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin:0 4px 4px auto}.t5d[open]>summary::after,.tn[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}.t5d summary>span,.t5d summary>b{white-space:nowrap}
+.tl{padding:6px 0}.tl .tw1{border:0}.tk0{background:var(--bg2);border:0;padding:9px 18px}
+#top5 .hc{padding:0;background:none}
 </style>
 
 <header>
@@ -471,7 +475,7 @@ const BUY0 = m => [['매수 자리', r => r['매매표시'] === 3 || (r['진입�
   ['눌림 대기', r => r['진입유형'] === 1 && r['보완매수'] === 1, '신호는 떴고, 5일선까지 내려오기를 기다리는 종목이에요.'],
   ['조건 하나 부족', near, '눌림까지 왔지만 시장이 120일선 아래이거나 과열이라 아직 매수 자리가 아닌 종목이에요.'],
   ['기본형', r => r['기본신호'] === 2, m === 'crypto' ? '1시간·4시간·일봉 슈퍼트렌드가 모두 매수이고 1시간 SQZMOM이 연빨강이 아닌 코인이에요. 최근 2년 시험에서는 비용을 빼면 평균 손실이라 참고로만 보세요.' : '일·주·월봉 슈퍼트렌드가 모두 매수이고 일봉 SQZMOM이 연빨강이 아닌 종목이에요. 과거 시험의 거래당 평균 수익은 매수 자리의 절반쯤이었어요.']];
-const LISTS = {all: '전체', my: '내 조건', buy: '매수 가능', fav: '즐겨찾기', hold: '보유'};
+const LISTS = {all: '전체', hold: '보유', fav: '즐겨찾기', buy: '사는 신호', my: '내 조건'};
 // 내 매매 조건(국내): 사용자가 2026-12-28에 확정. mine.py가 '내조건'에 조건마다 1/0/-를 순서대로 담는다
 const MY = [['일봉 매수로 바뀐 지 3주 안', r => r['ST일'] !== 1 ? '지금 매도' : `${Math.round(r['ST일_경과']) + 1}일째`], ['주봉 매수로 바뀐 지 3주 안', r => r['ST주'] !== 1 ? '지금 매도' : r['주봉매수일'] != null && r['주봉매수일'] < 20 ? `${Math.round(r['주봉매수일'])}일째` : `${Math.round(r['ST주_경과']) + 1}주째`],
   ['월봉 SQZMOM 연초록', r => r['SQZ월색'] == null ? '–' : fmt(r['SQZ월색'], 'SQZ월색')], ['시가총액 5,000억 이상', r => fmt(r['시총_억'], '시총_억')], ['위험 종목(회색) 아님', r => RK(r).length ? '위험 사유 있음' : '없음'],
@@ -580,7 +584,7 @@ const D = {}, STATS = {}, PK = {};
 let META = {}, view = [], numCols = [], limit = 30, sample = null, aiCtl = null, undoSnap = null;
 
 function save() {
-  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, th: S.th, t2: 1, mb: S.mb, tb: S.tb, cp: S.cp, done: S.done, tm: S.tm, tp: S.tp, ta: S.ta, ai: S.ai, hold: S.hold, fav: S.fav, synced: S.synced, ixShut: S.ixShut, t5Shut: S.t5Shut, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
+  try { localStorage.setItem('scr_v1', JSON.stringify({m: S.m, th: S.th, t2: 1, mb: S.mb, tb: S.tb, cp: S.cp, lk: S.lk, lkp: S.lkp, done: S.done, tm: S.tm, tp: S.tp, ta: S.ta, ai: S.ai, hold: S.hold, fav: S.fav, synced: S.synced, ixShut: S.ixShut, t5Shut: S.t5Shut, kr: S.kr, us: S.us, crypto: S.crypto})); } catch {}
 }
 window.claude?.hot?.snapshot?.(() => S);
 
@@ -787,7 +791,7 @@ function render(keepLimit) {
   $('tbl').innerHTML = body ? `<thead><tr>${th}</tr></thead><tbody>${body}</tbody>` : `<tbody><tr><td class="empty" style="position:static;max-width:none;white-space:normal;line-height:1.7">${emptyMsg(st)}</td></tr></tbody>`;
   $('more').hidden = view.length <= limit;
   $('more').textContent = `더 보기 (${Math.min(100, view.length - limit)}개)`;
-  drawEasy(); drawLists(); drawViews(); drawPresets(); drawPills(); drawRules(); drawMets(); drawCols();
+  drawLists(); drawViews(); drawPresets(); drawEasy(); drawPills(); drawRules(); drawMets(); drawCols();
   save();
 }
 
@@ -1106,7 +1110,7 @@ function openIdx(x) {
         ${g.next != null ? `<br><b>${RG[g.next][0]}으로 바뀌는지 확인 중 (${Math.min(g.run, 5)}/5일)</b>` : ''}</div>
       <div class="hint">상승장은 가격이 120일선 위이고 선도 1% 넘게 오를 때, 하락장은 그 반대, 나머지는 횡보장이에요. 지금 상태를 보여 줄 뿐, 앞으로를 맞히지는 않아요.</div></div>` : ''}
     <div class="aibox" style="margin-top:0"><div style="font-weight:600;margin-bottom:4px">${up ? `120일선 위에 있어요 (${ixPct((x.now / x.ma - 1) * 100)})` : `120일선까지 ${ixPct((x.ma / x.now - 1) * 100)} 남았어요`}</div>
-      <div style="font-size:13px">120일선 <b>${ixFmt(x.ma)}</b> · 요즘 ${x.maUp ? '올라가는' : '내려가는'} 중${!up && x.flat ? `<br>지금 가격이 그대로 이어지면 약 ${x.flat}거래일 뒤 120일선과 만나요. 예측이 아니라 단순 계산이에요.` : ''}<br>${x.ref ? '참고용 지수예요. 매수 자리 판단에는 S&P500을 써요.' : up ? `${esc(who)}의 시장 조건이 충족됐어요.` : `넘을 때까지 ${esc(who)}에는 '매수 자리'가 뜨지 않아요.`}</div></div>
+      <div style="font-size:13px">120일선 <b>${ixFmt(x.ma)}</b> · 요즘 ${x.maUp ? '올라가는' : '내려가는'} 중${!up && x.flat ? `<br>지금 가격이 그대로 이어지면 약 ${x.flat}거래일 뒤 120일선과 만나요. 예측이 아니라 단순 계산이에요.` : ''}<br>${x.ref ? '참고용 지수예요. 매수 자리 판단에는 S&P500을 써요.' : up ? `${esc(who)}의 시장 조건이 충족됐어요.` : `${x.tab === 'kr' ? '최종 모델은 120일선이 아니라 60일선 위인지를 봐요.' : `${esc(who)}은 시장이 약해서 새로 사지 않는 때일 수 있어요.`}`}</div></div>
     <div class="leg"><span><i></i>가격</span><span><i class="m"></i>120일선</span></div>
     <div class="leg" style="margin-top:4px">${[1, 0, -1].map(v => `<span><i style="border-top-width:8px;border-color:${col[v]}"></i>${RG[v][0]}</span>`).join('')}</div>
     <svg class="big" id="ixBig" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.name)} 최근 1년 가격과 120일선">
@@ -1160,18 +1164,17 @@ function drawTheme() {
   const upm = L.filter(x => tMv(x) >= 10).sort((a, b) => tMv(b) - tMv(a)).slice(0, 3), dnm = L.filter(x => tMv(x) <= -10).sort((a, b) => tMv(a) - tMv(b)).slice(0, 3);
   const mv = l => l.map(x => `<b>${esc(x.n)}</b> ${tMv(x) > 0 ? '▲' : '▼'}${Math.abs(tMv(x))}`).join(', '), tf = S.tf in THF ? S.tf : 'all', okf = x => tf === 'all' || (tf === 'buy' ? tBuy(x) : !!x.f === (tf === 'f'));
   const rows = (S.ta ? A.reverse() : A).filter(okf).map(x => {
-    const ld = leaders(x).slice(0, 4).map(({r}) => `<b>${esc(r['종목'])}</b> ${tPct(r['등락률'])}`).join(' · ');
-    return [val(x), `<li><button type="button" class="tr" data-th="${esc(x.n)}"><span class="n">${rank.get(x)}위</span><span class="t">${esc(x.n)} ${x.f ? '<span class="sg">해외</span>' : ''}${tTag(x)}</span>${tSpark(x)}
-      <span class="v">${i == null ? `${Math.round(x.s)}점<small>1개월 ${tPct(x.r[2])}</small>` : tPct(x.r[i])}</span><span class="l rs">${tTri(x)}${tRs(x) ? `<span>${tRs(x)}</span>` : ''}</span>${thRow(x) ? `<span class="l sc">매수 <b style="color:${sCol('매수점수', x.sc.b)}">${x.sc.b}</b> · 매도 <b style="color:${sCol('매도점수', x.sc.q)}">${x.sc.q}</b>${x.sc.w ? ` · ${(WV[x.sc.w] || WV[0])[0]}` : ''}</span>` : ''}${ld ? `<span class="l">${ld}</span>` : ''}</button></li>`];
+    const nm = leaders(x).slice(0, 2).map(({r}) => esc(r['종목'])).join(', '), g = x.r[i == null ? 2 : i];
+    return [val(x), `<li><button type="button" class="tw1" data-th="${esc(x.n)}"><span class="no">${rank.get(x)}</span><span class="n"><b>${esc(x.n)}<i class="tg1 ${x.st === 2 ? 'g' : x.st === -2 ? 'r' : ''}">${TST[x.st][0]}</i></b><small>${x.f ? '해외 ETF' : nm}</small></span><span class="sp">${spk(x.c.slice(-60), x.r[2] >= 0)}</span><span class="r"><b>${i == null ? `${Math.round(x.s)}점` : `<span class="${cls(g)}">${pc2(g)}</span>`}</b><small class="${i == null ? cls(g) : ''}">${i == null ? pc2(g) : `${Math.round(x.s)}점`}</small></span></button></li>`];
   });
   if (i != null && tf === 'all') { const b = T.base.r[i], at = rows.findIndex(([v]) => S.ta ? v > b : v < b), li = [b, `<li class="tk0"><span>코스피</span>${tPct(b)}</li>`]; rows.splice(at < 0 ? rows.length : at, 0, li); }
-  $('thm').innerHTML = `${worldBox(1)}<div class="ts"><p>지금 강한 테마는 ${J(best.slice(0, 3))}, 약한 테마는 ${J(best.slice(-3).reverse())}예요.</p>
+  $('thm').innerHTML = `${luckBox()}${worldBox(1)}<div class="ts"><p>지금 강한 테마는 ${J(best.slice(0, 3))}, 약한 테마는 ${J(best.slice(-3).reverse())}예요.</p>
       <p class="m">${N}개 테마 중 강세 ${cnt(2)}개, 회복 중 ${cnt(1)}개, 주춤 ${cnt(-1)}개, 약세 ${cnt(-2)}개 · 최근 1개월 코스피(${tPct(T.base.r[2])})보다 오른 테마 ${L.filter(x => x.r[2] > T.base.r[2]).length}개</p>
       ${upm.length ? `<p class="m">일주일 새 모멘텀 순위가 크게 오른 테마: ${mv(upm)}</p>` : ''}${dnm.length ? `<p class="m">일주일 새 모멘텀 순위가 크게 밀린 테마: ${mv(dnm)}</p>` : ''}</div>
     ${nthBox()}<h2 style="font-size:19px;margin:22px 2px 10px">국내에서 살 수 있는 테마 ETF</h2>
-    <div class="tp" role="group" aria-label="순위 기준">${['all', '0', '1', '2', '3'].map(k => `<button type="button" data-tp="${k}" class="${by === k ? 'on' : ''}" aria-pressed="${by === k}">${TP[k]}</button>`).join('')}</div>
-    <div class="tp" role="group" aria-label="테마 거르기">${Object.keys(THF).map(k => `<button type="button" data-tf="${k}" class="${tf === k ? 'on' : ''}" aria-pressed="${tf === k}">${THF[k]}</button>`).join('')}</div>
-    <div class="bar"><span>${i == null ? '종합 점수 순위' : `${TP[by]} 수익률 순위`}</span><button type="button" class="lnkb" data-ta>${S.ta ? '약한 순 ↑' : '강한 순 ↓'}</button></div>
+    <div class="chips" role="group" aria-label="순위 기준">${['all', '0', '1', '2', '3'].map(k => `<button type="button" data-tp="${k}" class="${by === k ? 'on' : ''}" aria-pressed="${by === k}">${TP[k]}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="테마 거르기">${Object.keys(THF).map(k => `<button type="button" data-tf="${k}" class="${tf === k ? 'on' : ''}" aria-pressed="${tf === k}">${THF[k]}</button>`).join('')}</div>
+    <div class="bar"><span>${i == null ? '종합 점수 순위' : `${TP[by]} 수익률 순위`}${i == null ? ' · 아래 숫자는 1개월' : ''}</span><button type="button" class="lnkb" data-ta>${S.ta ? '약한 순 ↑' : '강한 순 ↓'}</button></div>
     ${rows.length ? `<ul class="tl">${rows.map(x => x[1]).join('')}</ul>` : '<p class="empty">지금은 조건에 맞는 테마가 없어요.</p>'}
     <p class="hint" style="margin-top:12px">테마마다 국내에 상장된 ETF 하나를 대표로 써요. 종합 점수는 추세 40점(슈퍼트렌드 일봉 1 : 주봉 2 : 월봉 3), 모멘텀 30점(1주·1개월·3개월 수익률), RS 30점이에요. RS는 3개월 수익률을 테마끼리 비교한 1~99예요. 추세 칸은 왼쪽부터 일봉·주봉·월봉이에요. 강세·약세는 대표 ETF 가격이 20일선과 60일선 위인지로 정해요. 최근 흐름을 정리한 것이고, 앞으로도 강할지는 알 수 없어요. ${esc(T.at)} 기준.</p>`;
 }
@@ -1210,7 +1213,7 @@ function openTheme(x) {
   $('sheet').querySelectorAll('[data-tk]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = krRow(b.dataset.tk); if (r) { openSheet(r); thBack = x; } });
 }
 $('thm').onclick = e => {
-  const wk = e.target.closest('[data-ht]'); if (wk) { openT1('kr', wk.dataset.ht); return; } if (e.target.closest('[data-wa]')) { wtAll = !wtAll; drawTheme(); return; }
+  const wk = e.target.closest('[data-ht]'); if (wk) { openT1('kr', wk.dataset.ht); return; } if (e.target.closest('[data-wa]')) { wtAll = !wtAll; drawTheme(); return; } const l1 = e.target.closest('[data-lk]'), l2 = e.target.closest('[data-lp]'); if (l1 || l2) { if (l1) S.lk = +l1.dataset.lk; else S.lkp = +l2.dataset.lp; drawTheme(); save(); return; }
   const p = e.target.closest('[data-tp]'), t = e.target.closest('[data-th]'), q = e.target.closest('[data-tf]');
   if (q) { S.tf = q.dataset.tf; drawTheme(); save(); } else if (p) { S.tp = p.dataset.tp; drawTheme(); save(); } else if (e.target.closest('[data-ta]')) { S.ta = !S.ta; drawTheme(); save(); }
   else if (t) openTheme(META.themes.list.find(x => x.n === t.dataset.th));
@@ -1806,12 +1809,12 @@ function fanSvg(r, m, f) {
   const ys = [e[4], e[2], e[0]].map(v => Y(p * (1 + v / 100))); if (ys[1] - ys[0] < 17) ys[0] = ys[1] - 17; if (ys[2] - ys[1] < 17) ys[2] = ys[1] + 17;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="비슷했던 과거의 60거래일 뒤: 열 번 중 여덟 번은 ${pc2(e[0])}에서 ${pc2(e[4])} 사이"><path d="${band(0, 4)}" fill="var(--acc)" opacity=".13"/><path d="${band(1, 3)}" fill="var(--acc)" opacity=".2"/><path d="M${L(2).join('L')}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-dasharray="5 4"/>
     ${past.length > 1 ? `<path d="M${past.map((v, i) => `${(i / (past.length - 1) * x0).toFixed(1)} ${Y(v).toFixed(1)}`).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round"/>` : ''}<circle cx="${x0}" cy="${Y(p).toFixed(1)}" r="4.5" fill="var(--ink)"/>
-    ${[4, 2, 0].map((k, i) => `<text x="${xe + 7}" y="${(ys[i] + 5).toFixed(1)}" font-size="14" font-weight="600" fill="var(--${k === 2 ? 'ink' : cls(e[k]) || 'mute'})">${pc2(e[k])}</text>`).join('')}<text x="${x0}" y="${H - 6}" font-size="13" text-anchor="middle" fill="var(--mute)">지금</text><text x="${xe}" y="${H - 6}" font-size="13" text-anchor="middle" fill="var(--mute)">60거래일 뒤</text></svg>`;
+    ${[4, 2, 0].map((k, i) => `<text x="${xe + 7}" y="${(ys[i] + 5).toFixed(1)}" font-size="14" font-weight="600" fill="var(--${k === 2 ? 'ink' : cls(e[k]) || 'mute'})">${pc2(e[k])}</text>`).join('')}<text x="${x0}" y="${H - 6}" font-size="13" text-anchor="middle" fill="var(--mute)">지금</text><text x="${xe}" y="${H - 6}" font-size="13" text-anchor="middle" fill="var(--mute)">60${m === 'crypto' ? '일' : '거래일'} 뒤</text></svg>`;
 }
 function fcBox(r, m) {
   const f = fcOf(r, m); if (!f) return ''; const e = f.q[f.q.length - 1], w = {kr: '국내 종목', us: '미국 종목', crypto: '코인'}[m];
-  return `<section><h3>앞으로 60거래일, 비슷했던 과거는</h3>
-    <div class="pct"><div class="l"><span>20% 넘게 오른 적</span><b class="up">${f.up}<small>%</small></b></div><div class="br"><u style="width:${f.up}%;background:var(--up)"></u></div><p>오른 경우는 보통 ${f.day}거래일쯤 걸렸어요.</p></div>
+  return `<section><h3>앞으로 60${m === 'crypto' ? '일' : '거래일'}, 비슷했던 과거는</h3>
+    <div class="pct"><div class="l"><span>20% 넘게 오른 적</span><b class="up">${f.up}<small>%</small></b></div><div class="br"><u style="width:${f.up}%;background:var(--up)"></u></div><p>오른 경우는 보통 ${f.day}${m === 'crypto' ? '일' : '거래일'}쯤 걸렸어요.</p></div>
     <div class="pct"><div class="l"><span>10% 넘게 내린 적</span><b class="dn">${f.dn}<small>%</small></b></div><div class="br"><u style="width:${f.dn}%;background:var(--dn)"></u></div></div>
     <div class="fan">${fanSvg(r, m, f)}</div>
     <p class="note">진한 색은 절반, 연한 색은 열 번 중 여덟 번이 들어간 범위예요. 두 확률은 같은 60일 안에 둘 다 일어날 수 있어요.<br>흔들림, 시장보다 강한 정도, 120일선 위인지가 비슷했던 ${w} ${f.n.toLocaleString('ko-KR')}번(${f.y[0]}~${f.y[1]}년)을 셌어요. 2022년까지로 만든 확률을 그 뒤 실제와 맞춰 보니 평균 ${FCE[m]}%p 차이였어요.${m === 'crypto' ? ' 코인은 많이 빗나간 편이라 덜 믿어야 해요.' : ''} 이 회사의 소식이나 실적은 들어 있지 않아요.</p></section>`;
@@ -1831,6 +1834,8 @@ function stepList(m, r, h, ask) {
 
 // ---------- 종목 화면 ----------
 const KRMISS = ['일봉이 새로 매수로 바뀐 때가 아니에요', '주봉이 새로 매수로 바뀐 때가 아니에요', '월봉의 오르는 힘이 커지고 있지 않아요', '시가총액이 5,000억 원보다 작아요', '위험 사유가 있어요', '하루에 너무 크게 흔들려요', '오늘 5% 넘게 올랐어요', '이미 120일선보다 많이 올랐어요', '시장보다 힘이 약해요', '9운·1운 업종이 아니에요', '값이 묶여 있어요', '속한 지수가 60일선 아래예요', '시장 전체가 약해요', '유명 이론 7가지 중 5가지를 못 채웠어요'];
+const USMISS = ['일봉이 새로 매수로 바뀐 때가 아니에요', '주봉이 새로 매수로 바뀐 때가 아니에요', '회사가 작거나 거래가 적어요', '위험 사유가 있어요', '하루에 너무 크게 흔들려요', '120일선 아래이거나 이미 많이 올랐어요', '값이 묶여 있어요', 'S&P500이 100일선 아래예요', '미국 시장 전체가 약해요', '유명 이론 7가지 중 3가지를 못 채웠어요'];
+const CRMISS = ['새로 오르기 시작한 때가 아니에요', '다른 코인보다 힘이 약해요', '거래가 적어요', '위험 사유가 있어요', '하루에 너무 크게 흔들려요', '120일선 아래이거나 이미 많이 올랐어요', '값이 묶여 있어요', '비트코인이 120일선 아래예요', '코인 시장 전체가 약해요', '유명 이론 7가지 중 4가지를 못 채웠어요'];
 const nmOf = (m, r) => m === 'us' ? r['종목'] || r['티커'] : M[m].main(r);
 function sayOf(m, r) {
   const F = FM[m], own = r['매수가'] > 0, d = own ? doNow(m, r) : null, x = nwOpen(r), s = r['최종조건'], C = typeof s === 'string' ? s.length - 7 : 0, n = C ? nwN(r) : 0;
@@ -1849,7 +1854,7 @@ function openSheet(r, keep) {
   const groups = Object.entries(cfg.views).map(([n, ks]) => { const L = ks.filter(k => !used.has(k) && numCols.includes(k)); L.forEach(k => used.add(k)); return [n, L]; }), rest = numCols.filter(k => !used.has(k)); if (rest.length) groups.push(['기타', rest]);
   const kv = ks => `<div class="kv">${ks.map(k => `<div title="${esc(DESC[k] || '')}"><span>${esc(lab(k))}</span><span class="${tone(r[k], k)}">${esc(fmt(r[k], k))}</span></div>`).join('')}</div>`;
   const own = r['매수가'] > 0, h = own ? book(holdOf(m, r['티커'])) : null, now = own ? doNow(m, r) : null, x = nwOpen(r), mod = !own && x?.b && x.k ? x : null, [t, why, bad] = sayOf(m, r), s = r['최종조건'], C = typeof s === 'string' ? s.length - 7 : 0, n = C ? nwN(r) : 0, fav = !!S.fav[m][r['티커']], ma = maOf(m, r);
-  const miss = C ? [...s.slice(0, C)].map((v, i) => v === '1' ? '' : m === 'kr' ? (i === 7 && ma > p ? '120일선보다 아래에 있어요' : KRMISS[i]) : `${F.S[i]} 조건이 안 맞아요`).filter(Boolean) : [];
+  const miss = C ? [...s.slice(0, C)].map((v, i) => v === '1' ? '' : m === 'kr' ? (i === 7 && ma > p ? '120일선보다 아래에 있어요' : KRMISS[i]) : (m === 'us' ? USMISS : CRMISS)[i]).filter(Boolean) : [];
   const sCol2 = (k, v) => k === 'RS점수' ? v >= 80 ? 'var(--lime)' : 'var(--mute)' : sCol(k, v), sc = (n1, v, k, w) => v == null ? '' : `<div><div class="l"><span>${n1}</span><span style="color:${sCol2(k, v)}">${Math.round(v)}점 · ${w}</span></div><div class="br"><u style="width:${clamp(v)}%;background:${sCol2(k, v)}"></u></div></div>`, hi = r['52주고가'], lo = r['52주저가'];
   const pl = own && h.q > 0 ? (p - h.av) * h.q : null, mh = mod ? {av: mod.av, b0: mod.bp, q0: 0, q: 0, ct: (mod.ct || []).length, hc: !!mod.hc, ad: !!mod.ad} : null;
   $('sheet').innerHTML = `<div class="sheet full" role="dialog" aria-modal="true" aria-label="${esc(nmOf(m, r))}">
@@ -1930,6 +1935,22 @@ function worldBox(full) {
   const W = META.world?.list; if (!W?.length) return ''; const n = wtAll ? W.length : full ? 8 : 5;
   return `<div class="sec"><h2>세계에서 돈이 몰리는 테마</h2><p class="sub">테마 ETF ${W.length}개의 상승률과 거래대금으로 봤어요</p><div style="padding:0">${W.slice(0, n).map(wtRow).join('')}</div><button type="button" class="morebt" data-wa>${wtAll ? '접기' : `${W.length}개 모두 보기`}</button></div>`;
 }
+// 9운·1운 업종 흐름: 시가총액 1,000억 원 이상인 국내 종목의 가운데 값을 전체 시장의 가운데 값과 비교한다
+const mid = a => { const b = a.filter(v => typeof v === 'number' && isFinite(v)).sort((x, y) => x - y); return b.length ? (b[(b.length - 1) >> 1] + b[b.length >> 1]) / 2 : null; };
+function luckBox() {
+  if (!D.kr) return ''; const no = S.lk === 1 ? 1 : 9, P = S.lkp === 3 ? 3 : 1, k = `수익률${P}M`, R = D.kr.rows.filter(r => r['ETF'] !== 1 && r['시총_억'] >= 1000 && !asM('kr', () => RK(r).length)), b = mid(R.map(r => r[k])), G = new Map();
+  R.forEach(r => String(r['운'] || '').split('|').forEach(x => { const [n, g] = x.split(':'); if (+n === no && g) (G.get(g) || G.set(g, []).get(g)).push(r); }));
+  const L = [...G].filter(x => x[1].length >= 5).map(([n, a]) => ({n, c: a.length, v: mid(a.map(r => r[k])) - b, up: a.filter(r => r['MA60이격'] > 0).length / a.length * 100, t: a.filter(r => r['시총_억'] >= 3000).sort((p, q) => (q['RS점수'] ?? 0) - (p['RS점수'] ?? 0)).slice(0, 3)})).sort((p, q) => q.v - p.v); if (!L.length || b == null) return '';
+  return `<div class="sec pb"><h2>9운·1운 업종 흐름</h2><p class="sub">시장 가운데 종목보다 얼마나 더 올랐는지 봤어요</p><div style="display:flex;gap:8px;margin:14px 0 4px"><div class="sgm" role="group" aria-label="운 고르기">${[9, 1].map(x => `<button type="button" data-lk="${x}" class="${no === x ? 'on' : ''}" aria-pressed="${no === x}">${x}운</button>`).join('')}</div><div class="sgm" role="group" aria-label="기간">${[1, 3].map(x => `<button type="button" data-lp="${x}" class="${P === x ? 'on' : ''}" aria-pressed="${P === x}">${x}개월</button>`).join('')}</div></div>
+    <div style="padding:0">${L.map((x, i) => `<div class="wt"><div class="a"><span class="no">${i + 1}</span><span class="n"><b>${esc(x.n)}</b><small>${x.c}개 중 ${Math.round(x.up)}%가 60일선 위</small></span><span class="r"><span class="${cls(Math.abs(x.v) < .05 ? 0 : x.v)}">${x.v > 0 ? '+' : ''}${x.v.toFixed(1)}%p</span><small>시장보다</small></span></div><div class="wk">${x.t.map(r => `<button type="button" data-ht="${esc(r['티커'])}">${esc(r['종목'])}<i class="${cls(r[k])}">${r[k] == null ? '' : pc2(r[k])}</i></button>`).join('')}</div></div>`).join('')}</div>
+    <p class="note">시장 가운데 종목은 ${P}개월에 ${pc2(b)}였어요. 업종마다 힘(RS)이 강한 세 종목을 보여줘요. 사는 신호가 아니라 흐름이에요. 한 종목이 여러 업종에 들어갈 수 있고, 9운 업종이라고 다 오르지는 않아요.</p></div>`;
+}
+// 고정한 세 모델의 2027년 실제 성적 (forward.py)
+function fwdBox() {
+  const F = META.fwd; if (!F) return ''; const N = [['최종', 'mine4', 18], ['보조 1', 'mine5', 28], ['보조 2', 'mine6', 25]], d = F.days || [], z = d[d.length - 1];
+  const dd = i => { let p = 1, m = 0; d.forEach(x => { p = Math.max(p, x[i]); m = Math.min(m, x[i] / p - 1); }); return m * 100; }, row = (n, v, s, w) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:10px 0"><span><b style="font-weight:600">${n}</b><small style="display:block;color:var(--mute);font-size:13px">${s}</small></span><span style="flex:none;white-space:nowrap;text-align:right;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums"><span class="${cls(v)}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</span><small style="display:block;font-weight:500;font-size:13px" class="${w ? 'red' : 'sq'}">${w || ''}</small></span></div>`;
+  return `<div>${fold('h4', '2027년 실제 성적', `${z ? `${N.map(([n, k, lim], i) => { const m = F.m[k], x = dd(i + 2); return row(n, (z[i + 2] - 1) * 100, `${m.n}번 삼${m.end ? ` · 끝난 ${m.end}번 중 이익 ${m.win}번` : ''}`, x <= -lim ? `실패 기준 -${lim}% 넘음` : '').replace('</small></span></div>', `${x <= -lim ? '' : `최대 하락 ${x.toFixed(1)}%`}</small></span></div>`); }).join('')}${row('코스피', (z[1] - 1) * 100, '같은 기간 그대로 들고 있었을 때')}` : '<p class="sayp" style="margin:0 0 8px">새해 첫 거래일부터 하루 한 줄씩 쌓여요.</p>'}<p class="note" style="margin:6px 0 14px">2026년 12월 31일에 규칙과 업종 분류를 고정한 세 모델이 그 뒤에 낸 신호만으로, 비용 0.30%를 빼고 굴린 값이에요. 실제 돈은 아니에요. 2년 안에 최대 하락이 최종 18%, 보조 1 28%, 보조 2 25%를 넘으면 실패로 봐요. 최종은 1년에 네 번쯤만 사서 판정에 더 오래 걸려요.</p>`, z ? `최종 ${pc2((z[2] - 1) * 100)}` : '곧 시작')}</div>`;
+}
 function hotBox() {
   const H = (META.world?.hot || []).map(([t, n]) => [byT('kr', t), n]).filter(x => x[0]); if (H.length < 3) return '';
   return `<div class="sec"><h2>지금 많이 찾는 종목</h2><p class="sub">네이버 증권에서 많이 검색한 순서예요</p><ol class="lst">${H.slice(0, hotAll ? 10 : 5).map(([r], i) => `<li>${row1('kr', r, {no: i + 1, tag: tagsOf('kr', r), sub: `거래대금 ${esc(fmt(r['거래대금_억'], '거래대금_억'))}`})}</li>`).join('')}</ol>${H.length > 5 ? `<button type="button" class="morebt" data-ha>${hotAll ? '접기' : '10위까지 보기'}</button>` : ''}</div>`;
@@ -1960,7 +1981,7 @@ function drawHome() {
       <div class="sec" style="padding:6px 0">
         ${mac?.fg && (mac.fg.us || mac.fg.coin) ? `<div>${fold('h1', '공포와 탐욕', `<div class="fg" style="padding-bottom:8px">${fg('미국 주식', mac.fg.us)}${fg('코인', mac.fg.coin)}</div>`, mac.fg.us ? `미국 ${mac.fg.us.v}` : '')}</div>` : ''}
         ${nums ? `<div>${fold('h2', '환율·금리·원자재', `<div class="nums" style="padding-bottom:8px">${nums}</div>`)}</div>` : ''}
-        <div>${fold('h3', '모델 성적', `<table class="mdl"><thead><tr><th>국내 모델</th><th>과거 1년에</th><th>낮춰 보면</th><th>이긴 비율</th></tr></thead><tbody>${HMODEL.map(a => `<tr><td><b>${a.n}</b><br><small style="color:var(--mute)">새 신호 ${(a.log() || []).filter(x => !x.h).length}건</small></td><td><span class="up">+${a.cagr}%</span><br><small style="color:var(--mute)">하락 -${a.dd}%</small></td><td><span class="up">+${a.h}%</span><br><small style="color:var(--mute)">하락 -${a.hd}%</small></td><td>${a.w}%</td></tr>`).join('')}</tbody></table><p class="note" style="margin:10px 0 12px">2017년 4월부터 2026년 12월까지 5종목에 나눠 샀을 때예요. 2023년까지는 8운·9운, 2024년부터는 9운·1운 업종으로 봤어요. ‘낮춰 보면’은 종목을 반만 써서 40번 다시 시험한 가운데 값이에요. 지금 상장된 종목으로만 시험해서 실제는 이보다도 낮을 수 있어요.</p>`, `이긴 비율 ${HMODEL[0].w}%`)}</div></div>
+        ${fwdBox()}<div>${fold('h3', '과거 시험 성적', `<table class="mdl"><thead><tr><th>국내 모델</th><th>과거 1년에</th><th>낮춰 보면</th><th>이긴 비율</th></tr></thead><tbody>${HMODEL.map(a => `<tr><td><b>${a.n}</b><br><small style="color:var(--mute)">새 신호 ${(a.log() || []).filter(x => !x.h).length}건</small></td><td><span class="up">+${a.cagr}%</span><br><small style="color:var(--mute)">하락 -${a.dd}%</small></td><td><span class="up">+${a.h}%</span><br><small style="color:var(--mute)">하락 -${a.hd}%</small></td><td>${a.w}%</td></tr>`).join('')}</tbody></table><p class="note" style="margin:10px 0 12px">2017년 4월부터 2026년 12월까지 5종목에 나눠 샀을 때예요. 2023년까지는 8운·9운, 2024년부터는 9운·1운 업종으로 봤어요. ‘낮춰 보면’은 종목을 반만 써서 40번 다시 시험한 가운데 값이에요. 지금 상장된 종목으로만 시험해서 실제는 이보다도 낮을 수 있어요. 매매 목록은 더 사기를 늘 했다고 보고 계산해서, 현금이 모자라면 못 사는 이 표와 이익 횟수가 조금 달라요.</p>`, `이긴 비율 ${HMODEL[0].w}%`)}</div></div>
       <p class="foot">시장 자료 ${esc(mac?.at || '–')} · 세계 테마 ${esc(META.world?.at || '–')}<br>오르면 빨강, 내리면 파랑이에요. 참고용이며 투자 권유가 아니에요.</p>`; });
 }
 $('home').onclick = e => {
@@ -1994,7 +2015,7 @@ function subOf(m, r) {
 }
 function drawEasy() {
   const m = S.m, st = S[m], on = easy(), [L, i] = rkOf(m); document.body.classList.toggle('exp', !on);
-  $('rkc').hidden = !on || st.list !== 'all' || !!S.q.trim(); $('lstw').hidden = !on; $('tw').hidden = on; $('views').hidden = on; $('fbar').hidden = on && !S.q.trim(); $('bar1').hidden = on; if (on) { $('drawer').hidden = true; $('vHint').hidden = true; $('rkHint').hidden = true; } $('presets').hidden = on && st.list !== 'my' && st.list !== 'buy';
+  $('rkc').hidden = !on || st.list !== 'all' || !!S.q.trim(); $('lstw').hidden = !on; $('tw').hidden = on; $('views').hidden = on; $('fbar').hidden = on && !S.q.trim(); $('bar1').hidden = on; if (on) { $('drawer').hidden = true; $('vHint').hidden = true; $('rkHint').hidden = true; } $('presets').hidden = on && st.list !== 'my' && st.list !== 'buy'; if (on && st.list === 'buy') $('presets').querySelectorAll('.chip').forEach(b => { b.hidden = !b.classList.contains('on') && / 0$/.test(b.textContent) && b.dataset.b !== '0'; });
   $('rkc').innerHTML = L.map(([n], j) => `<button type="button" data-k1="${j}" class="${i === j ? 'on' : ''}" aria-pressed="${i === j}">${n}</button>`).join('');
   $('tbB').textContent = on ? '조건으로 찾기 · 표로 보기' : '쉬운 목록으로 돌아가기'; if (!on) return;
   const nr = st.list === 'all' && !S.q.trim();
