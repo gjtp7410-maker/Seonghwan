@@ -36,7 +36,11 @@ def yahoo(sym):
     import yfinance as yf
     for i in range(4):  # 여러 개를 함께 받으면 야후 시간대 저장 파일이 잠깐 잠긴다
         try:
-            s = yf.Ticker(sym).history(period="4mo", interval="1d")["Close"].dropna()
+            t = yf.Ticker(sym)
+            s = t.history(period="4mo", interval="1d")["Close"].copy()
+            if len(s) and pd.isna(s.iloc[-1]):  # 마지막 날 종가가 아직 비어 있으면 지금 값으로
+                s.iloc[-1] = float(t.fast_info["lastPrice"])
+            s = s.dropna()
             if len(s) >= 5 or i == 3:
                 break
         except Exception:

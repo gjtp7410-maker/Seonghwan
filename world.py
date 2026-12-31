@@ -28,7 +28,11 @@ def bars(sym):
     import yfinance as yf
     for i in range(4):
         try:
-            x = yf.Ticker(sym).history(period="6mo", interval="1d")[["Close", "Volume"]].dropna()
+            t = yf.Ticker(sym)
+            x = t.history(period="6mo", interval="1d")[["Close", "Volume"]]
+            if len(x) and pd.isna(x["Close"].iloc[-1]):  # 장이 끝난 뒤 몇 시간은 마지막 날 종가가 비어 올 때가 있다
+                x.iloc[-1, 0] = float(t.fast_info["lastPrice"])
+            x = x.dropna()
             if len(x) >= 70:
                 return x
         except Exception:
@@ -45,19 +49,24 @@ def related(keys, T, R, k=3):
 
 
 def searched():
-    """네이버 금융 '검색 상위 종목' 10개: [종목코드, 이름, 검색 비율(%)]"""
+    """네이버 증권 '인기 검색' 종목 10개: [종목코드, 이름]"""
     from collector import get
-    t = get("https://finance.naver.com/sise/lastsearch2.naver", retries=2, timeout=10).content.decode("euc-kr", "replace")
-    out = []
-    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S):
-        a = re.search(r'code=([0-9A-Z]{6})"[^>]*>([^<]+)</a>', tr)
-        p = re.search(r"([\d.]+)%", tr)
-        if a and p:
-            out.append([a[1], a[2].strip(), float(p[1])])
-    if len(out) < 5:
-        i = t.find("code=")
-        raise RuntimeError(f"검색 상위를 {len(out)}개만 읽음 {len(t)} {t[max(0, i - 200):i + 500]!r}")
-    return out[:10]
+    err = []
+    for u, p in (("https://stock.naver.com/api/domestic/market/stock/default", {"tradeType": "KRX", "marketType": "ALL", "orderType": "searchTop", "startIdx": 0, "pageSize": 20}),
+                 ("https://m.stock.naver.com/api/stocks/searchTop/all", {"page": 1, "pageSize": 20}), ("https://m.stock.naver.com/front-api/domestic/stock/searchTop", {"page": 1, "pageSize": 20})):
+        try:
+            j = get(u, params=p, retries=1, timeout=10).json()
+            L = j if isinstance(j, list) else j.get("stocks") or j.get("result") or j.get("datas") or []
+            L = L.get("stocks") if isinstance(L, dict) else L
+            out = [[str(x.get("itemcode") or x.get("itemCode")), x.get("itemname") or x.get("stockName") or x.get("itemName")] for x in L or []]
+            out = [x for x in out if re.fullmatch(r"[0-9A-Z]{6}", x[0]) and x[1]]
+            if len(out) >= 5:
+                print("검색 상위", u, flush=True)
+                return out[:10]
+            err.append(f"{u} {str(j)[:300]}")
+        except Exception as e:
+            err.append(f"{u} {e!r}"[:300])
+    raise RuntimeError(" | ".join(err))
 
 
 def build(src=Path("data")):
@@ -75,7 +84,7 @@ def build(src=Path("data")):
     try:
         out["hot"] = searched()
     except Exception as e:
-        print("검색 상위 실패", repr(e)[:900], flush=True)
+        print("검색 상위 실패", repr(e)[:1200], flush=True)
     if len(got) >= 15:
         T = json.loads((src / "theme_map.json").read_text(encoding="utf-8")) if (src / "theme_map.json").exists() else []
         j = json.loads((src / "kr.json").read_text(encoding="utf-8"))

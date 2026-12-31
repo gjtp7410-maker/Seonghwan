@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 import live
@@ -110,7 +111,12 @@ def us_index(name, sym):
     import yfinance as yf
 
     def bars(period, iv):
-        x = yf.Ticker(sym).history(period=period, interval=iv)[["High", "Low", "Close", "Volume"]]
+        t = yf.Ticker(sym)
+        x = t.history(period=period, interval=iv)[["High", "Low", "Close", "Volume"]]
+        if len(x) and pd.isna(x["Close"].iloc[-1]):  # 장이 끝난 뒤 몇 시간은 마지막 날 종가가 비어 올 때가 있다
+            p = float(t.fast_info["lastPrice"])
+            print("마지막 종가 채움", sym, iv, x.index[-1].date(), p, flush=True)
+            x.iloc[-1, :3] = [np.nanmax([x["High"].iloc[-1], p]), np.nanmin([x["Low"].iloc[-1], p]), p]
         x.index = x.index.tz_localize(None).normalize()
         return x.rename(columns=str.lower).dropna(subset=["high", "low", "close"])
 
