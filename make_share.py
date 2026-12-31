@@ -1,5 +1,6 @@
-"""web/index.html → web/share.html: 다른 사람에게 보여 줄 읽기용 버전.
-새로고침·AI·계정 저장·보유 기록·매도 목표가를 빼고, 추천처럼 읽히는 말을 조건 설명으로 바꾼다."""
+"""web/index.html → web/share.html: 다른 사람에게 보여 줄 읽기용 화면.
+주인의 보유 기록·계정 저장·새로고침·AI를 빼고, 사라는 말로 읽히는 문장을 조건 설명으로 바꾼다.
+즐겨찾기는 보는 사람의 기기에만 남는다."""
 import re
 from pathlib import Path
 
@@ -8,7 +9,8 @@ s = Path("web/index.html").read_text(encoding="utf-8")
 
 def r(a, b, n=1):
     global s
-    assert s.count(a) == n, (s.count(a), a[:90])
+    c = s.count(a)
+    assert c == n if n else c, (c, a[:90])
     s = s.replace(a, b)
 
 
@@ -20,86 +22,59 @@ def cut(a, b, new=""):
     s = s[:i] + new + s[s.index(b, i):]
 
 
-# 1) 내 계정에만 있는 기능 빼기
-cut("// ---------- 시세 새로고침 (예약", "// ---------- 시작 ----------", """const refMsg = () => {}, push = () => {};
-""")
-cut("  try { sample = await window.claude?.use?.('sample');", "}\nconst hot = window.claude?.hot;", "  setMode();\n")
-r("scr_v1", "scr_share_v1", s.count("scr_v1"))
-r(' <button type="button" class="lnkb" id="refBtn" hidden>시세 새로고침</button>', "")
-r(" 위의 ‘시세 새로고침’을 누르면 2~3분 안에 나와요.", "")
-r("화면을 열거나 새로고침하면 시세를 새로 받아요. 5분 안에 받은 시세가 있으면 그대로 보여요. ST·SQZ·RSI 같은 차트 신호는 약 한 시간마다(국내·미국은 장중에만) 다시 계산해요. 참고용이며 투자 권유가 아닙니다.",
-  "시세와 신호는 하루 두 번쯤 자동으로 바뀌어요. 위에 적힌 시각의 숫자이고 실제 시세와 다를 수 있어요. 공개된 자료를 정해진 규칙으로 계산한 참고 화면이며, 특정 종목을 권하는 것이 아니에요. 투자 판단과 책임은 본인에게 있어요.")
-cut("${sample ? `<div class=\"aibox\"><button class=\"go\" id=\"aiExplain\"", "\n    <details class=\"all\">")
+# 1) 주인 계정에 닿는 기능
+MO = s[s.index("function marketOpen(m) {"):s.index("async function refresh(auto)")].rstrip()
+cut("// ---------- 시세 새로고침 (예약", "// ---------- 시작 ----------", "const refMsg = () => {}, push = () => {}, pushDoc = () => {};\n" + MO + "\n\n")
+cut("  try { sample = await window.claude?.use?.('sample');", "  drawTop(); drawHome();\n  setMode();")
+cut("  window.claude?.use?.('db')", "}\nconst hot = window.claude?.hot;")
+r("scr_v1", "scr_share_v2", 0)
+s = re.sub(r'<button type="button" class="icb" id="refBtn".*?</button>', "", s, count=1)
+r(" 위의 ‘새로고침’을 누르면 2~3분 안에 나와요.", "")
+cut("화면을 열거나 새로고침하면 시세를 새로 받아요.", "<br><button id=\"copy\">", "시세와 신호는 하루 두 번쯤 자동으로 바뀌어요. 위에 적힌 시각의 숫자라 지금 시세와 다를 수 있어요. 공개된 자료를 정해진 규칙으로 계산한 참고 화면이고, 특정 종목을 권하는 것이 아니에요. 투자 판단과 책임은 본인에게 있어요.")
 
-# 2) 보유 기록·매도 목표가·손절 계획 빼기
-r(", fav: '즐겨찾기', hold: '보유'};", ", fav: '즐겨찾기'};")
-r("    ${sellPlan(r, r[cfg.price], S.m)}\n", "")
-r("    ${planBox(r)}\n    ${sellBox(r)}\n", "")
-r("${thRow(x) ? scoreBox(thRow(x), 'kr') + sellPlan(thRow(x), x.sc.px, 'kr') + waveBox", "${thRow(x) ? scoreBox(thRow(x), 'kr') + waveBox")
-r("'매수가','수량','내수익률','평가손익','손절가','보유고점','고점대비','고점매도선','매도신호', ...", "...")
-r("  return T('매수 지표 10개', buy,", "  return T('지표 10개', buy,")
-cut("\n    + T('매도 지표 10개', sell,", "\n}", ";")
-r("앵커 VWAP은 최근 120봉 최저가부터 일봉으로 계산했어요.');;", "앵커 VWAP은 최근 120봉 최저가부터 일봉으로 계산했어요.');") if "계산했어요.');;" in s else None
+# 2) 보유 기록
+r("const LISTS = {all: '전체', hold: '보유', fav: '즐겨찾기', buy: '사는 신호', my: '내 조건'};", "const LISTS = {all: '전체', fav: '즐겨찾기', buy: '조건 충족', my: '추세 조건'};")
+cut('    <div class="cta">${own ?', '<div id="fmw"></div></div>`;', "    ")
+r("hold: S.hold, fav: S.fav, synced", "fav: S.fav, synced")
+r("S.hold = {kr: {}, us: {}, crypto: {}, ...(S.hold || {})};", "S.hold = {kr: {}, us: {}, crypto: {}};")
+cut("${!own && !mod && p ? fold('f2', '지금 산다면 언제 팔까요'", "${fold('f3',")
+cut("${fold('f8', '예전에 쓰던 매매 규칙'", "${fold('f9',")
+r(" 휴대폰 알림과 위젯은 TOP 5만 알려줘요.", "")
 
-# 3) 판정을 조건 설명으로
-r("t = '매수 검토'; c = 'lime';", "t = '조건 충족'; c = 'lime';")
-cut(" nx = `사고 나서 종가가 매수가보다", " }\n  else if (act === 2)")
-r("t = '추격매수 주의'; c = 'red';", "t = '신호 뒤 많이 오름'; c = 'red';")
-cut(" nx = '새 신호가 다시 뜨고", " }\n  else if (act < 0)")
-r("t = '매수 제외'; c = ''; why = '위험 사유가 있어서 매수 신호가 떠도 사지 않는 편이 안전해요.';", "t = '주의 사유 있음'; c = ''; why = '위에 적힌 사유가 공시나 재무 자료에서 확인됐어요.';")
-r("t = '관망';", "t = '조건 미충족';", s.count("t = '관망';"))
-r("새로 사는 걸 쉬는 때예요.", "시장 조건을 채우지 못했어요.")
-r("시장이 120일선 아래라 시장 조건을", "시장이 120일선 아래라 조건을")
+# 3) 사라는 말로 읽히는 문장
+r("`살 종목이 ${buy.length}개 있어요`", "`조건을 채운 종목이 ${buy.length}개 있어요`")
+r("'오늘은 살 종목이 없어요'", "'오늘은 조건을 채운 종목이 없어요'")
+r("'모델 조건을 모두 채웠어요. 다음 거래일 시가에 사는 자리예요.'", "'모델 조건을 모두 채운 종목이에요. 사라는 뜻은 아니에요.'")
+r("'시장이 약해서 새로 사는 걸 쉬는 때예요.'", "'시장이 약해서 모델이 쉬는 때예요.'")
+r("'조건을 다 채운 종목이 없어요. 기다리면 돼요.'", "'조건을 다 채우면 여기에 나와요.'")
+r(" · 전체 돈의 20%</small></span><span class=\"go1\">", "</small></span><span class=\"go1\">")
+r("${F.next}에 전체 돈의 20%만큼 사는 자리예요.", "정해 둔 조건을 모두 채웠다는 뜻이고, 사라는 뜻은 아니에요.")
+r("새로 사는 자리는 아니에요.", "실제 돈이 아니라 모델이 산 것으로 적은 기록이에요.")
+r("'지금은 사지 않아요'", "'조건이 모자라요'")
+r("40%보다 낮으면 새로 사지 않아요.", "40%보다 낮으면 모델이 쉬어요.")
+r("사는 신호가 아니라 흐름이에요.", "추천이 아니라 흐름이에요.")
+r("사는 신호가 떴어요", "조건을 모두 채웠어요")
+r("지금 사는 신호가 ${L.length}개 있어요", "조건을 채운 종목이 ${L.length}개 있어요")
+r("지금은 사는 신호가 없어요", "지금은 조건을 채운 종목이 없어요")
+r("사는 신호", "조건 충족", 0)
+r("사도 되는 때", "조건이 맞는 때", 0)
+r("'사도 돼요'", "'조건 맞음'")
+r("싸게 살 자리", "많이 내린 정도")
+
 r(" 새로 사기보다 보유 종목의 매도 기준을 먼저 챙기세요.", "")
-r("가격도 120일선도 내려온 구간이에요.", "가격도 120일선도 내려온 구간이에요.")
-r(" 과거 국내·미국 시험에서 상승장보다 매수 신호가 더 자주 빗나갔어요.", "")
-r("과거 국내·미국 시험에서 매매 규칙의 평균 수익이 가장 컸던 구간이에요.", "가격이 120일선 위에 있고 120일선도 올라가는 구간이에요.")
-r("반등이에요. 직전 고점을 넘지 못하면 C파 하락이 이어질 수 있어 새로 살 때 조심할 구간이에요.", "반등이에요. 직전 고점을 넘지 못하면 C파 하락이 이어질 수 있어요.")
-r("투자 제외: 위험 사유가 있어요", "주의 사유가 있어요")
-r("우량: 네 가지 조건을 모두 채웠어요", "재무 조건 네 가지를 모두 채웠어요")
-r("지난 사업보고서 숫자라 좋은 회사인지만 보여주고, 지금 살 자리인지는 아래 판정을 보세요.", "지난 사업보고서 숫자이며 앞으로의 실적이나 주가를 뜻하지 않아요.")
-r("빚이 적은 우량 종목이에요.", "부채비율이 낮은 종목이에요.")
-r("'우량 (황금색)': [['우량'", "'재무 조건 통과': [['우량'")
-r("n.startsWith('매수') ? '매수점수' : '매도점수'", "n.startsWith('추세') ? '매수점수' : '매도점수'")
-r("안랩형", "삼중 신호", s.count("안랩형"))
-r("과거 시험의 거래당 평균 수익은 매수 자리의 절반쯤이었어요.", "")
-r("1차 목표가", "1차 계산값", s.count("1차 목표가")); r("2차 목표가", "2차 계산값", s.count("2차 목표가"))
-r("그날은 잡을 목표가가 없었어요", "그날은 계산값이 없었어요")
-r("이 카드의", "이 화면의", s.count("이 카드의"))
-
-r("j.columns.filter(c => c !== '파동점')", "j.columns.filter(c => c !== '파동점' && c !== 'ASTRA')")
-r("추적 손절선", "추적선", s.count("추적 손절선"))
-r("내 전략", "전략 조건", s.count("내 전략"))
-
-r('<div class="grp">${esc(g)}</div>', '<div class="grp">${esc(g === \'보유\' ? \'주봉 기준\' : g)}</div>')
-r("정해진 목표가가 없어 방어선이 더 중요해요.", "정해진 계산값이 없어요.")
-r("모두 연초록이 되면 눌림을 기다려요.", "모두 연초록이 되면 다음 조건(5일선 눌림)을 봐요.")
 
 # 4) 이름과 안내
 r("<title>내 투자 스크리너</title>", "<title>투자 조건 스크리너</title>")
-r("<h1>내 투자 스크리너</h1>", "<h1>투자 조건 스크리너</h1>")
-s = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="국내주식, 미국주식, 코인을 조건으로 거르는 읽기용 스크리너. 추세 점수, 과열 점수, 엘리어트 파동, 재무 조건, 테마 순위를 표로 보여 주고 종목을 누르면 계산 근거가 나온다. 시세는 하루 두 번쯤 바뀌며 투자 권유가 아닌 참고 화면이다.">', s, count=1)
-r('<main class="pad">\n', '<main class="pad">\n  <p class="hint" style="margin:10px 0 0;padding:9px 12px;border-radius:10px;background:var(--bg2)">조건을 계산해 보여 주는 참고 화면이에요. 투자 권유가 아니고, 시세는 실제와 다를 수 있어요.</p>\n')
+r('<h1 id="ttl">내 투자</h1>', '<h1 id="ttl">투자 조건 스크리너</h1>')
+r("S.hm ? '내 투자' :", "S.hm ? '투자 조건 스크리너' :")
+s = re.sub(r'<meta name="claude:search" content="[^"]*">', '<meta name="claude:search" content="국내주식, 미국주식, 코인을 정해진 조건으로 거르는 읽기용 스크리너. 홈에서 시장 상황과 조건을 채운 종목을 보고, 종목을 누르면 차트, 모자란 조건, 60일 확률, 점수와 계산 근거가 나온다. 테마 탭에는 업종 흐름과 세계 테마 순위가 있다. 시세는 하루 두 번쯤 바뀌며 투자 권유가 아닌 참고 화면이다.">', s, count=1)
+r('<div class="r2" id="upd">불러오는 중…</div>', '<div class="r2" id="upd">불러오는 중…</div>\n    <style>#shn{margin:-2px 0 12px;font-size:13px;line-height:1.5;color:var(--mute);display:block!important}.say,#shn{word-break:keep-all}</style><div id="shn">조건을 계산해 보여 주는 참고 화면이에요. 투자 권유가 아니고, 시세는 실제와 다를 수 있어요.</div>')
 
-# 5) 남은 말 바꾸기. 따옴표로 정확히 둘러싼 열 이름과 코드는 그대로 둔다
-KEYS = ["매수점수", "매도점수", "매수가", "매도신호", "고점매도선", "주간매도선", "매도선거리", "보완매수", "매매표시"]
-hold = {}
-for i, k in enumerate(KEYS):
-    hold[f"\x01{i}\x01"] = f"'{k}'"
-    s = s.replace(f"'{k}'", f"\x01{i}\x01")
-WORDS = [("과매수", "\x02"), ("과매도", "\x03"), ("매수 점수", "추세 점수"), ("매도 점수", "과열 점수"), ("'매수'", "'추세'"), ("매수 자리", "조건 충족"), ("매수 가능", "조건 충족"),
-         ("매수 점검", "조건 점검"), ("전부 매수", "모두 상승"), ("보유 구간", "상승 구간"), ("매도 구간", "하락 구간"), ("매도 전환", "하락 전환"), ("매수 신호", "상승 신호"),
-         ("매도 신호", "과열·하락 신호"), ("매수·상승", "상승"), ("매도·하락", "하락"), ("매수", "상승"), ("매도", "하락"), ("\x02", "과매수"), ("\x03", "과매도")]
-for a, b in WORDS:
-    s = s.replace(a, b)
-for a, b in hold.items():
-    s = s.replace(a, b)
-r("'우량':'1=", "'우량':'1=")
-r("const refMsg = () => {}, push = () => {};", """const refMsg = () => {}, push = () => {};
-Object.assign(LABEL, {'우량': '재무 조건', '매수점수': '추세 점수', '매도점수': '과열 점수', '보완매수': '눌림 상태', '주간매도선': '주봉 추세선', '매도선거리': '추세선 거리%', '매매표시': '상태'});""")
-r("{'매수점수': '추세', '매도점수': '하락'}", "{'매수점수': '추세', '매도점수': '과열'}")
-r("하락 <b style=\"color:${sCol('매도점수'", "과열 <b style=\"color:${sCol('매도점수'")
-r("상승 <b style=\"color:${sCol('매수점수'", "추세 <b style=\"color:${sCol('매수점수'")
-assert "trig_" not in s and "callTool" not in s and "use?.(" not in s, "내 계정 기능이 남아 있음"
+s = s.replace("내 투자", "기록")
+
+for w in ("trig_", "callTool", "use?.(", "fire_trigger", "사는 신호", "refBtn", "내 투자"):
+    assert w not in s, w
 Path("web/share.html").write_text(s, encoding="utf-8")
+i = s.index('<script type="module">') + 22
+Path("/tmp/share.mjs").write_text(s[i:s.index("</script>", i)], encoding="utf-8")
 print("share.html", len(s.encode()))
