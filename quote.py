@@ -12,6 +12,7 @@ import mine
 import model
 import themes
 import total
+import world
 from collector import fill_sector, rsi, stock_rule, tidy, week_closed
 from indicators import extras, ichi_extras, signals
 
@@ -157,8 +158,8 @@ def indices():
     return out
 
 
-with ThreadPoolExecutor(max_workers=7) as ex:
-    mac = ex.submit(macro.build)
+with ThreadPoolExecutor(max_workers=8) as ex:
+    mac, wld = ex.submit(macro.build), ex.submit(world.build)
     idx, ndq, thm = ex.submit(indices), ex.submit(us_index, "나스닥", "^IXIC"), ex.submit(themes.build)
     res = dict(ex.map(one, ("kr", "us", "crypto")))
 try:
@@ -175,6 +176,11 @@ try:  # 홈 화면: 환율·선물·금리·원자재, 투자자별 매매, 공�
     print("홈 자료", len(res["mac"]["tiles"]), res["mac"]["flow"], res["mac"]["fg"], flush=True)
 except Exception as e:
     print("홈 자료 전체 실패", repr(e)[:300], flush=True)
+try:  # 세계에서 돈이 몰리는 테마, 많이 찾는 종목
+    res["world"] = wld.result()
+    print("세계 테마", [(x["n"], x["s"]) for x in res["world"].get("list", [])][:8], "검색", (res["world"].get("hot") or [])[:3], flush=True)
+except Exception as e:
+    print("세계 테마 전체 실패", repr(e)[:300], flush=True)
 try:
     res["themes"] = thm.result()
 except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴다
