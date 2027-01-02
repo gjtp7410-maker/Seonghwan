@@ -18,7 +18,7 @@ def one(k):
             r.raise_for_status(); d = pd.read_parquet(io.BytesIO(r.content)); break
         except Exception as e: er = e; time.sleep(3 * (a + 1))
     else: return k, repr(er)[:80]
-    d = d[d.sj_div.isin(["IS", "CIS"])]; d = d[[c for c in C if c in d]].copy(); d["t"] = pick(d); d = d[d.t != ""]
+    d = d[d.sj_div.isin(["IS", "CIS"])]; d = d.reindex(columns=C).copy(); d["t"] = pick(d); d = d[d.t != ""]
     if not len(d): return k, None
     d["f"] = (d.fs_div != "CFS").astype(int); d["z"] = (d.sj_div != "IS").astype(int); d["ord"] = pd.to_numeric(d["ord"], errors="coerce")
     d = d.sort_values(["bsns_year", "reprt_code", "t", "f", "z", "ord"]).drop_duplicates(["bsns_year", "reprt_code", "t"])
