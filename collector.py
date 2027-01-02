@@ -244,6 +244,7 @@ def kr_naver() -> pd.DataFrame:
                 if len(c) > 60:  # 테마 점수 재료. 저장하기 전에 지운다
                     va = c * d["volume"].to_numpy(float)
                     out.update({"_r5": last / c[-6] - 1, "_r20": last / c[-21] - 1, "_v5": va[-5:].mean(), "_v60": va[-60:].mean()})
+                out["_1년고"], out["_1년저"] = year_range(d)
                 out.update({
                     "수익률1M": ret(21), "수익률3M": ret(63), "수익률12M": ret(250),
                     "RSI14": rsi(c),
@@ -280,9 +281,35 @@ def kr_naver() -> pd.DataFrame:
             df.loc[df[c] <= 0, c] = np.nan
     if {"EPS", "BPS"} <= set(df.columns):
         df["ROE"] = np.where(df["BPS"] > 0, df["EPS"] / df["BPS"] * 100, np.nan)
+    df = fix_range(df)
     if "52주고가" in df:
         df["52주고점대비"] = (df["종가"] / df["52주고가"] - 1) * 100
     return df
+
+
+def year_range(d, n=252) -> tuple:
+    """수정주가 일봉으로 센 1년 최고가·최저가. 거래가 멈춘 날은 고가·저가가 0으로 와서 뺀다"""
+    x = d.tail(n)
+    h, l = x["high"].to_numpy(float), x["low"].to_numpy(float)
+    ok = (h > 0) & (l > 0)
+    return (h[ok].max(), l[ok].min()) if ok.any() else (np.nan, np.nan)
+
+
+def fix_range(df, gap=0.05):
+    """네이버의 52주 최고·최저가는 무상증자·액면분할·감자 전 가격이 그대로 남아 있을 때가 있다.
+    수정주가 일봉과 5% 넘게 다르면 일봉 쪽을 쓴다"""
+    if "_1년고" not in df or "52주고가" not in df:
+        return df.drop(columns=["_1년고", "_1년저"], errors="ignore")
+    log_ = []
+    for c, k in (("52주고가", "_1년고"), ("52주저가", "_1년저")):
+        bad = df[k].notna() & ~((df[c] / df[k] - 1).abs() <= gap)
+        for _, r in df[bad].iterrows():
+            log_.append([str(r["티커"]), r["종목"], c, None if pd.isna(r[c]) else float(r[c]), float(r[k])])
+        df.loc[bad, c] = df.loc[bad, k]
+    log(f"  52주 최고·최저가 {len(log_)}개를 수정주가로 바꿈 ({len({x[0] for x in log_})}종목)")
+    for x in log_:
+        log("   바꿈", *x)
+    return df.drop(columns=["_1년고", "_1년저"])
 
 
 def fill_sector(df):
