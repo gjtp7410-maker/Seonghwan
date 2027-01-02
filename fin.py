@@ -18,11 +18,15 @@ def one(k):
             r.raise_for_status(); d = pd.read_parquet(io.BytesIO(r.content)); break
         except Exception as e: er = e; time.sleep(3 * (a + 1))
     else: return k, repr(er)[:80]
+    if "sj_div" not in d: return k, None
     d = d[d.sj_div.isin(["IS", "CIS"])]; d = d.reindex(columns=C).copy(); d["t"] = pick(d); d = d[d.t != ""]
     if not len(d): return k, None
     d["f"] = (d.fs_div != "CFS").astype(int); d["z"] = (d.sj_div != "IS").astype(int); d["ord"] = pd.to_numeric(d["ord"], errors="coerce")
     d = d.sort_values(["bsns_year", "reprt_code", "t", "f", "z", "ord"]).drop_duplicates(["bsns_year", "reprt_code", "t"])
     d.insert(0, "k", k); return k, d[["k", "bsns_year", "reprt_code", "t", "fs_div", "rcept_no", "thstrm_nm", "thstrm_amount", "frmtrm_amount", "thstrm_add_amount", "frmtrm_q_amount", "frmtrm_add_amount"]]
-with ThreadPoolExecutor(8) as p: R = list(p.map(one, K))
+def safe(k):
+    try: return one(k)
+    except Exception as e: return k, repr(e)[:80]
+with ThreadPoolExecutor(8) as p: R = list(p.map(safe, K))
 ok = [x for _, x in R if isinstance(x, pd.DataFrame)]; print("종목", len(K), "받음", len(ok), "없음", sum(x is None for _, x in R), "실패", [k for k, x in R if isinstance(x, str)][:10])
 D = pd.concat(ok); print(D.shape, D.groupby("bsns_year").k.nunique().to_dict(), D.t.value_counts().to_dict()); D.to_csv("fin.csv.gz", index=False)
