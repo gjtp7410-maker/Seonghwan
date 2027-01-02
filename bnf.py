@@ -44,6 +44,9 @@ def state(d):
     a = e - 1 if hs[-1] > 0 else e
     while a > 60 and hs[a - 1] <= 0:
         a -= 1
+    y = c[max(1, a - 25):] / c[max(0, a - 26):-1]
+    if ((y < .68) | (y > 1.32)).any():  # 하루 제한폭(30%)을 넘게 바뀐 값: 감자·분할이 아직 반영되지 않았거나 새로 상장한 종목
+        return None
     mdv, mrs, lo = np.nanmin(dv[a:e + 1]), np.nanmin(rs[a:e + 1]), l[a:e + 1].min()
     tv = (d["close"] * d["volume"]).tail(20 + n - 1 - e).head(20).mean() / 1e8
     piv = [l[t] for t in range(max(10, a - 250), a - 20) if l[t] == l[t - 10:t + 11].min()]
