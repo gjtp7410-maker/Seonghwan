@@ -1,42 +1,9 @@
-import pandas as pd, io, requests, json, time
-from concurrent.futures import ThreadPoolExecutor
-K = json.load(open("fk.json")); U = "https://huggingface.co/datasets/eddmpython/dartlab-data/resolve/main/dart/finance/%s.parquet"
-C = ["rcept_no", "reprt_code", "bsns_year", "sj_div", "account_id", "account_nm", "thstrm_nm", "thstrm_amount", "frmtrm_amount", "thstrm_add_amount", "frmtrm_q_amount", "frmtrm_add_amount", "fs_div", "ord"]
-S = requests.Session()
-def pick(d):
-    n = d.account_nm.fillna("").str.replace(r"[\s\d.ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩIVX]+", "", regex=True); i = d.account_id.fillna("")
-    t = pd.Series("", index=d.index)
-    t[i.str.contains(r"_Revenue$") | n.str.fullmatch(r"(매출액|수익\(매출액\)|매출|영업수익|매출및지분법손익|매출액\(영업수익\))")] = "s"
-    t[i.str.contains(r"OperatingIncomeLoss$") | n.str.fullmatch(r"영업이익(\(손실\))?|영업손익|영업손실")] = "o"
-    t[i.str.contains(r"_ProfitLoss$") | n.str.fullmatch(r"(당기|분기|반기|연결당기|연결분기|연결반기)순(이익|손익|손실)(\(손실\))?")] = "n"
-    t[i.str.contains(r"_BasicEarningsLossPerShare$")] = "e"
-    t[i.str.contains(r"_GrossProfit$") | n.str.fullmatch(r"매출총이익(\(손실\))?")] = "g"
-    b = d.sj_div.eq("BS"); t[b] = ""
-    t[b & (i.str.contains(r"_Equity$") | n.str.fullmatch(r"자본총계"))] = "q"
-    t[b & (i.str.contains(r"_Assets$") | n.str.fullmatch(r"자산총계"))] = "a"
-    t[b & (i.str.contains(r"_Liabilities$") | n.str.fullmatch(r"부채총계"))] = "l"
-    b = d.sj_div.eq("CF"); t[b] = ""
-    t[b & (i.str.contains(r"CashFlowsFromUsedInOperatingActivities$") | n.str.fullmatch(r"영업활동(으로인한|으로부터의|)?현금흐름"))] = "c"; return t
-def one(k):
+import requests,pandas as pd,time,json
+S=requests.Session();S.headers["User-Agent"]="Mozilla/5.0";o=[]
+for t in "360750.KS 133690.KS 132030.KS 411060.KS 305080.KS 308620.KS 304660.KS 069500.KS 229200.KS 114800.KS 251340.KS 153130.KS 130730.KS 261240.KS 381180.KS 148070.KS 114260.KS ^KS11 ^KQ11 ^GSPC ^NDX KRW=X GC=F SPY QQQ TLT IEF GLD SHY SMH".split():
     for a in range(4):
         try:
-            r = S.get(U % k, timeout=90)
-            if r.status_code == 404: return k, None
-            r.raise_for_status(); d = pd.read_parquet(io.BytesIO(r.content)); break
-        except Exception as e: er = e; time.sleep(3 * (a + 1))
-    else: return k, repr(er)[:80]
-    if "sj_div" not in d: return k, None
-    d = d[d.sj_div.isin(["IS", "CIS", "BS", "CF"])]; d = d.reindex(columns=C).copy(); d["t"] = pick(d); d = d[d.t != ""]
-    if not len(d): return k, None
-    d["f"] = (d.fs_div != "CFS").astype(int); d["z"] = (d.sj_div != "IS").astype(int); d["ord"] = pd.to_numeric(d["ord"], errors="coerce")
-    d = d.sort_values(["bsns_year", "reprt_code", "t", "f", "z", "ord"]).drop_duplicates(["bsns_year", "reprt_code", "t"])
-    d.insert(0, "k", k); return k, d[["k", "bsns_year", "reprt_code", "t", "fs_div", "rcept_no", "thstrm_nm", "thstrm_amount", "frmtrm_amount", "thstrm_add_amount", "frmtrm_q_amount", "frmtrm_add_amount"]]
-def safe(k):
-    try: return one(k)
-    except Exception as e: return k, repr(e)[:80]
-with ThreadPoolExecutor(12) as p: R = list(p.map(safe, K))
-ok = [x for _, x in R if isinstance(x, pd.DataFrame)]; print("종목", len(K), "받음", len(ok), "없음", sum(x is None for _, x in R), "실패", [k for k, x in R if isinstance(x, str)][:10])
-D = pd.concat(ok); print(D.shape, D.groupby("bsns_year").k.nunique().to_dict(), D.t.value_counts().to_dict()); D.to_csv("cap_fin.csv.gz", index=False)
-
-json.dump([k for k, x in R if x is None], open("cap_none.json", "w"))
-import collections; print("파일 없음 예", [k for k, x in R if x is None][:20])
+            r=S.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{t}",params=dict(period1=1104537600,period2=int(time.time()),interval="1d",events="div,split"),timeout=30);j=r.json()["chart"]["result"][0];q=j["indicators"]["quote"][0];d=pd.DataFrame(dict(t=j["timestamp"],open=q["open"],high=q["high"],low=q["low"],close=q["close"],adj=j["indicators"].get("adjclose",[{"adjclose":q["close"]}])[0]["adjclose"]))
+            d["d"]=(pd.to_datetime(d.t,unit="s",utc=True).dt.tz_convert(j["meta"]["exchangeTimezoneName"])).dt.strftime("%Y%m%d");d["s"]=t;o.append(d.drop(columns="t"));print(t,len(d),d.d.iloc[0]);break
+        except Exception as e: print(t,a,repr(e)[:100]);time.sleep(5)
+pd.concat(o).to_csv("cap_as.csv.gz",index=False)
