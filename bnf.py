@@ -55,6 +55,11 @@ def state(d):
     return f"{'s' if hs[-1] > 0 else 'w'},{mdv * 100:.1f},{mrs:.1f},{lo:g},{k},{c[e]:g},{tv:.1f},{sup}"
 
 
+def lucky(v) -> bool:
+    """9운·1운 업종인지. 2027-01-03에 더한 두 묶음은 이 방법의 승률을 떨어뜨려(51% → 50%, 연 16.4% → 15.2%) 여기서는 세지 않는다"""
+    return isinstance(v, str) and any(x not in ("9:소방·안전", "9:정신·뇌") for x in v.split("|"))
+
+
 def add(df, risk):
     """종목마다 'BNF' = 상태 + '|' + KEYS 순서의 1/0. 막대는 오늘 새로 0 위로 올라왔을 때만 1. ETF는 비운다"""
     df = df.copy()
@@ -68,7 +73,7 @@ def add(df, risk):
         q, mdv, mrs, lo, k, px, tv, _ = s.split(",")
         p = float(px) if q == "s" else float(r["종가"] or 0)
         rk = 1 - float(lo) / p if p > 0 else 0
-        b = (float(mdv) < 80, float(mrs) < 30, q == "s" and k == "0", .10 <= rk <= .25, isinstance(r["운"], str), float(tv) >= 10, str(r["티커"]) not in bad)
+        b = (float(mdv) < 80, float(mrs) < 30, q == "s" and k == "0", .10 <= rk <= .25, lucky(r["운"]), float(tv) >= 10, str(r["티커"]) not in bad)
         out.append(s + "|" + "".join(str(int(x)) for x in b))
     df["BNF"] = out
     return df.drop(columns="_bnf")
