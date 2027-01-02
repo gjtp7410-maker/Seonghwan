@@ -23,6 +23,7 @@ import requests
 from indicators import add_rs, base_rule, entry, extras, finish_entry, ichi_extras, levels, peak_steps, signals
 from score import scorecard
 import mine
+import bnf
 import model
 import theory
 import total
@@ -265,6 +266,10 @@ def kr_naver() -> pd.DataFrame:
                 out.update(ichi_extras(d, w, wc))
                 out.update(mine.base(d, w, out.get("ST주"), out.get("ST주_경과")))
                 out["보조"] = mine.aux(d, w_, m, out.get("ST주"), out.get("SQZ월색"))
+                try:
+                    out["_bnf"] = bnf.state(d)
+                except Exception:
+                    pass
                 out.update(entry(d, w, m))
                 out.update(stock_rule("kr", d, w, m))
         except Exception:
@@ -854,6 +859,15 @@ def main(targets):
                             log(f"  2027년 성적판: {len(meta['fwd']['days'])}일")
                     except Exception as e:
                         log("  보조 신호 실패:", repr(e)[:200])
+                    try:
+                        df = bnf.add(df, meta.get("risk"))
+                        L7 = bnf.update(df, DATA / "mine7.json")
+                        meta["mine7"] = bnf.brief(L7)
+                        b = df["BNF"].dropna()
+                        log(f"  BNF매매: 상태 {len(b)}개, 이격도·RSI 맞음 {b.str.contains(r'[|]11').sum()}개, 신호 {L7['on']}, 기록 {len(L7['log'])}개, 실제 성적 {len(L7['fw']['days'])}일")
+                    except Exception as e:
+                        log("  BNF매매 실패:", repr(e)[:300])
+                        df = df.drop(columns="_bnf", errors="ignore")
                     log(f"  내 조건: 모두 충족 {(df['내조건'].fillna('0').str.count('1') == len(mine.KEYS)).sum()}개, 기록 {len(L['log'])}개")
                 except Exception as e:
                     log("  내 조건 실패:", repr(e)[:300])

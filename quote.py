@@ -195,7 +195,7 @@ except Exception as e:  # 실패하면 수집 때 만든 순위를 그대로 쓴
         res["themes"] = meta["themes"]
 if meta.get("mine"):  # 내 매매 조건의 신호 기록
     res["mine"] = meta["mine"]
-    for k in ("mine5", "mine6"):  # 보조 모델 1·2의 기록
+    for k in ("mine5", "mine6", "mine7"):  # 보조 모델 1·2와 BNF매매의 기록
         if meta.get(k):
             res[k] = meta[k]
     res["mine4"] = {**(meta.get("mine4") or {}), **({"mk": res["kr"]["mk"]} if res.get("kr", {}).get("mk") else {})}
