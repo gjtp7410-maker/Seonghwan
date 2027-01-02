@@ -1,5 +1,6 @@
 name: lab
 on: {push: {branches: [lab]}}
+permissions: {contents: write}
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -11,4 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11", cache: pip, cache-dependency-path: requirements-collector.txt}
       - run: pip install -q pandas pyarrow requests
-      - run: python -u hf.py
+      - run: python -u fin.py
+      - run: |
+          mkdir o && cp fin.csv.gz o/ && cd o && git init -q -b lab-fin-out && git config user.name bot && git config user.email bot@users.noreply.github.com && git add . && git commit -qm fin
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" lab-fin-out
