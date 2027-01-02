@@ -287,22 +287,24 @@ def kr_naver() -> pd.DataFrame:
     return df
 
 
-def year_range(d, n=252) -> tuple:
+def year_range(d) -> tuple:
     """수정주가 일봉으로 센 1년 최고가·최저가. 거래가 멈춘 날은 고가·저가가 0으로 와서 뺀다"""
-    x = d.tail(n)
+    day = pd.to_datetime(d["date"].astype(int).astype(str))
+    x = d[day > day.iloc[-1] - pd.DateOffset(years=1)]
     h, l = x["high"].to_numpy(float), x["low"].to_numpy(float)
     ok = (h > 0) & (l > 0)
     return (h[ok].max(), l[ok].min()) if ok.any() else (np.nan, np.nan)
 
 
-def fix_range(df, gap=0.05):
+def fix_range(df, gap=1.15):
     """네이버의 52주 최고·최저가는 무상증자·액면분할·감자 전 가격이 그대로 남아 있을 때가 있다.
-    수정주가 일봉과 5% 넘게 다르면 일봉 쪽을 쓴다"""
+    수정주가 일봉과 15% 넘게 다를 때만 일봉 쪽을 쓴다. 그보다 작은 차이는 배당락이나 집계 기준 차이라 그대로 둔다"""
     if "_1년고" not in df or "52주고가" not in df:
         return df.drop(columns=["_1년고", "_1년저"], errors="ignore")
     log_ = []
     for c, k in (("52주고가", "_1년고"), ("52주저가", "_1년저")):
-        bad = df[k].notna() & ~((df[c] / df[k] - 1).abs() <= gap)
+        q = df[c] / df[k]
+        bad = (q > gap) | ((q > 0) & (q < 1 / gap))
         for _, r in df[bad].iterrows():
             log_.append([str(r["티커"]), r["종목"], c, None if pd.isna(r[c]) else float(r[c]), float(r[k])])
         df.loc[bad, c] = df.loc[bad, k]

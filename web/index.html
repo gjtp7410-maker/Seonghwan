@@ -598,7 +598,7 @@ async function load(m) {
   if (m === 'kr') rows.forEach(r => { const t = r['티커']; r['우량'] = META.risk?.kr?.g?.[t] && !META.risk.kr.x?.[t] ? 1 : 0; });
   rows.forEach(r => { r['최종부족'] = typeof r['최종조건'] === 'string' ? nwN(r) : null; if (m === 'crypto') r['9운'] = String(r['운'] || '').startsWith('9:') ? 1 : 0; r['총점경과'] = r['총점진입'] ? totDays(r['총점진입']) : null; if (m === 'kr') r['평균거래대금'] = r['평균거래대금_억']; });
   if (m === 'kr') await allPeaks(m);
-  rows.forEach(r => { const p = r[M[m].price]; fixHigh(r, PK[m]?.[r['티커']], p); const tc = thJudge(r, m, p); r['이론좋음'] = tc ? tc[0] : null; r['이론나쁨'] = tc ? tc[2] : null; waveMeta(r, p); const o = cwave(r, p); r['파동크기'] = degOf(r)?.i ?? null; r['조정깊이'] = o?.ret != null ? Math.round(o.ret * 1000) / 10 : null; r['확인선거리'] = o?.conf ? (o.conf / p - 1) * 100 : null; r['무효선거리'] = o && r['파동'] < 10 && r['파동무효'] > 0 ? (r['파동무효'] / p - 1) * 100 : null; });
+  rows.forEach(r => { const p = r[M[m].price]; const tc = thJudge(r, m, p); r['이론좋음'] = tc ? tc[0] : null; r['이론나쁨'] = tc ? tc[2] : null; waveMeta(r, p); const o = cwave(r, p); r['파동크기'] = degOf(r)?.i ?? null; r['조정깊이'] = o?.ret != null ? Math.round(o.ret * 1000) / 10 : null; r['확인선거리'] = o?.conf ? (o.conf / p - 1) * 100 : null; r['무효선거리'] = o && r['파동'] < 10 && r['파동무효'] > 0 ? (r['파동무효'] / p - 1) * 100 : null; });
   await needPeaks(m);
   applyHold(m);
   return D[m];
@@ -629,11 +629,6 @@ const mny = (m, v, s) => `${s && v > 0 ? '+' : ''}${m === 'kr' ? `${Math.round(v
 async function needPeaks(m) {
   if (PK[m] || !Object.keys(S.hold[m]).some(t => holdOf(m, t).d)) return;
   try { PK[m] = await (await fetch(`data/peaks_${m}.json`)).json(); } catch {}
-}
-// 52주 최고가는 액면분할·무상증자 전 가격이 그대로 남아 있을 수 있다. 수정주가로 된 종가 기록보다 30% 넘게 높으면 기록 쪽을 쓴다
-function fixHigh(r, a, p) {
-  const h = r['52주고가']; if (!(h > 0) || !a || !p) return; const H = Math.max(p, ...String(a).split(',').map(x => +x.split(':')[1] || 0), ...wavePts(r).slice(-1), ...wavePts(r).slice(-2, -1));
-  if (h > H * 1.3) { r['52주고가'] = H; r['52주고점대비'] = (p / H - 1) * 100; }
 }
 // 수집 때 센 파동에 붙어 온 값: ex = 지금 파동이 이미 찍은 저점·고점, big = 앞에 있는 더 높은 고점, par = 한 단계 큰 파동
 const pv = z => { const [d, v] = String(z).split(':'); return {d: '20' + d, v: +v}; };
